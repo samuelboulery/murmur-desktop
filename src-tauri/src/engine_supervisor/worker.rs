@@ -16,7 +16,8 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
 use transcribe_cpp::{
-    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session, Stream,
+    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, RunOptions, Session,
+    Stream,
 };
 
 /// Prefix on worker log lines so the parent can tell them apart from raw
@@ -257,6 +258,21 @@ fn serve_stream(
     Ok(())
 }
 
+/// murmur: the first run after a load is two to four times slower than the
+/// next ones (memory-mapped weights are paged in on first use). Pay that here,
+/// while the person is still speaking, not on their first sentence.
+fn warm_up(session: &mut Session) {
+    let started = std::time::Instant::now();
+    let silence = vec![0.0f32; WARM_UP_SAMPLES];
+    match session.run(&silence, &RunOptions::default()) {
+        Ok(_) => debug!("Warm-up run took {:?}", started.elapsed()),
+        Err(e) => warn!("Warm-up run failed, the first transcription will be slower: {e}"),
+    }
+}
+
+/// One second at 16 kHz: enough to touch every layer once.
+const WARM_UP_SAMPLES: usize = 16_000;
+
 fn not_loaded() -> Response {
     Response::Error("no model loaded".to_string())
 }
@@ -324,9 +340,10 @@ fn load(
         },
     )
     .map_err(|e| format!("Failed to load model: {e}"))?;
-    let session = model
+    let mut session = model
         .session()
         .map_err(|e| format!("Failed to create session: {e}"))?;
+    warm_up(&mut session);
     let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
     let backend_name = model.backend();
     let info = LoadedInfo {

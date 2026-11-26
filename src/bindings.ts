@@ -1163,7 +1163,7 @@ vad_backend?: VadBackend;
  * degrades on long audio. Independent of `vad_enabled`, which only
  * decides whether silence is dropped from recordings.
  */
-long_form_chunking?: boolean; language_detection?: LanguageDetectionMode; 
+long_form_chunking?: boolean; eager_chunks?: boolean; language_detection?: LanguageDetectionMode; 
 /**
  * Seconds of speech the language detector hears (debug). Read through
  * [`AppSettings::language_detection_window_samples`], which clamps it.

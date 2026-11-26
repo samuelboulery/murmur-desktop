@@ -156,10 +156,13 @@ pub enum OverlayStyle {
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelUnloadTimeout {
+    // murmur: the model stays loaded. A reload costs one to four seconds on
+    // the next dictation; the weights are memory-mapped, so the system can
+    // still reclaim them under pressure.
+    #[default]
     Never,
     Immediately,
     Min2,
-    #[default]
     Min5,
     Min10,
     Min15,
@@ -572,6 +575,11 @@ pub struct AppSettings {
     /// decides whether silence is dropped from recordings.
     #[serde(default = "default_long_form_chunking")]
     pub long_form_chunking: bool,
+    /// murmur: also cut a dictation at its short pauses and decode each chunk
+    /// while the key is still held, so less is left to decode at release.
+    /// Needs `long_form_chunking`. Off: every chunk keeps up to 40 s of context.
+    #[serde(default = "default_eager_chunks")]
+    pub eager_chunks: bool,
     #[serde(default)]
     pub language_detection: LanguageDetectionMode,
     /// Seconds of speech the language detector hears (debug). Read through
@@ -651,6 +659,10 @@ fn default_vad_enabled() -> bool {
 }
 
 fn default_long_form_chunking() -> bool {
+    true
+}
+
+fn default_eager_chunks() -> bool {
     true
 }
 
@@ -1085,6 +1097,7 @@ pub fn get_default_settings() -> AppSettings {
         vad_enabled: default_vad_enabled(),
         vad_backend: VadBackend::default(),
         long_form_chunking: default_long_form_chunking(),
+        eager_chunks: default_eager_chunks(),
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),

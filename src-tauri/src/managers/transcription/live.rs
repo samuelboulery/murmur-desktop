@@ -13,6 +13,7 @@ use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
+use crate::audio_toolkit::chunking::EagerCuts;
 use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use crate::settings::{get_settings, AppSettings};
@@ -61,6 +62,7 @@ impl<'a> LiveSession<'a> {
             LiveDecode::Chunked => {
                 info!("Live long-form chunking started (model '{}')", model_id);
                 let backend = settings.vad_backend;
+                let eager = settings.eager_chunks.then(EagerCuts::default);
                 LiveDecoder::Chunked(Box::new(ChunkedDecode::new(
                     tm,
                     tm.engine.cancel_mark(),
@@ -71,6 +73,7 @@ impl<'a> LiveSession<'a> {
                     })),
                     model_id,
                     backend,
+                    eager,
                 )))
             }
         };

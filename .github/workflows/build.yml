@@ -297,7 +297,9 @@ jobs:
           #     *codegen* ("works on every other compiler"), and clang-cl is LLVM
           #     codegen — so disabling OpenMP is safe here and avoids shipping or
           #     statically linking libomp.
-          echo "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF" >> $env:GITHUB_ENV
+          # murmur: ARMv8.2 with dotprod and fp16, which every Windows 11 ARM PC
+          # has. About 27 % faster than the bare armv8-a baseline on Canary Q8.
+          echo "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16" >> $env:GITHUB_ENV
 
       # Bundle the VC++ runtime app-local so Handy starts on machines without a
       # current Microsoft redistributable. build.rs stages DLLs from these dirs

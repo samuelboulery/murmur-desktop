@@ -165,6 +165,84 @@ fn plan_cuts(candidates: &[CutCandidate], samples: usize, from: usize) -> Vec<us
     cuts
 }
 
+/// murmur: a dictation is cut at its pauses long before it reaches 40 s, so
+/// that only the audio after the last pause is left to decode when the key is
+/// released. The price is context: each chunk is punctuated on its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EagerCuts {
+    /// A chunk is at least this long, in samples.
+    pub min_chunk: usize,
+    /// Only a pause this long is cut, in samples.
+    pub min_gap: usize,
+    /// This much speech must follow a pause before it is cut, in samples: a
+    /// cut is never followed by silence alone.
+    pub min_rest: usize,
+}
+
+impl Default for EagerCuts {
+    fn default() -> Self {
+        Self {
+            min_chunk: 3 * RATE,
+            min_gap: 400 * RATE / 1000,
+            min_rest: RATE,
+        }
+    }
+}
+
+impl EagerCuts {
+    /// Calibration knob: `MURMUR_EAGER_CUTS="3,0.4,1"` (seconds: chunk, gap,
+    /// rest) turns eager cuts on for whole clips too, which have none by
+    /// default, so that a file from the CLI is cut as a dictation would be.
+    pub fn from_env() -> Option<Self> {
+        Self::parse(&std::env::var("MURMUR_EAGER_CUTS").ok()?)
+    }
+
+    fn parse(value: &str) -> Option<Self> {
+        let seconds = value
+            .split(',')
+            .map(|part| part.trim().parse::<f64>().ok().filter(|s| *s >= 0.0))
+            .collect::<Option<Vec<_>>>();
+        match seconds.as_deref() {
+            Some(&[chunk, gap, rest]) => Some(Self {
+                min_chunk: (chunk * RATE as f64) as usize,
+                min_gap: (gap * RATE as f64) as usize,
+                min_rest: (rest * RATE as f64) as usize,
+            }),
+            _ => {
+                warn!(
+                    "MURMUR_EAGER_CUTS ignored, expected \"chunk,gap,rest\" in seconds: {value:?}"
+                );
+                None
+            }
+        }
+    }
+}
+
+/// Left to right from `from`: a cut in the middle of every pause between two
+/// speech segments that is long enough, ends a long enough chunk and has
+/// enough audio after it. Lead-in and trailing silence are never cut off.
+fn plan_eager_cuts(
+    segments: &[Range<usize>],
+    samples: usize,
+    from: usize,
+    eager: EagerCuts,
+) -> Vec<usize> {
+    let mut cuts = Vec::new();
+    let mut start = from;
+    for pair in segments.windows(2) {
+        let (pause, speech) = (pair[0].end, pair[1].start);
+        let cut = (pause + speech) / 2;
+        if cut >= start + eager.min_chunk
+            && speech - pause >= eager.min_gap
+            && samples - speech >= eager.min_rest
+        {
+            cuts.push(cut);
+            start = cut;
+        }
+    }
+    cuts
+}
+
 /// Makes a fresh scorer for one clip.
 pub type MakeScorer = Box<dyn Fn() -> Result<Box<dyn SpeechScorer>> + Send>;
 
@@ -178,6 +256,8 @@ pub type MakeScorer = Box<dyn Fn() -> Result<Box<dyn SpeechScorer>> + Send>;
 /// audio is still decoded, as it would be without chunking.
 pub struct Chunker {
     make_scorer: MakeScorer,
+    /// Cuts at short pauses too; see [`EagerCuts`].
+    eager: Option<EagerCuts>,
     /// Made the first time audio has to be scored, so a clip short enough to
     /// be one chunk never loads a VAD.
     scorer: Option<Box<dyn SpeechScorer>>,
@@ -201,6 +281,7 @@ impl Chunker {
     pub fn new(make_scorer: MakeScorer) -> Self {
         Self {
             make_scorer,
+            eager: None,
             scorer: None,
             frame_samples: 0,
             uncut: false,
@@ -209,6 +290,20 @@ impl Chunker {
             start: 0,
             len: 0,
         }
+    }
+
+    /// Also cuts at short pauses, as soon as each is certain.
+    pub fn with_eager_cuts(mut self, eager: Option<EagerCuts>) -> Self {
+        self.eager = eager;
+        self
+    }
+
+    /// The least audio waiting that a cut could come out of.
+    fn cut_floor(&self) -> usize {
+        self.eager
+            .map_or(MAX_CHUNK_SAMPLES + LOOKAHEAD_SAMPLES, |eager| {
+                eager.min_chunk + eager.min_rest
+            })
     }
 
     /// Samples pushed so far, chunked or not. A caller checks this against
@@ -227,7 +322,7 @@ impl Chunker {
         } else {
             self.pending.extend_from_slice(&pcm);
         }
-        if self.uncut || self.len - self.start <= MAX_CHUNK_SAMPLES + LOOKAHEAD_SAMPLES {
+        if self.uncut || self.len - self.start <= self.cut_floor() {
             return Vec::new();
         }
         // Plan over whole frames only; a partial one waits for the rest.
@@ -239,15 +334,22 @@ impl Chunker {
             }
         };
         let segments = speech_segments(&self.probs, self.frame_samples, scored);
-        // A pause still open at the end moves its midpoint as it grows: wait
-        // for speech.
-        if segments.last().map(|segment| segment.end) != Some(scored) {
-            return Vec::new();
+        let mut chunks = Vec::new();
+        if let Some(eager) = self.eager {
+            for cut in plan_eager_cuts(&segments, scored, self.start, eager) {
+                chunks.push(self.take_until(cut));
+            }
+        }
+        // The long-form plan, for what eager cuts left too long. A pause still
+        // open at the end moves its midpoint as it grows: wait for speech.
+        if scored - self.start <= MAX_CHUNK_SAMPLES + LOOKAHEAD_SAMPLES
+            || segments.last().map(|segment| segment.end) != Some(scored)
+        {
+            return chunks;
         }
         // One plan, committed while each cut's whole window plus the lookahead
         // is scored.
         let cuts = plan_cuts(&cut_candidates(&segments, scored), scored, self.start);
-        let mut chunks = Vec::new();
         for cut in cuts {
             if scored - self.start <= MAX_CHUNK_SAMPLES + LOOKAHEAD_SAMPLES {
                 break;
@@ -585,6 +687,42 @@ mod tests {
         }
         live.extend(chunker.finish());
         assert_eq!(lengths(&live), planned);
+    }
+
+    #[test]
+    fn eager_cuts_fall_at_pauses_while_a_short_dictation_is_recorded() {
+        // 9 s: a pause too short to cut at 2 s, a real one at 4-4.6 s, and one
+        // at 7.8-8.4 s with too little speech after it.
+        let pcm = clip(&probs_with_pauses(
+            9.0,
+            &[(2.0, 2.2), (4.0, 4.6), (7.8, 8.4)],
+        ));
+        let eager = Some(EagerCuts::default());
+
+        let (once, _) = chunker();
+        let mut once = once.with_eager_cuts(eager);
+        let mut offline = once.push(&pcm[..]);
+        offline.extend(once.finish());
+        assert_eq!(cuts(&offline), vec![4.3]);
+
+        let (live, _) = chunker();
+        let mut live = live.with_eager_cuts(eager);
+        let mut before_the_end = Vec::new();
+        for piece in pcm.chunks(FRAME * 3 + 7) {
+            before_the_end.extend(live.push(piece));
+        }
+        assert_eq!(before_the_end.len(), 1, "the first chunk is out early");
+        before_the_end.extend(live.finish());
+        assert_eq!(lengths(&before_the_end), lengths(&offline));
+        assert_eq!(before_the_end.concat(), pcm, "every sample once, in order");
+    }
+
+    #[test]
+    fn eager_cuts_parse_seconds_and_reject_the_rest() {
+        assert_eq!(EagerCuts::parse("3, 0.4,1"), Some(EagerCuts::default()));
+        assert_eq!(EagerCuts::parse("3,0.4"), None);
+        assert_eq!(EagerCuts::parse("3,-1,1"), None);
+        assert_eq!(EagerCuts::parse("a,b,c"), None);
     }
 
     #[test]
