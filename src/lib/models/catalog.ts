@@ -93,12 +93,17 @@ const PACKAGE_ROLES = [
   ["accurate", "accurate"],
 ] as const;
 
+// murmur: Canary 1B v2 is the recommended model whenever it covers the chosen
+// languages. It found the most words on real French dictation (docs: murmur
+// plan-windows.md), ahead of the package's own pick.
+const PREFERRED_MODEL_ID = "canary-1b-v2";
+
 /** The package's picks for these languages, one per model, limited to `offered`. */
 export const picksFor = (
   languages: string[],
   offered: (model: CatalogModel) => boolean,
-): ModelPick[] =>
-  catalog
+): ModelPick[] => {
+  const picks = catalog
     .recommend(languages)
     .filter((r) => offered(r.model))
     .map((r) => {
@@ -107,6 +112,18 @@ export const picksFor = (
     })
     .filter((p): p is ModelPick => p !== null)
     .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+  const preferred = CURATED_ASR.find((m) => m.id === PREFERRED_MODEL_ID);
+  if (
+    !preferred ||
+    !offered(preferred) ||
+    !languages.every((l) => modelMatchesLanguage(preferred, l))
+  )
+    return picks;
+  return [
+    { model: preferred, role: "pick" },
+    ...picks.filter((p) => p.model.id !== preferred.id && p.role !== "pick"),
+  ];
+};
 
 /** Usable models for these languages, ordered by the package's overall cost on this tier. */
 const rankFor = (

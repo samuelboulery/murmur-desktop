@@ -3,6 +3,8 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use strsim::levenshtein;
 
+use crate::settings::TextReplacement;
+
 /// Builds an n-gram string by cleaning and concatenating words
 ///
 /// Strips punctuation from each word, lowercases, and joins without spaces.
@@ -479,9 +481,112 @@ pub fn normalize_transcription_output(text: &str) -> String {
     normalized.trim().to_string()
 }
 
+/// Accented forms a plain letter also matches, so "elise" finds "Élise".
+const ACCENT_CLASSES: &[&str] = &[
+    "aàâäáã",
+    "cç",
+    "eéèêë",
+    "iîïí",
+    "nñ",
+    "oôöóõ",
+    "uùûüú",
+    "yÿ",
+];
+
+/// Regex source for one rule: a whole word or phrase, any run of whitespace
+/// between its words, wrapped in the rule's own capture group.
+fn replacement_pattern(from: &str) -> Option<String> {
+    let words: Vec<String> = from
+        .split_whitespace()
+        .map(|word| {
+            word.chars()
+                .map(|c| {
+                    let lower = c.to_lowercase().next().unwrap_or(c);
+                    match ACCENT_CLASSES.iter().find(|class| class.contains(lower)) {
+                        Some(class) => format!("[{class}]"),
+                        None => regex::escape(&c.to_string()),
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    let trimmed = from.trim();
+    let edge = |c: Option<char>| {
+        if c.is_some_and(char::is_alphanumeric) {
+            r"\b"
+        } else {
+            ""
+        }
+    };
+    (!words.is_empty()).then(|| {
+        format!(
+            "{}({}){}",
+            edge(trimmed.chars().next()),
+            words.join(r"\s+"),
+            edge(trimmed.chars().last())
+        )
+    })
+}
+
+/// Applies the user's "from becomes to" rules: whole word or phrase, ignoring
+/// case and accents. At a given position the first matching rule wins, and
+/// replaced text is not scanned again (a to b, then b to c, gives b).
+// ponytail: the regex is rebuilt on every transcription; cache it per
+// settings change if a rule list ever gets large enough to show up in timings.
+pub fn apply_text_replacements(text: &str, replacements: &[TextReplacement]) -> String {
+    let rules: Vec<(String, &str)> = replacements
+        .iter()
+        .filter_map(|rule| Some((replacement_pattern(&rule.from)?, rule.to.as_str())))
+        .collect();
+    if rules.is_empty() {
+        return text.to_string();
+    }
+    let alternation = rules
+        .iter()
+        .map(|(pattern, _)| pattern.as_str())
+        .collect::<Vec<_>>()
+        .join("|");
+    let matcher = match Regex::new(&format!("(?i){alternation}")) {
+        Ok(matcher) => matcher,
+        Err(err) => {
+            log::warn!("text replacements skipped, pattern rejected: {err}");
+            return text.to_string();
+        }
+    };
+    matcher
+        .replace_all(text, |caps: &regex::Captures| {
+            rules
+                .iter()
+                .enumerate()
+                .find_map(|(index, (_, to))| caps.get(index + 1).map(|_| to.to_string()))
+                .unwrap_or_default()
+        })
+        .into_owned()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_replacements_match_whole_words_ignoring_case_and_accents() {
+        let rule = |from: &str, to: &str| TextReplacement {
+            from: from.to_string(),
+            to: to.to_string(),
+        };
+        let rules = [
+            rule("elise", "Élise B."),
+            rule("key  blade", "KeyBlade"),
+            rule("a", "b"),
+            rule("b", "c"),
+            rule("  ", "never"),
+        ];
+        assert_eq!(
+            apply_text_replacements("ÉLISE et Elisabeth, Key\nblade. a b", &rules),
+            "Élise B. et Elisabeth, KeyBlade. b c"
+        );
+        assert_eq!(apply_text_replacements("rien", &[]), "rien");
+    }
 
     /// Exercise the complete cleanup sequence with an explicitly selected
     /// language. Individual tests below predate the split between filler

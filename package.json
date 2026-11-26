@@ -2,6 +2,7 @@
   "name": "handy-app",
   "private": true,
   "version": "0.10.2",
+  "packageManager": "pnpm@11.22.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,8 +23,7 @@
     "sync:catalog": "bun scripts/sync-catalog.ts",
     "check:catalog": "bun scripts/sync-catalog.ts --check",
     "build:cjk-font": "bun scripts/build-cjk-font.ts",
-    "check:cjk-font": "bun scripts/build-cjk-font.ts --check",
-    "postinstall": "bun scripts/check-nix-deps.ts"
+    "check:cjk-font": "bun scripts/build-cjk-font.ts --check"
   },
   "dependencies": {
     "@handy-computer/models": "0.2.3",
@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
-    "@tauri-apps/cli": "^2.11.0",
+    "@tauri-apps/cli": "2.11.4",
     "@types/node": "^24.9.1",
     "@types/react": "^18.3.26",
     "@types/react-dom": "^18.3.7",

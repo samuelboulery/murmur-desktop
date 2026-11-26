@@ -1,7 +1,7 @@
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::{
-    apply_custom_words, detect_output_language, normalize_transcription_output,
-    remove_filler_words, OutputLanguageEvidence,
+    apply_custom_words, apply_text_replacements, detect_output_language,
+    normalize_transcription_output, remove_filler_words, OutputLanguageEvidence,
 };
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::{
@@ -1730,8 +1730,10 @@ fn post_process_transcription_text(
             raw
         };
 
+        let replaced = apply_text_replacements(&corrected, &settings.text_replacements);
+
         let without_fillers = remove_filler_words(
-            &corrected,
+            &replaced,
             &output_language,
             &settings.custom_filler_words,
             settings.filler_word_removal_enabled,

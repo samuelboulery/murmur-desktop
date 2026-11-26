@@ -19,7 +19,10 @@ export const isChinese = (code: string) => code === "zh" || code === "yue";
 
 /** Likely spoken languages (always with English), falling back to the browser locale. */
 export const suggestedLanguages = (): string[] => {
+  // murmur: a French system dictates in French only. One language means no
+  // language detection pass, and English words inside French stay French.
   const guessed = system()?.languages;
+  if (guessed?.[0] === "fr") return ["fr"];
   if (guessed?.length) return guessed;
   const code = languageIdentity(locale().split("_")[0]);
   return code !== "en" && LANGUAGES.some((l) => l.code === code)
