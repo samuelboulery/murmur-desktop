@@ -1,16 +1,19 @@
-import React from "react";
-import ReactDOM from "react-dom/client";
-import RecordingOverlay from "./RecordingOverlay";
-import "@/i18n";
+// Entry of the `recording_overlay` window: the dictation HUD (src/fenetres/hud).
+// Under `VITE_MOCK=1` the simulated backend answers, with the window's label.
+const start = async (): Promise<void> => {
+  if (__MOCK__) {
+    const { installMock } = await import("../dev/mock");
+    installMock();
+    const { mockWindows } = await import("@tauri-apps/api/mocks");
+    mockWindows("recording_overlay");
+  }
+  const { monter } = await import("../fenetres");
+  monter("hud");
+};
 
-// The overlay floats over other apps, so a stray right-click must not open the
-// webview's default menu (Reload, Save as, Print, ...). Kept in dev for Inspect.
-if (import.meta.env.PROD) {
-  window.addEventListener("contextmenu", (e) => e.preventDefault());
-}
+start().catch((error: unknown) => {
+  document.body.textContent = String(error);
+  throw error;
+});
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <RecordingOverlay />
-  </React.StrictMode>,
-);
+export {};

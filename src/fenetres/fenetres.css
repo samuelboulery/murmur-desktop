@@ -1,0 +1,11 @@
+/* Motion of the small windows that tokens.css does not carry. */
+
+/* ProgressView(.linear) without a value (Fenetre.swift, pied of .traitement). */
+@keyframes barre-indeterminee {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}

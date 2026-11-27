@@ -21,6 +21,16 @@ import {
   summaryTemplates,
 } from "./reglages";
 import { meetings, meetingsState } from "./reunions";
+import {
+  ajouterNote,
+  dernieresDictees,
+  hudState,
+  modes,
+  murmurSettings,
+  notebook,
+  pastilleState,
+  pasEncore,
+} from "./fenetres";
 
 export type Args = Record<string, unknown>;
 
@@ -187,6 +197,33 @@ export const commandFixtures: CommandFixtures = {
   // Réunions
   getMeetingsState: () => meetingsState,
   listMeetings: () => meetings,
+
+  // Fenêtres (HUD, pastille, carnet, panneau)
+  getHudState: hudState,
+  listModes: () => ({ modes, active_id: murmurSettings.active_mode_id }),
+  getMurmurSettings: () => murmurSettings,
+  setActiveMode: ok,
+  listDictations: () => dernieresDictees,
+  copyDictation: ok,
+  getPastilleState: () => pastilleState,
+  answerMeetingProposal: ({ answer }) =>
+    answer === "never_for_app" ? pasEncore("answer_meeting_proposal")() : null,
+  continueMeetingRecording: ok,
+  stopMeetingRecording: ok,
+  pauseMeetingRecording: ok,
+  resumeMeetingRecording: ok,
+  addMeetingMarker: () => ({ id: 9, position_ms: 767_000, text: null }),
+  setPastilleCollapsed: ok,
+  dismissPastille: ok,
+  processMeetingJob: ok,
+  pastilleDragEnded: () => "top_center",
+  getMeetingNotebook: () => notebook,
+  addMeetingNote: ({ text }) => ajouterNote(text),
+  startMeeting: ok,
+  openMainWindow: ok,
+  openWindow: ok,
+  closeWindow: ok,
+  quitApp: ok,
 };
 
 /** Plugin commands, by their full name ("plugin:window|is_decorated"). */
