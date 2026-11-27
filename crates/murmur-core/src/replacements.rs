@@ -157,6 +157,147 @@ pub fn merge(existing: &[Replacement], imported: &[Replacement]) -> (Vec<Replace
     (rules, dropped)
 }
 
+/// Largest file `parse_import` reads: 200 rules are a few kilobytes, so this
+/// only stops a wrong file (a recording, a database) from being read whole.
+pub const MAX_IMPORT_BYTES: usize = 1024 * 1024;
+
+/// What `parse_import` read: the rules, and the 1-based numbers of the lines
+/// (CSV) or entries (JSON) that were not a rule: not two columns, or an empty
+/// `from`. Nothing is dropped without being listed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Import {
+    pub rules: Vec<Replacement>,
+    pub invalid: Vec<usize>,
+}
+
+impl Import {
+    fn add(&mut self, number: usize, from: String, to: String) {
+        if from.trim().is_empty() {
+            self.invalid.push(number);
+        } else {
+            self.rules.push(Replacement { from, to });
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum ImportError {
+    #[error("the file is {0} bytes, {MAX_IMPORT_BYTES} at most")]
+    TooLarge(usize),
+    #[error("the file is not UTF-8 text")]
+    NotUtf8,
+    #[error("a JSON array of rules {{ \"de\", \"vers\" }} is expected")]
+    BadJson,
+}
+
+/// Reads a list of rules (`Remplacements.importer`): a JSON array of
+/// `{ "de", "vers" }` when `name` ends in ".json", otherwise a CSV of two
+/// columns, separated by a tab, a semicolon or a comma (guessed for each
+/// line), double quotes allowed, a "de,vers" header line skipped. A byte
+/// order mark and blank lines are ignored. Unlike the Mac, which refuses the
+/// whole file at its first bad line, a bad line is listed in `invalid` and
+/// the others are read.
+pub fn parse_import(bytes: &[u8], name: &str) -> Result<Import, ImportError> {
+    if bytes.len() > MAX_IMPORT_BYTES {
+        return Err(ImportError::TooLarge(bytes.len()));
+    }
+    let text = std::str::from_utf8(bytes).map_err(|_| ImportError::NotUtf8)?;
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
+    let mut import = Import::default();
+    if name.to_lowercase().ends_with(".json") {
+        #[derive(Deserialize)]
+        struct Entry {
+            #[serde(alias = "from")]
+            de: String,
+            #[serde(alias = "to")]
+            vers: String,
+        }
+        let entries: Vec<Entry> = serde_json::from_str(text).map_err(|_| ImportError::BadJson)?;
+        for (i, entry) in entries.into_iter().enumerate() {
+            import.add(i + 1, entry.de, entry.vers);
+        }
+        return Ok(import);
+    }
+    let mut first = true;
+    for (i, line) in crate::text::lines(text).into_iter().enumerate() {
+        let mut fields = csv_columns(line);
+        if fields.iter().all(|f| f.is_empty()) {
+            continue;
+        }
+        let is_first = std::mem::replace(&mut first, false);
+        if is_first && fields.len() == 2 && fold(&fields[0]) == "de" && fold(&fields[1]) == "vers" {
+            continue;
+        }
+        if fields.len() != 2 {
+            import.invalid.push(i + 1);
+            continue;
+        }
+        let to = fields.pop().unwrap_or_default();
+        let from = fields.pop().unwrap_or_default();
+        import.add(i + 1, from, to);
+    }
+    Ok(import)
+}
+
+/// One CSV line into its trimmed columns (`Remplacements.colonnesCSV`): the
+/// separator is a tab if the line has one, else a semicolon, else a comma;
+/// a doubled quote inside quotes is a quote.
+fn csv_columns(line: &str) -> Vec<String> {
+    let separator = if line.contains('\t') {
+        '\t'
+    } else if line.contains(';') {
+        ';'
+    } else {
+        ','
+    };
+    let (mut fields, mut current, mut quoted) = (Vec::new(), String::new(), false);
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '"' {
+            if quoted && chars.peek() == Some(&'"') {
+                current.push('"');
+                chars.next();
+            } else {
+                quoted = !quoted;
+            }
+        } else if c == separator && !quoted {
+            fields.push(std::mem::take(&mut current));
+        } else {
+            current.push(c);
+        }
+    }
+    fields.push(current);
+    fields.iter().map(|f| trim_spaces(f).to_string()).collect()
+}
+
+/// The rules as the Mac exports them (`Remplacements.exporter`): the JSON
+/// of its `remplacements` key, as Swift's `JSONEncoder` writes it pretty
+/// printed with sorted keys (` : ` after a key, "/" escaped), so that either
+/// app reads the other's file and the files are identical.
+pub fn export_json(rules: &[Replacement]) -> String {
+    let quote = |s: &str| {
+        // serde_json never fails on a string; Swift escapes "/" as well.
+        serde_json::to_string(s)
+            .unwrap_or_else(|_| "\"\"".to_string())
+            .replace('/', "\\/")
+    };
+    let entries: Vec<String> = rules
+        .iter()
+        .map(|r| {
+            format!(
+                "  {{\n    \"de\" : {},\n    \"vers\" : {}\n  }}",
+                quote(&r.from),
+                quote(&r.to)
+            )
+        })
+        .collect();
+    if entries.is_empty() {
+        "[\n\n]".to_string()
+    } else {
+        format!("[\n{}\n]", entries.join(",\n"))
+    }
+}
+
 /// A base character with the combining accents that follow it, where Swift
 /// sees one `Character`.
 // ponytail: combining diacritics only (U+0300 to U+036F), not full grapheme
@@ -416,5 +557,76 @@ mod tests {
         assert!(hesitations_fr().iter().all(|r| r.to.is_empty()));
         assert_eq!(punctuation_fr().len(), 16);
         assert!(punctuation_fr().len() <= MAX);
+    }
+
+    fn imported(text: &str, name: &str) -> Import {
+        parse_import(text.as_bytes(), name).unwrap()
+    }
+
+    #[test]
+    fn csv_reads_separators_quotes_header_bom_and_blank_lines() {
+        // The Mac's own check, plus a byte order mark and a CRLF.
+        let csv = "\u{FEFF}de,vers\r\nalpha,Alpha\r\n\r\n\"a, b\";\"x \"\"y\"\"\"\r\n";
+        assert_eq!(
+            imported(csv, "d.csv"),
+            Import {
+                rules: vec![rule("alpha", "Alpha"), rule("a, b", "x \"y\"")],
+                invalid: vec![],
+            }
+        );
+        assert_eq!(
+            imported("beta\tBeta", "d.txt").rules,
+            [rule("beta", "Beta")]
+        );
+        // The header is only skipped on the first line, in any case.
+        assert_eq!(
+            imported("DE;Vers\nde,vers", "d.csv").rules,
+            [rule("de", "vers")]
+        );
+    }
+
+    #[test]
+    fn bad_lines_are_listed_not_swallowed() {
+        let import = imported("a,b,c\nok,Ok\n ,x\nlonely\n", "d.csv");
+        assert_eq!(import.rules, [rule("ok", "Ok")]);
+        assert_eq!(import.invalid, [1, 3, 4]);
+    }
+
+    #[test]
+    fn json_reads_both_key_spellings_and_lists_empty_sources() {
+        let json = r#"[{"de":"a","vers":"b"},{"from":"c","to":"d"},{"de":" ","vers":"x"}]"#;
+        let import = imported(json, "D.JSON");
+        assert_eq!(import.rules, [rule("a", "b"), rule("c", "d")]);
+        assert_eq!(import.invalid, [3]);
+        assert_eq!(
+            parse_import(br#"{"de":"a"}"#, "d.json"),
+            Err(ImportError::BadJson)
+        );
+    }
+
+    #[test]
+    fn the_input_is_bounded_and_must_be_text() {
+        let big = vec![b'a'; MAX_IMPORT_BYTES + 1];
+        assert_eq!(
+            parse_import(&big, "d.csv"),
+            Err(ImportError::TooLarge(MAX_IMPORT_BYTES + 1))
+        );
+        assert_eq!(
+            parse_import(&[0xFF, 0xFE, 0x00], "d.csv"),
+            Err(ImportError::NotUtf8)
+        );
+        assert_eq!(imported("", "d.csv"), Import::default());
+    }
+
+    #[test]
+    fn export_is_what_swift_writes_and_reads_back() {
+        let rules = vec![rule("alpha", "A/\"B\""), rule("é", "line\nbreak")];
+        let json = export_json(&rules);
+        assert_eq!(
+            json,
+            "[\n  {\n    \"de\" : \"alpha\",\n    \"vers\" : \"A\\/\\\"B\\\"\"\n  },\n  {\n    \"de\" : \"é\",\n    \"vers\" : \"line\\nbreak\"\n  }\n]"
+        );
+        assert_eq!(imported(&json, "d.json").rules, rules);
+        assert_eq!(export_json(&[]), "[\n\n]");
     }
 }
