@@ -16,6 +16,7 @@ import {
   textModelStatus,
 } from "./modeles";
 import {
+  importerRemplacementsSimule,
   murmurSettings,
   reglagesSimules,
   settings,
@@ -115,6 +116,8 @@ export const commandFixtures: CommandFixtures = {
   isLanguageDetectorDownloaded: () => true,
 
   // Réglages et Modèles
+  importReplacements: () => importerRemplacementsSimule(),
+  exportReplacements: () => (settings.text_replacements ?? []).length,
   updateTextReplacements: (args) => {
     settings.text_replacements =
       args.replacements as typeof settings.text_replacements;
@@ -298,10 +301,15 @@ export const pluginFixtures: Record<string, (args: Args) => unknown> = {
   "plugin:window|toggle_maximize": ok,
   "plugin:window|close": ok,
   // The system pickers: a fixed answer, `?dialogue=annule` for a cancelled one.
-  "plugin:dialog|open": () =>
+  "plugin:dialog|open": (a) =>
     location.search.includes("dialogue=annule")
       ? null
-      : ["/media/essai-un.m4a", "/media/essai-deux.wav"],
+      : // The plugin answers one path to a single pick, a list to several.
+        (a.options as { multiple?: boolean; directory?: boolean } | undefined)
+            ?.multiple === false &&
+          !(a.options as { directory?: boolean }).directory
+        ? "/media/dictionnaire.csv"
+        : ["/media/essai-un.m4a", "/media/essai-deux.wav"],
   "plugin:dialog|save": (a) =>
     location.search.includes("dialogue=annule")
       ? null

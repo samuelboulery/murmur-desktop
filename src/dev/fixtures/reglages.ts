@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   MurmurSettings,
+  ReplacementsImport,
   ShortcutBinding,
   SummaryTemplate,
 } from "@/bindings";
@@ -130,4 +131,14 @@ export const summaryTemplates: SummaryTemplate[] = [
 export const reglagesSimules = (): AppSettings =>
   typeof location !== "undefined" && location.search.includes("accueil")
     ? { ...settings, onboarding_completed: false }
-    : settings;
+    : { ...settings };
+
+/** A simulated import: two neutral rules join the list, one line is left out. */
+export const importerRemplacementsSimule = (): ReplacementsImport => {
+  settings.text_replacements = [
+    ...(settings.text_replacements ?? []),
+    { from: "alpha", to: "Alpha" },
+    { from: "beta", to: "Beta" },
+  ];
+  return { added: 2, ignored: 1 };
+};

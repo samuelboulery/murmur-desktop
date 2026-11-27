@@ -194,12 +194,15 @@
       "trop": "{{n}} règles après ajout, {{max}} au plus : rien n'est ajouté.",
       "ajoutees_one": "{{count}} règle ajoutée, {{ecartees}} déjà présente(s) écartée(s).",
       "ajoutees_other": "{{count}} règles ajoutées, {{ecartees}} déjà présente(s) écartée(s).",
+      "importees_one": "{{count}} règle ajoutée, {{ignorees}} ignorée(s).",
+      "importees_other": "{{count}} règles ajoutées, {{ignorees}} ignorée(s).",
       "exportees_one": "{{count}} règle exportée.",
       "exportees_other": "{{count}} règles exportées.",
       "import": {
-        "json": "{{nom}} n'est pas un dictionnaire valide.",
-        "vide": "Aucune règle dans {{nom}}.",
-        "illisible": "Fichier illisible ({{nom}})."
+        "echec": "Import de {{nom}} impossible : {{detail}}"
+      },
+      "export": {
+        "echec": "Export impossible : {{detail}}"
       }
     }
   },
