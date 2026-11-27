@@ -28,8 +28,10 @@ This file is the contract. Change it and the code together.
 - **stdout**: on success, exactly one line, one JSON document, written once
   the work is done. On failure, stdout is empty.
 - **stderr**: free text, for a log. sherpa-onnx writes its own messages there
-  too. On failure the last line starts with `murmur-voix: ` and says why.
-  Warnings use the same prefix and do not change the exit code.
+  too. On failure, murmur-voix writes one line starting with `murmur-voix: `
+  that says why, after anything sherpa-onnx wrote; a usage error (code 2)
+  follows it with the usage text. Warnings use the same prefix and do not
+  change the exit code.
 
 ## Exit codes
 
@@ -202,6 +204,29 @@ The build script's own dependencies compile C code for the host (`ring`,
 `bzip2-sys`, `zstd-sys`): the MSVC build tools are needed, and Clang for `ring`
 on ARM64, as for the app itself.
 
+Windows ARM64, in the VM of `scripts/vm/README.md` (its `env.cmd` already
+sets MSVC, Clang and `CC=clang-cl`, and no `RUSTFLAGS`):
+
+```
+rem The archive, downloaded on the Mac and checked against the table above:
+rem C:\m\voix-archive\sherpa-onnx-v2.0.3-win-arm64-static-MT-Release-lib.tar.bz2
+call C:\murmur-test\env.cmd
+cd /d C:\m\crates\murmur-voix
+set SHERPA_ONNX_ARCHIVE_DIR=C:\m\voix-archive
+cargo build --release --locked
+cargo test --locked
+dumpbin /dependents target\release\murmur-voix.exe
+target\release\murmur-voix.exe --version
+```
+
+`dumpbin` must list system DLLs only: no `VCRUNTIME140.dll`, `MSVCP140.dll`
+or `onnxruntime.dll`. Copy the crate without its `target/`. Cargo still needs
+crates.io during the build, unless the crates are vendored.
+
+Known risk on Windows, not checked yet: sherpa-onnx takes model paths as
+narrow strings. A path outside the ANSI code page (a user folder with an
+accent, under a non-UTF-8 locale) may fail to load (exit code 1).
+
 Not built on Windows yet.
 
 ## Models
@@ -217,7 +242,8 @@ macOS app.
 
 ## Measured (macOS arm64, 2026-11-27)
 
-A 57.9 s dialogue of two synthetic French voices, eight alternating turns:
-`analyse` returns 8 turns and 2 voices, each boundary within 0.2 s of the real
-one. One embedding per turn (512 numbers): cosine 0.85 to 0.97 between turns
-of the same voice, 0.30 to 0.38 between the two voices.
+A 49.6 s dialogue of two synthetic French voices (`say -o`, Thomas and
+Amélie), eight alternating turns: `analyse` returns 8 turns and 2 voices in
+5.6 s, each boundary within 0.26 s of the real one. One embedding per turn
+(512 numbers) in 0.9 s: cosine 0.89 to 0.96 between turns of the same voice,
+0.33 to 0.38 between the two voices.
