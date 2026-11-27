@@ -48,3 +48,5 @@ __pycache__/
 
 # llama-server and its libraries, staged by scripts/fetch-sidecars.mjs
 /src-tauri/resources/llama/*/
+# murmur-voix, staged by the build (CI)
+/src-tauri/resources/voix/
