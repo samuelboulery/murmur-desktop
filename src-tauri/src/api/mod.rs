@@ -28,6 +28,7 @@ pub mod history;
 pub mod library;
 #[allow(dead_code, unused_variables)]
 pub mod modes;
+mod questions;
 #[allow(dead_code, unused_variables)]
 pub mod recording;
 pub mod settings;

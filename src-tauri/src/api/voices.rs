@@ -150,7 +150,7 @@ pub fn forget_known_person(name: String) -> ApiResult<()> {
 #[tauri::command]
 #[specta::specta]
 pub fn list_summary_templates() -> ApiResult<Vec<SummaryTemplate>> {
-    Err(not_implemented("list_summary_templates"))
+    Ok(super::questions::templates())
 }
 
 /// Asks the text model for a title, renames the project and returns the
