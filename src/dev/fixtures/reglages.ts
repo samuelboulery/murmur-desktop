@@ -77,7 +77,7 @@ export const murmurSettings: MurmurSettings = {
   modes: [],
   active_mode_id: null,
   dictation: {
-    next_mode_shortcut: null,
+    next_mode_shortcut: "ctrl+alt+m",
     keep_history: true,
     history_days: 0,
     trash_days: 30,

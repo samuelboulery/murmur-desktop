@@ -23,10 +23,7 @@ import {
 import { meetings, meetingsState } from "./reunions";
 import {
   ajouterNote,
-  dernieresDictees,
   hudState,
-  modes,
-  murmurSettings,
   notebook,
   pastilleState,
   pasEncore,
@@ -200,11 +197,6 @@ export const commandFixtures: CommandFixtures = {
 
   // Fenêtres (HUD, pastille, carnet, panneau)
   getHudState: hudState,
-  listModes: () => ({ modes, active_id: murmurSettings.active_mode_id }),
-  getMurmurSettings: () => murmurSettings,
-  setActiveMode: ok,
-  listDictations: () => dernieresDictees,
-  copyDictation: ok,
   getPastilleState: () => pastilleState,
   answerMeetingProposal: ({ answer }) =>
     answer === "never_for_app" ? pasEncore("answer_meeting_proposal")() : null,

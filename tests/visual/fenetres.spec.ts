@@ -521,11 +521,10 @@ test.describe("panneau", () => {
     );
     await expect(page.getByText("Prêt à dicter en français.")).toBeVisible();
     await expect(page.getByText("Maintenir Ctrl+Espace")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Message" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    await expect(page.getByText("Je confirme le rendez-vous")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Voix brute" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Penser à arroser les plantes")).toBeVisible();
     await page
       .locator('[data-fenetre="panneau"]')
       .screenshot({ path: `${DOSSIER}/fenetre-panneau-repos.png` });
