@@ -14,6 +14,7 @@ use tauri::{AppHandle, Manager};
 
 use super::pipeline::{self, MeetingFacts, TrackAudio};
 use super::recorder::{Recording, ME, OTHERS};
+use super::voices;
 use crate::audio_toolkit::read_wav_samples;
 use crate::managers::transcription::{ChunkControl, TranscriptionManager};
 use crate::settings::get_settings;
@@ -111,24 +112,58 @@ pub fn process(app: &AppHandle, dir: &Path, model: Option<&str>) -> i32 {
     let started = Instant::now();
     let audio: Vec<TrackAudio<'_>> = files
         .iter()
-        .map(|(label, path)| TrackAudio { label, path })
+        .map(|(label, path)| TrackAudio {
+            label,
+            path,
+            voices: *label == OTHERS,
+        })
         .collect();
-    let transcribed = match pipeline::transcribe_tracks(&tm, &audio, |_| Box::new(Quiet)) {
-        Ok(Some(transcribed)) => transcribed,
-        Ok(None) => return 1,
-        Err(e) => {
-            eprintln!("error: {e:#}");
-            return 1;
-        }
+    // The same voices as the app's queue (`MeetingManager::process`).
+    let project_id = uuid::Uuid::new_v4();
+    let helper = voices::Helper::find(app);
+    let voices_status = match &helper {
+        Ok(_) => "separated".to_string(),
+        Err(e) => e.to_string(),
     };
+    let memory = if settings.murmur.meeting.recognize_voices {
+        voices::memory_path(app).ok()
+    } else {
+        None
+    };
+    let pass = helper.as_ref().ok().map(|helper| {
+        let (alone, guest) = voices::lone_names(&[], OTHERS);
+        voices::VoicePass {
+            tool: helper,
+            memory,
+            project: project_id,
+            alone,
+            guest,
+        }
+    });
+    let transcribed =
+        match pipeline::transcribe_tracks(&tm, &audio, |_| Box::new(Quiet), pass.as_ref(), &|_| {})
+        {
+            Ok(Some(transcribed)) => transcribed,
+            Ok(None) => return 1,
+            Err(e) => {
+                eprintln!("error: {e:#}");
+                return 1;
+            }
+        };
     let spans: Vec<_> = transcribed
         .tracks
         .iter()
         .map(|track| json!({ "label": track.label, "spans": track.segments.len() }))
         .collect();
     let audio_secs = transcribed.audio_secs;
+    let voices_problem = transcribed.voices_problem.clone();
+    let speakers: std::collections::BTreeSet<String> = transcribed
+        .tracks
+        .iter()
+        .flat_map(|track| track.speakers.iter().flatten().cloned())
+        .collect();
     let processing_secs = started.elapsed().as_secs_f64();
-    let project = pipeline::build_project(
+    let mut project = pipeline::build_project(
         &MeetingFacts {
             title: "",
             started: Utc::now(),
@@ -138,6 +173,7 @@ pub fn process(app: &AppHandle, dir: &Path, model: Option<&str>) -> i32 {
         },
         transcribed,
     );
+    project.id = project_id;
     let report = json!({
         "id": project.id.to_string(),
         "title": project.title,
@@ -147,15 +183,21 @@ pub fn process(app: &AppHandle, dir: &Path, model: Option<&str>) -> i32 {
         "characters": project.segments.iter().map(|s| s.text.chars().count()).sum::<usize>(),
         "audio_secs": audio_secs,
         "processing_secs": processing_secs,
+        "voices": {
+            "tool": voices_status,
+            "speakers": speakers.len(),
+            "problem": voices_problem,
+        },
     });
     let saved = crate::portable::app_data_dir(app)
         .map_err(|e| e.to_string())
         .and_then(|data| Library::open(data.join("bibliotheque")).map_err(|e| e.to_string()))
-        .and_then(|mut library| library.save(project).map_err(|e| e.to_string()));
+        .and_then(|mut library| library.save(project.clone()).map_err(|e| e.to_string()));
     if let Err(e) = saved {
         eprintln!("error: failed to save the meeting: {e}");
         return 1;
     }
+    crate::api::voices::learn_from_project(app, &project);
     println!("{report}");
     0
 }

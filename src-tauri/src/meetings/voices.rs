@@ -109,8 +109,11 @@ pub struct Analysis {
 pub trait VoiceTool {
     fn analyse(&self, wav: &Path) -> Result<Analysis, VoiceError>;
     /// One vector per unit, `None` where the helper had too little audio.
-    fn embeddings(&self, wav: &Path, units: &[Vec<Span>])
-        -> Result<Vec<Option<Embedding>>, VoiceError>;
+    fn embeddings(
+        &self,
+        wav: &Path,
+        units: &[Vec<Span>],
+    ) -> Result<Vec<Option<Embedding>>, VoiceError>;
 }
 
 /// The bundled helper and the two models it reads.
@@ -175,7 +178,12 @@ impl Helper {
     }
 
     /// Runs the helper; its stdout when it exits with 0.
-    fn run(&self, args: &[&OsStr], input: Option<&[u8]>, wav: &Path) -> Result<Vec<u8>, VoiceError> {
+    fn run(
+        &self,
+        args: &[&OsStr],
+        input: Option<&[u8]>,
+        wav: &Path,
+    ) -> Result<Vec<u8>, VoiceError> {
         run_tool(&self.exe, args, input, wav)
     }
 }
@@ -205,7 +213,9 @@ fn run_tool(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }
-    let mut child = command.spawn().map_err(|e| io("murmur-voix could not start", e))?;
+    let mut child = command
+        .spawn()
+        .map_err(|e| io("murmur-voix could not start", e))?;
     // Fed from a thread: the helper may write to stderr before it has read
     // everything, and both pipes would then wait on each other.
     let feeder = match (input, child.stdin.take()) {
@@ -245,8 +255,8 @@ fn stderr_tail(stderr: &[u8], wav: &Path) -> String {
 
 /// `analyse`'s document, refused when a turn falls outside the audio.
 fn parse_analysis(stdout: &[u8]) -> Result<Analysis, VoiceError> {
-    let analysis: Analysis = serde_json::from_slice(stdout)
-        .map_err(|e| VoiceError::Invalid(format!("analyse: {e}")))?;
+    let analysis: Analysis =
+        serde_json::from_slice(stdout).map_err(|e| VoiceError::Invalid(format!("analyse: {e}")))?;
     if !analysis.duration.is_finite() || analysis.duration < 0.0 {
         return Err(VoiceError::Invalid(format!(
             "analyse: duration {}",
@@ -436,7 +446,10 @@ pub fn memory_path(app: &AppHandle) -> Result<PathBuf, ApiError> {
 
 /// Applies `change` to the memory in `path` and writes it if it changed
 /// (`Empreintes.modifier`).
-pub fn with_store<T>(path: &Path, change: impl FnOnce(&mut Store) -> T) -> Result<T, VoiceprintError> {
+pub fn with_store<T>(
+    path: &Path,
+    change: impl FnOnce(&mut Store) -> T,
+) -> Result<T, VoiceprintError> {
     let _held = store_lock();
     let mut out = None;
     voiceprints::modify(path, voiceprints::MODEL, |store| out = Some(change(store)))?;
@@ -544,7 +557,9 @@ impl VoicePass<'_> {
         }
         let failed = |e: &dyn std::fmt::Display| {
             warn!("Voices not recognized: {e}");
-            Some(format!("Voices not recognized, they keep their number: {e}"))
+            Some(format!(
+                "Voices not recognized, they keep their number: {e}"
+            ))
         };
         let vectors = match self.vectors(wav, &ranges) {
             Ok(vectors) => vectors,
@@ -564,11 +579,7 @@ impl VoicePass<'_> {
         match named {
             Ok((named, people)) => {
                 if !people.is_empty() {
-                    info!(
-                        "Voices: {} recognized of {}",
-                        people.len(),
-                        vectors.len()
-                    );
+                    info!("Voices: {} recognized of {}", people.len(), vectors.len());
                 }
                 (named, None)
             }
@@ -596,7 +607,12 @@ pub fn plan_in_samples(
     let per_ms = RATE / 1000;
     let vad: Vec<Span> = spans
         .iter()
-        .map(|span| Span::new((span.start / per_ms) as i64, span.end.div_ceil(per_ms) as i64))
+        .map(|span| {
+            Span::new(
+                (span.start / per_ms) as i64,
+                span.end.div_ceil(per_ms) as i64,
+            )
+        })
         .collect();
     voices::plan_units(&vad, turns, energy)
         .into_iter()
@@ -756,11 +772,7 @@ mod tests {
     fn dialogue() -> Analysis {
         Analysis {
             duration: 60.0,
-            turns: vec![
-                turn(0.0, 20.0, 0),
-                turn(20.0, 30.0, 1),
-                turn(30.0, 40.0, 2),
-            ],
+            turns: vec![turn(0.0, 20.0, 0), turn(20.0, 30.0, 1), turn(30.0, 40.0, 2)],
         }
     }
 
@@ -834,9 +846,16 @@ mod tests {
         let turns = pass.turns(Path::new("x.wav"), &|_| {}).unwrap();
         let segments = [Span::new(0, 20_000), Span::new(21_000, 39_000)];
         let (names, problem) = pass.name(Path::new("x.wav"), &segments, &turns);
-        assert_eq!(names, [Some("Intervenant 1".into()), Some("Camille".into())]);
+        assert_eq!(
+            names,
+            [Some("Intervenant 1".into()), Some("Camille".into())]
+        );
         assert_eq!(problem, None);
-        assert_eq!(tool.asked.borrow().len(), 2, "a second call on the joined voices");
+        assert_eq!(
+            tool.asked.borrow().len(),
+            2,
+            "a second call on the joined voices"
+        );
         let noted = read_store(&memory).unwrap();
         assert!(noted.projects.iter().any(|p| p.id == pass.project));
     }
@@ -909,7 +928,10 @@ mod tests {
             pick_tool(Some(tool.clone().into()), Some(bundled.clone())),
             Some(tool)
         );
-        assert_eq!(pick_tool(Some("".into()), Some(bundled.clone())), Some(bundled));
+        assert_eq!(
+            pick_tool(Some("".into()), Some(bundled.clone())),
+            Some(bundled)
+        );
         assert_eq!(pick_tool(Some(dir.path().join("none").into()), None), None);
         assert_eq!(pick_tool(None, Some(dir.path().join("gone"))), None);
     }
@@ -1032,7 +1054,11 @@ mod tests {
     #[test]
     fn the_end_of_stderr_is_kept_without_the_audio_path() {
         let wav = Path::new("/tmp/Réunion secrète.wav");
-        let stderr = format!("{}\nmurmur-voix: cannot read {}", "x".repeat(400), wav.display());
+        let stderr = format!(
+            "{}\nmurmur-voix: cannot read {}",
+            "x".repeat(400),
+            wav.display()
+        );
         let tail = stderr_tail(stderr.as_bytes(), wav);
         assert!(tail.ends_with("cannot read <audio>"));
         assert!(!tail.contains("secrète"));
@@ -1094,9 +1120,6 @@ printf '{"dim":512,"vectors":[null]}\n'"#,
         ));
 
         let garbled = helper(script(dir.path(), "echo '{\"duration\":'"));
-        assert!(matches!(
-            garbled.analyse(&wav),
-            Err(VoiceError::Invalid(_))
-        ));
+        assert!(matches!(garbled.analyse(&wav), Err(VoiceError::Invalid(_))));
     }
 }

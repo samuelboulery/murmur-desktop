@@ -7,12 +7,14 @@ use std::path::Path;
 
 use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, SubsecRound, Utc};
-use log::info;
+use log::{info, warn};
 use murmur_core::summary::{self, SummaryError, SummaryOptions, Template};
 use murmur_core::tracks::{self, Track};
+use murmur_core::voices::{Span, Turn};
 use murmur_core::{actions, editing, DetailedSegment, MeetingInfo, Project, Segment};
 use tauri::AppHandle;
 
+use super::voices::{self, ToolWav, VoicePass};
 use crate::audio_toolkit::read_wav_samples;
 use crate::managers::transcription::{ChunkControl, SpokenSpan, TranscriptionManager};
 use crate::settings::{get_settings, AppSettings, PostProcessApiFormat, PostProcessProvider};
@@ -23,6 +25,8 @@ const RATE: f64 = 16_000.0;
 pub struct TrackAudio<'a> {
     pub label: &'a str,
     pub path: &'a Path,
+    /// The others' track: its voices are told apart. Never the "Moi" one.
+    pub voices: bool,
 }
 
 /// The tracks' speech, ready to interleave.
@@ -31,6 +35,9 @@ pub struct Transcribed {
     pub language: String,
     /// The longest track, in seconds.
     pub audio_secs: f64,
+    /// Why the voices were not told apart, or not recognized: the meeting
+    /// is transcribed all the same, and the user is told.
+    pub voices_problem: Option<String>,
 }
 
 fn milliseconds(samples: usize) -> i64 {
@@ -59,19 +66,50 @@ pub fn track_from_spans(label: &str, spans: &[SpokenSpan]) -> Track {
 
 /// Transcribes each track in turn. `control(label)` makes the control one
 /// track reports to. `None` if a control stopped it.
+///
+/// With `voices`, the voices of a track marked `voices` are told apart
+/// first (`separating` follows it, 0 to 100); the track is then decoded in
+/// units of one voice and each segment carries its voice's name, as on the
+/// Mac (VueFichiers.swift). A failure of the helper leaves the track with
+/// its label and is said in `voices_problem`, never fails the meeting.
 pub fn transcribe_tracks<'c>(
     tm: &TranscriptionManager,
     audio: &[TrackAudio<'_>],
     control: impl Fn(&str) -> Box<dyn ChunkControl + 'c>,
+    voices: Option<&VoicePass<'_>>,
+    separating: &dyn Fn(u8),
 ) -> Result<Option<Transcribed>> {
     let mut tracks = Vec::new();
     let mut language = String::new();
     let mut audio_secs: f64 = 0.0;
+    let mut voices_problem = None;
     for track in audio {
         let samples = read_wav_samples(track.path)
             .with_context(|| format!("Failed to read {}", track.path.display()))?;
         audio_secs = audio_secs.max(samples.len() as f64 / RATE);
-        let Some(speech) = tm.transcribe_speech(&samples, control(track.label).as_ref())? else {
+        let pass = voices.filter(|_| track.voices);
+        let separated = pass.and_then(|pass| match track_turns(pass, track.path, separating) {
+            Ok(found) => found,
+            Err(e) => {
+                warn!("Voices of the {} track not told apart: {e}", track.label);
+                voices_problem = Some(format!(
+                    "Voices not told apart, the track keeps its label: {e}"
+                ));
+                None
+            }
+        });
+        let control = control(track.label);
+        let speech = match &separated {
+            Some((_, turns)) => {
+                let energy = voices::energy(&samples);
+                let total = samples.len();
+                tm.transcribe_speech_planned(&samples, control.as_ref(), &|spans| {
+                    voices::plan_in_samples(spans, turns, &energy, total)
+                })?
+            }
+            None => tm.transcribe_speech(&samples, control.as_ref())?,
+        };
+        let Some(speech) = speech else {
             return Ok(None);
         };
         info!(
@@ -82,13 +120,37 @@ pub fn transcribe_tracks<'c>(
         if language.is_empty() || language == "auto" {
             language = speech.language;
         }
-        tracks.push(track_from_spans(track.label, &speech.spans));
+        let mut transcribed = track_from_spans(track.label, &speech.spans);
+        if let (Some(pass), Some((wav, turns))) = (pass, &separated) {
+            let spans: Vec<Span> = transcribed
+                .segments
+                .iter()
+                .map(|d| Span::new(d.segment.start, d.segment.end))
+                .collect();
+            let (names, problem) = pass.name(wav.path(), &spans, turns);
+            transcribed.speakers = names;
+            voices_problem = voices_problem.or(problem);
+        }
+        tracks.push(transcribed);
     }
     Ok(Some(Transcribed {
         tracks,
         language,
         audio_secs,
+        voices_problem,
     }))
+}
+
+/// The turns of a track and the WAV they were heard in; `None` when nobody
+/// speaks.
+fn track_turns(
+    pass: &VoicePass<'_>,
+    path: &Path,
+    progress: &dyn Fn(u8),
+) -> Result<Option<(ToolWav, Vec<Turn>)>, voices::VoiceError> {
+    let wav = ToolWav::prepare(path)?;
+    let turns = pass.turns(wav.path(), progress)?;
+    Ok((!turns.is_empty()).then_some((wav, turns)))
 }
 
 /// What a meeting is saved with.
@@ -335,6 +397,7 @@ mod tests {
                 tracks: vec![others, me],
                 language: "auto".into(),
                 audio_secs: 10.0,
+                voices_problem: None,
             },
         );
 
@@ -377,6 +440,7 @@ mod tests {
                 tracks: vec![track_from_spans("Autres", &[span(0.0, 1.0, "Bonjour.")])],
                 language: "fr".into(),
                 audio_secs: 1.0,
+                voices_problem: None,
             },
         );
         assert_eq!(project.title, "Point produit");

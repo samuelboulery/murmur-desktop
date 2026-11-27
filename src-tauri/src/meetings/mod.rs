@@ -62,8 +62,6 @@ pub struct RecordingStatus {
     pub paused: bool,
 }
 
-// `SeparatingVoices` is built once P fills its stub.
-#[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum MeetingStep {
@@ -166,7 +164,15 @@ enum Work {
     Process { dir: PathBuf, full: bool },
     /// A meeting of the library to summarize again.
     Summarize { id: Uuid, template: Template },
+    /// The voices of a project of the library to tell apart
+    /// (`api::voices::separate_voices`).
+    Voices { id: Uuid },
 }
+
+/// The job that tells the user the voices of a project could not be told
+/// apart or recognized: `<project id>` and this. Apart from the project's
+/// id, so the project stays open to editing; "Réessayer" separates again.
+const VOICES_JOB: &str = "-voix";
 
 #[derive(Default)]
 struct Inner {
@@ -654,8 +660,16 @@ impl MeetingManager {
         }
     }
 
-    /// Transcribes again a recording whose job failed.
+    /// Transcribes again a recording whose job failed; for the job of a
+    /// separation, separates again.
     pub fn retry(&self, id: &str) -> Result<()> {
+        if let Some(project) = id
+            .strip_suffix(VOICES_JOB)
+            .and_then(|p| Uuid::parse_str(p).ok())
+        {
+            self.finish_job(id);
+            return self.queue_voices(project).map_err(|e| anyhow!(e.message));
+        }
         let dir = self.recordings.join(id);
         if !dir.join(recovery::FILE_NAME).is_file() {
             return Err(anyhow!("This recording has nothing left to transcribe"));
@@ -700,6 +714,104 @@ impl MeetingManager {
         Ok(())
     }
 
+    /// Queues the separation of a project's voices. `NotFound`; `Busy` when
+    /// it is in the queue; `MissingTool`, `MissingModel`; `Io` when its audio
+    /// is gone.
+    pub fn queue_voices(&self, id: Uuid) -> ApiResult<()> {
+        let (title, audio) = {
+            let library = self.library();
+            let project = library
+                .get(id)
+                .ok_or_else(|| ApiError::new(ApiErrorCode::NotFound, format!("No project {id}")))?;
+            (project.title.clone(), voices::audio_of(project))
+        };
+        let key = id.to_string();
+        if self
+            .lock()
+            .jobs
+            .iter()
+            .any(|job| job.id.eq_ignore_ascii_case(&key))
+        {
+            return Err(busy("This project is already being processed"));
+        }
+        voices::Helper::find(&self.app)?;
+        audio?;
+        self.finish_job(&format!("{key}{VOICES_JOB}"));
+        self.enqueue(key, title, Work::Voices { id });
+        Ok(())
+    }
+
+    /// "Distinguer les voix" on a project of the library, undone by the
+    /// editor's undo (`api::library::replace_segments`).
+    fn separate(&self, job: &str, id: Uuid) -> Result<()> {
+        let project = self
+            .library()
+            .get(id)
+            .cloned()
+            .ok_or_else(|| anyhow!("This project is no longer in the library"))?;
+        let helper = voices::Helper::find(&self.app)?;
+        let wav = voices::ToolWav::prepare(&voices::audio_of(&project)?)?;
+        let (alone, guest) = match &project.meeting {
+            Some(meeting) => voices::lone_names(&meeting.guests, OTHERS),
+            // A file: no lone name, as `distinguerVoix` (VueFichiers.swift).
+            None => (None, None),
+        };
+        let pass = voices::VoicePass {
+            tool: &helper,
+            memory: self.voices_memory(),
+            project: id,
+            alone,
+            guest,
+        };
+        let (segments, problem) =
+            voices::separated_segments(&pass, wav.path(), &project, &|percent| {
+                self.set_step(job, MeetingStep::SeparatingVoices { percent })
+            })?;
+        drop(wav);
+        crate::api::library::replace_segments(&self.app, &id.to_string(), segments)
+            .map_err(|e| anyhow!(e.message))?;
+        if let Some(problem) = problem {
+            self.voices_problem(id, problem);
+        }
+        Ok(())
+    }
+
+    /// `voix.empreintes` when `MeetingSettings::recognize_voices` is on.
+    fn voices_memory(&self) -> Option<PathBuf> {
+        if !get_settings(&self.app).murmur.meeting.recognize_voices {
+            return None;
+        }
+        match voices::memory_path(&self.app) {
+            Ok(path) => Some(path),
+            Err(e) => {
+                warn!("Voices not recognized: {e}");
+                None
+            }
+        }
+    }
+
+    /// Tells the user, as a failed job of its own, that the voices of a
+    /// project were not told apart or not recognized; the project itself
+    /// is kept (`erreurTraitement`, VueFichiers.swift).
+    fn voices_problem(&self, project: Uuid, message: String) {
+        let title = self
+            .library()
+            .get(project)
+            .map(|p| p.title.clone())
+            .unwrap_or_default();
+        let id = format!("{project}{VOICES_JOB}");
+        {
+            let mut inner = self.lock();
+            inner.jobs.retain(|job| job.id != id);
+            inner.jobs.push(MeetingJob {
+                id,
+                title,
+                step: MeetingStep::Failed { message },
+            });
+        }
+        self.emit();
+    }
+
     fn run(self: Arc<Self>) {
         loop {
             let (id, work) = {
@@ -717,6 +829,17 @@ impl MeetingManager {
                     id: meeting,
                     template,
                 } => self.summarize(&id, meeting, template, false).map(|()| None),
+                Work::Voices { id: project } => match self.separate(&id, project) {
+                    Ok(()) => Ok(None),
+                    Err(e) => {
+                        // Told under its own id: a failed job on the
+                        // project's would keep it from being opened.
+                        error!("Voices of project {id} not told apart: {e:#}");
+                        self.finish_job(&id);
+                        self.voices_problem(project, format!("{e:#}"));
+                        continue;
+                    }
+                },
             };
             match outcome {
                 Ok(done) => {
@@ -761,16 +884,45 @@ impl MeetingManager {
             .map(|track| TrackAudio {
                 label: &track.label,
                 path: &track.path,
+                voices: track.voice && track.label != ME,
             })
             .collect();
-        let transcribed = pipeline::transcribe_tracks(&tm, &audio, |label| {
-            Box::new(TrackControl {
-                manager: self,
-                job,
-                track: label.to_string(),
-            })
-        })?
+        // Without the helper or its models, transcribed without voices, as
+        // on the Mac (`Locuteurs.indisponibilite`).
+        let project_id = Uuid::new_v4();
+        let helper = voices::Helper::find(&self.app)
+            .map_err(|e| info!("The meeting's voices are not told apart: {e}"))
+            .ok();
+        let guests = found
+            .note
+            .meeting
+            .as_ref()
+            .map_or(&[][..], |m| &m.guests[..]);
+        let pass = helper.as_ref().map(|helper| {
+            let (alone, guest) = voices::lone_names(guests, OTHERS);
+            voices::VoicePass {
+                tool: helper,
+                memory: self.voices_memory(),
+                project: project_id,
+                alone,
+                guest,
+            }
+        });
+        let transcribed = pipeline::transcribe_tracks(
+            &tm,
+            &audio,
+            |label| {
+                Box::new(TrackControl {
+                    manager: self,
+                    job,
+                    track: label.to_string(),
+                })
+            },
+            pass.as_ref(),
+            &|percent| self.set_step(job, MeetingStep::SeparatingVoices { percent }),
+        )?
         .ok_or_else(|| anyhow!("The transcription was stopped"))?;
+        let voices_problem = transcribed.voices_problem.clone();
 
         let settings = get_settings(&self.app);
         let meeting_start = found
@@ -788,6 +940,8 @@ impl MeetingManager {
             },
             transcribed,
         );
+        // The voices were noted under this id (`voiceprints::Store::note`).
+        project.id = project_id;
         project.notes = found.note.notes.clone();
         // Markers and notes make the segment spoken there a favorite
         // (`Edition.marquer`, VueFichiers.swift).
@@ -810,8 +964,14 @@ impl MeetingManager {
         let id = project.id;
         self.set_title(job, &project.title);
         self.library()
-            .save(project)
+            .save(project.clone())
             .map_err(|e| anyhow!("Failed to save the meeting: {e}"))?;
+        // A lone guest's voice is learned at the first save
+        // (`Voix::sure`, Empreintes.swift).
+        crate::api::voices::learn_from_project(&self.app, &project);
+        if let Some(problem) = voices_problem {
+            self.voices_problem(id, problem);
+        }
         // The transcript is safe: a failed summary must not transcribe again.
         if let Err(e) = recovery::remove(dir) {
             warn!("A recovery note could not be removed: {e}");
