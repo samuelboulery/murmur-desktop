@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { MeetingsSettings } from "@/components/settings";
 import type { OnboardingStep } from "@/components/onboarding/onboardingStore";
-import { EtatVide, Icone, Page } from "@/ui";
+import { Page } from "@/ui";
 import { Dictees } from "@/ecrans/dictees/Dictees";
 import { Modes } from "@/ecrans/modes/Modes";
+import { Transcriptions } from "@/ecrans/transcriptions/Transcriptions";
 import { EcranModeles } from "@/ecrans/modeles";
 import { EcranReglages } from "@/ecrans/reglages";
-import { SYMBOLES_RUBRIQUES, type Rubrique } from "./navigation";
+import type { Rubrique } from "./navigation";
 
 /** What the Debug page needs from the app: replaying onboarding and migration. */
 export interface OutilsDebug {
@@ -20,23 +21,6 @@ export interface OutilsDebug {
 // rewritten screen lives under src/ecrans/<rubrique>/ and replaces its entry
 // in ECRANS below; when the last one is replaced this file only maps
 // sections to screens.
-
-const AVenir = ({ rubrique }: { rubrique: Rubrique }) => {
-  const { t } = useTranslation("commun");
-  return (
-    <Page
-      titre={t(`rubriques.${rubrique}.titre`)}
-      sousTitre={t(`rubriques.${rubrique}.sousTitre`)}
-      fixe
-    >
-      <EtatVide
-        titre={t("aVenir.titre")}
-        texte={t("aVenir.texte")}
-        icone={<Icone symbole={SYMBOLES_RUBRIQUES[rubrique]} cote={28} />}
-      />
-    </Page>
-  );
-};
 
 const Existant = ({
   rubrique,
@@ -62,7 +46,7 @@ const Existant = ({
 const ECRANS: Record<Rubrique, (outils: OutilsDebug) => ReactNode> = {
   dictees: () => <Dictees />,
   modes: () => <Modes />,
-  transcriptions: () => <AVenir rubrique="transcriptions" />,
+  transcriptions: () => <Transcriptions />,
   reunions: () => (
     <Existant rubrique="reunions">
       <MeetingsSettings />
