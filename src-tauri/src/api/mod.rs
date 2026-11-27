@@ -25,7 +25,8 @@ pub mod export;
 #[allow(dead_code, unused_variables)]
 pub mod files;
 pub mod history;
-#[allow(dead_code, unused_variables)]
+// `replace_segments` waits for the files and voices commands.
+#[allow(dead_code)]
 pub mod library;
 #[allow(dead_code, unused_variables)]
 pub mod modes;
