@@ -127,6 +127,9 @@ pub fn transcribe_tracks<'c>(
                 .iter()
                 .map(|d| Span::new(d.segment.start, d.segment.end))
                 .collect();
+            // The helper reads the models again: the step says so, which
+            // keeps them from being deleted meanwhile (`delete_aux_models`).
+            separating(100);
             let (names, problem) = pass.name(wav.path(), &spans, turns);
             transcribed.speakers = names;
             voices_problem = voices_problem.or(problem);
