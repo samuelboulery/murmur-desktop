@@ -72,6 +72,9 @@ pub struct HudState {
     /// mode is `ModeProcessing::Raw` (the Mac shows no chip then, and no
     /// tint ever).
     pub mode_name: Option<String>,
+    /// Id of the mode of this dictation, raw ones included, for marking it
+    /// in the list of modes (`mode_list`). `None` when hidden.
+    pub mode_id: Option<String>,
     /// The text recognized so far, when the model streams; the HUD shows its
     /// last two lines. `None` otherwise.
     pub preview: Option<String>,
@@ -120,6 +123,7 @@ impl HudState {
     const HIDDEN: HudState = HudState {
         phase: HudPhase::Hidden,
         mode_name: None,
+        mode_id: None,
         preview: None,
         mode_list: false,
         listening_since_ms: None,
@@ -151,10 +155,11 @@ fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-fn listening(state: &mut HudState, mode_name: Option<String>, locked: bool, now_ms: i64) {
+fn listening(state: &mut HudState, mode: Option<&Mode>, locked: bool, now_ms: i64) {
     *state = HudState {
         phase: HudPhase::Listening { locked },
-        mode_name,
+        mode_name: chip(mode),
+        mode_id: mode.map(|m| m.id.clone()),
         listening_since_ms: Some(now_ms),
         ..HudState::HIDDEN
     };
@@ -200,6 +205,7 @@ pub(crate) fn hud_error(app: &AppHandle, message: String) {
         *s = HudState {
             phase: HudPhase::Error { message },
             mode_name: s.mode_name.take(),
+            mode_id: s.mode_id.take(),
             ..HudState::HIDDEN
         }
     });
@@ -300,15 +306,14 @@ pub(crate) fn begin(app: &AppHandle, settings: &AppSettings) {
         .as_ref()
         .filter(|m| wants_context(m))
         .map(|_| read_context(app, foreground.as_ref()));
-    let chip = chip(mode.as_ref());
     // A mode's shortcut is a toggle (`Coordinateur.basculer`).
     let locked = forced.is_some() || settings.shortcut_activation == ShortcutActivation::Toggle;
     *session() = Some(DictationTarget {
         app: foreground,
-        mode,
+        mode: mode.clone(),
         context,
     });
-    change(app, |s| listening(s, chip, locked, now_ms()));
+    change(app, |s| listening(s, mode.as_ref(), locked, now_ms()));
 }
 
 /// How long the mode of a pressed mode shortcut waits for the dictation the
@@ -443,6 +448,7 @@ pub(crate) fn next_mode_in_dictation(app: &AppHandle) -> Option<Mode> {
     let chip = chip(Some(&next));
     change(app, |s| {
         s.mode_name = chip;
+        s.mode_id = Some(next.id.clone());
         s.mode_list = true;
     });
     drop(session);
@@ -715,9 +721,10 @@ mod tests {
             ..HudState::HIDDEN
         };
         let modes = default_modes();
-        listening(&mut state, chip(Some(&modes[0])), false, 42);
+        listening(&mut state, Some(&modes[0]), false, 42);
         assert_eq!(state.phase, HudPhase::Listening { locked: false });
         assert_eq!(state.mode_name, None);
+        assert_eq!(state.mode_id.as_deref(), Some(modes[0].id.as_str()));
         assert_eq!(state.listening_since_ms, Some(42));
         assert_eq!((state.preview, state.audio_ms), (None, None));
         assert_eq!(chip(Some(&modes[1])).as_deref(), Some("Message"));

@@ -2870,6 +2870,11 @@ export type HudState = { phase: HudPhase;
  */
 mode_name: string | null; 
 /**
+ * Id of the mode of this dictation, raw ones included, for marking it
+ * in the list of modes (`mode_list`). `None` when hidden.
+ */
+mode_id: string | null; 
+/**
  * The text recognized so far, when the model streams; the HUD shows its
  * last two lines. `None` otherwise.
  */

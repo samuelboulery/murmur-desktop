@@ -126,11 +126,12 @@ audio retention, `meeting_template`, `meeting_notes_dir`,
 | `get_hud_state() -> HudState` | the HUD now, for a window that opens late | HUD, panneau, Dictations |
 
 Events:
-- `HudState { phase, mode_name, preview, mode_list, listening_since_ms, audio_ms }`
+- `HudState { phase, mode_name, mode_id, preview, mode_list, listening_since_ms, audio_ms }`
   on every change, to every window. `phase`: `hidden`, `listening { locked }`,
   `transcribing`, `formatting`, `error { message }` (3 s, split at the first
   ". " into title and detail). `mode_name` is null for a raw mode (no chip, no
-  tint, as on the Mac). `mode_list`: show the list of modes for 2 s after
+  tint, as on the Mac); `mode_id` is the dictation's mode, raw ones included,
+  and marks it in the list. `mode_list`: show the list of modes for 2 s after
   `next_mode` during a dictation.
 - `HudLevel { level }` 0 to 1, at most 30 a second, to `recording_overlay`
   only; 22 bars.
