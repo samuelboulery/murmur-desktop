@@ -11,10 +11,14 @@ pub mod actions;
 pub mod editing;
 pub mod export;
 pub mod library;
+pub mod modes;
 pub mod notes;
+pub mod questions;
 pub mod recovery;
+pub mod replacements;
 pub mod summary;
 mod text;
+pub mod text_models;
 pub mod tracks;
 
 pub use library::{
