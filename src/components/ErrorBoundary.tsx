@@ -3,6 +3,8 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 interface ErrorBoundaryProps {
   children: ReactNode;
   context: string;
+  /** Shown in place of the subtree once it has failed. */
+  fallback?: ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -29,7 +31,7 @@ export class ErrorBoundary extends Component<
   }
 
   render(): ReactNode {
-    if (this.state.failed) return null;
+    if (this.state.failed) return this.props.fallback ?? null;
     return this.props.children;
   }
 }
