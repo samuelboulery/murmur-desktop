@@ -20,9 +20,7 @@ use specta::Type;
 pub mod aux_models;
 #[allow(dead_code, unused_variables)]
 pub mod dictation;
-#[allow(dead_code, unused_variables)]
 pub mod export;
-#[allow(dead_code, unused_variables)]
 pub mod files;
 pub mod history;
 // `replace_segments` waits for the files and voices commands.
