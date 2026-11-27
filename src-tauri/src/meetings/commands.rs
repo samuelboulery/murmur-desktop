@@ -163,9 +163,11 @@ fn update(
     let view = detail(&project);
     meetings
         .library()
-        .save(project)
+        .save(project.clone())
         .map_err(|e| e.to_string())?;
     meetings.touch_library();
+    // A voice named here is learned (`rename_meeting_speaker`, contract).
+    crate::api::voices::learn_from_project(&meetings.app, &project);
     Ok(view)
 }
 

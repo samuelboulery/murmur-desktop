@@ -166,7 +166,7 @@ impl TranscriptionManager {
         audio: &[f32],
         control: &dyn ChunkControl,
     ) -> Result<Option<SpeechTranscription>> {
-        self.transcribe_speech_in(audio, None, control)
+        self.transcribe_speech_with(audio, None, control, &|spans| spans)
     }
 
     /// `transcribe_speech` in `language` (`None` or "auto": the dictation's).
@@ -175,6 +175,29 @@ impl TranscriptionManager {
         audio: &[f32],
         language: Option<&str>,
         control: &dyn ChunkControl,
+    ) -> Result<Option<SpeechTranscription>> {
+        self.transcribe_speech_with(audio, language, control, &|spans| spans)
+    }
+
+    /// murmur: [`Self::transcribe_speech`], where `plan` turns the spans the
+    /// voice detector found (in samples) into the units decoded, such as
+    /// spans cut where the voice changes (`meetings::voices`). A unit outside
+    /// the recording is dropped.
+    pub fn transcribe_speech_planned(
+        &self,
+        audio: &[f32],
+        control: &dyn ChunkControl,
+        plan: &dyn Fn(Vec<std::ops::Range<usize>>) -> Vec<std::ops::Range<usize>>,
+    ) -> Result<Option<SpeechTranscription>> {
+        self.transcribe_speech_with(audio, None, control, plan)
+    }
+
+    fn transcribe_speech_with(
+        &self,
+        audio: &[f32],
+        language: Option<&str>,
+        control: &dyn ChunkControl,
+        plan: &dyn Fn(Vec<std::ops::Range<usize>>) -> Vec<std::ops::Range<usize>>,
     ) -> Result<Option<SpeechTranscription>> {
         let started = Instant::now();
         let total = audio.len();
@@ -201,7 +224,10 @@ impl TranscriptionManager {
             block.resize(block.len().div_ceil(frame) * frame, 0.0);
             probs.extend(scorer.score(&block)?);
         }
-        let spans = speech_spans(&probs, frame, total);
+        let spans: Vec<_> = plan(speech_spans(&probs, frame, total))
+            .into_iter()
+            .filter(|span| span.start < span.end && span.end <= total)
+            .collect();
         debug!(
             "Found {} speech spans in {:.1}s of audio (scored at {gain:.1} times its level)",
             spans.len(),
