@@ -20,6 +20,11 @@ on:
 permissions:
   contents: read
 
+# Un seul run par cible à la fois : un second lancement attend le premier.
+concurrency:
+  group: construire-${{ inputs.cible }}
+  cancel-in-progress: false
+
 jobs:
   plan:
     runs-on: ubuntu-latest
