@@ -29,11 +29,24 @@
 //! saved to the library at once; nothing of the stack survives a restart.
 //! No redo, as on the Mac.
 
+use std::collections::{HashMap, VecDeque};
+use std::path::Path;
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+
+use chrono::{DateTime, SubsecRound, Utc};
+use murmur_core::library::{Library, LibraryError, Sort};
+use murmur_core::{Action, Project, Segment};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::State;
+use uuid::Uuid;
 
-use super::{not_implemented, ApiResult};
+use super::{not_implemented, ApiError, ApiErrorCode, ApiResult};
 use crate::meetings::commands::{MeetingActionView, MeetingTrackFile};
+use crate::meetings::recorder::{ME, OTHERS};
+use crate::meetings::MeetingManager;
+
+type Meetings<'a> = State<'a, Arc<MeetingManager>>;
 
 /// Undo levels kept per open project.
 pub const UNDO_LEVELS: usize = 100;
@@ -231,11 +244,306 @@ pub enum EditOp {
     Clean,
 }
 
+// MARK: Helpers
+
+fn invalid(message: impl Into<String>) -> ApiError {
+    ApiError::new(ApiErrorCode::InvalidInput, message)
+}
+
+fn not_found(id: Uuid) -> ApiError {
+    ApiError::new(ApiErrorCode::NotFound, format!("No project {id} in the library"))
+}
+
+fn not_open(id: Uuid) -> ApiError {
+    ApiError::new(ApiErrorCode::NotFound, format!("Project {id} is not open"))
+}
+
+fn io_error(error: LibraryError) -> ApiError {
+    log::error!("library write failed: {error}");
+    ApiError::new(ApiErrorCode::Io, error.to_string())
+}
+
+/// An id is a UUID, never a path.
+fn parse_id(id: &str) -> ApiResult<Uuid> {
+    Uuid::parse_str(id).map_err(|_| invalid(format!("Not a project id: {id}")))
+}
+
+/// Seconds precision, as the files keep it.
+fn now() -> DateTime<Utc> {
+    Utc::now().trunc_subsecs(0)
+}
+
+fn kind_of(project: &Project) -> ProjectKind {
+    if project.meeting.is_some() {
+        ProjectKind::Meeting
+    } else {
+        ProjectKind::Transcription
+    }
+}
+
+/// `Busy` while a job of the meetings queue works on the project.
+// A project being transcribed is not in the library yet; only a new summary
+// shares its id with a job.
+fn ensure_idle(meetings: &MeetingManager, id: Uuid) -> ApiResult<()> {
+    let id = id.to_string();
+    let busy = meetings
+        .state()
+        .jobs
+        .iter()
+        .any(|job| job.id.eq_ignore_ascii_case(&id));
+    if busy {
+        return Err(ApiError::new(
+            ApiErrorCode::Busy,
+            format!("Project {id} is being processed"),
+        ));
+    }
+    Ok(())
+}
+
+// MARK: Views
+
+fn item(project: &Project) -> LibraryItem {
+    let actions = project.meeting.as_ref().map_or(&[][..], |m| &m.actions);
+    LibraryItem {
+        id: project.id.to_string(),
+        title: project.title.clone(),
+        kind: kind_of(project),
+        created_at: project.created.to_rfc3339(),
+        modified_at: project.modified.to_rfc3339(),
+        started_at: project.meeting.as_ref().map(|m| m.start.to_rfc3339()),
+        duration_secs: project.audio_duration,
+        language: project.language.clone(),
+        tags: project.tags.clone().unwrap_or_default(),
+        favorites: u32::try_from(project.favorites()).unwrap_or(u32::MAX),
+        word_count: u32::try_from(
+            project
+                .segments
+                .iter()
+                .map(|s| s.text.split_whitespace().count())
+                .sum::<usize>(),
+        )
+        .unwrap_or(u32::MAX),
+        has_summary: project.summary.as_deref().is_some_and(|s| !s.trim().is_empty()),
+        actions_left: u32::try_from(actions.iter().filter(|a| !a.done).count())
+            .unwrap_or(u32::MAX),
+        source_name: match project.meeting {
+            Some(_) => None,
+            None => project
+                .source
+                .as_deref()
+                .and_then(|s| Path::new(s).file_name())
+                .map(|n| n.to_string_lossy().into_owned()),
+        },
+    }
+}
+
+/// A segment as shown: its voice apart from its text. A segment without a
+/// named voice carries its track as a prefix of its text.
+// Same split as `meetings::commands::view`, which is private.
+fn segment_view(segment: &Segment) -> SegmentView {
+    let (speaker, text) = match &segment.speaker {
+        Some(speaker) => (Some(speaker.clone()), segment.text.clone()),
+        None => [OTHERS, ME]
+            .iter()
+            .find_map(|label| {
+                segment
+                    .text
+                    .strip_prefix(&format!("{label} : "))
+                    .map(|text| (Some(label.to_string()), text.to_string()))
+            })
+            .unwrap_or((None, segment.text.clone())),
+    };
+    SegmentView {
+        speaker,
+        text,
+        start_ms: segment.start,
+        end_ms: segment.end,
+        favorite: segment.favorite,
+    }
+}
+
+/// The audio still on disk: `<stamp>/autres/<stamp>.wav` and
+/// `<stamp>/moi/<stamp>.wav` for a meeting, the media itself (label "") for a
+/// file.
+// The meeting part is `meetings::commands::tracks_of`, which is private.
+fn tracks_of(project: &Project) -> Vec<MeetingTrackFile> {
+    let Some(source) = project.source.as_deref().map(Path::new) else {
+        return Vec::new();
+    };
+    if project.meeting.is_none() {
+        return if source.is_file() {
+            vec![MeetingTrackFile {
+                label: String::new(),
+                path: source.to_string_lossy().into_owned(),
+            }]
+        } else {
+            Vec::new()
+        };
+    }
+    let (Some(name), Some(recording)) =
+        (source.file_name(), source.parent().and_then(Path::parent))
+    else {
+        return Vec::new();
+    };
+    [OTHERS, ME]
+        .iter()
+        .filter_map(|label| {
+            let path = recording.join(label.to_lowercase()).join(name);
+            path.is_file().then(|| MeetingTrackFile {
+                label: label.to_string(),
+                path: path.to_string_lossy().into_owned(),
+            })
+        })
+        .collect()
+}
+
+fn detail(project: &Project, can_undo: bool) -> ProjectDetail {
+    let segments: Vec<SegmentView> = project.segments.iter().map(segment_view).collect();
+    let mut speakers: Vec<String> = Vec::new();
+    for speaker in segments.iter().filter_map(|s| s.speaker.as_ref()) {
+        if !speakers.contains(speaker) {
+            speakers.push(speaker.clone());
+        }
+    }
+    ProjectDetail {
+        id: project.id.to_string(),
+        title: project.title.clone(),
+        kind: kind_of(project),
+        language: project.language.clone(),
+        created_at: project.created.to_rfc3339(),
+        modified_at: project.modified.to_rfc3339(),
+        duration_secs: project.audio_duration,
+        processing_secs: project.processing_duration,
+        source: project.source.clone(),
+        tracks: tracks_of(project),
+        summary: project.summary.clone(),
+        notes: project.notes.clone(),
+        tags: project.tags.clone().unwrap_or_default(),
+        segments,
+        speakers,
+        meeting: project.meeting.as_ref().map(|m| MeetingMeta {
+            started_at: m.start.to_rfc3339(),
+            app: m.app.clone(),
+            template: m.template.clone(),
+            actions: m
+                .actions
+                .iter()
+                .map(|a| MeetingActionView {
+                    text: a.text.clone(),
+                    done: a.done,
+                })
+                .collect(),
+        }),
+        words_exportable: project.detailed.len() == project.segments.len()
+            && project
+                .detailed
+                .iter()
+                .zip(&project.segments)
+                .all(|(d, s)| d.segment == *s),
+        can_undo,
+    }
+}
+
+// MARK: Undo stacks
+
+/// What an edit can change and an undo gives back.
+struct Snapshot {
+    segments: Vec<Segment>,
+    summary: Option<String>,
+    actions: Vec<Action>,
+}
+
+impl Snapshot {
+    fn of(project: &Project) -> Self {
+        Self {
+            segments: project.segments.clone(),
+            summary: project.summary.clone(),
+            actions: project
+                .meeting
+                .as_ref()
+                .map(|m| m.actions.clone())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn restore(self, project: &mut Project) {
+        project.segments = self.segments;
+        project.summary = self.summary;
+        if let Some(meeting) = &mut project.meeting {
+            meeting.actions = self.actions;
+        }
+    }
+}
+
+/// `murmur_core::editing::History` keeps the segments only; the contract
+/// wants the summary and the actions too, so this stack is the contract's own.
+#[derive(Default)]
+struct Stack {
+    levels: VecDeque<Snapshot>,
+    /// Segment being typed in: its successive `SetText` make one level.
+    typing: Option<usize>,
+}
+
+impl Stack {
+    fn push(&mut self, before: &Project) {
+        if self.levels.len() == UNDO_LEVELS {
+            self.levels.pop_front();
+        }
+        self.levels.push_back(Snapshot::of(before));
+    }
+}
+
+fn differs(a: &Project, b: &Project) -> bool {
+    let (a, b) = (Snapshot::of(a), Snapshot::of(b));
+    a.segments != b.segments || a.summary != b.summary || a.actions != b.actions
+}
+
+type Stacks = Mutex<HashMap<Uuid, Stack>>;
+
+/// Taken after the library's lock, never before.
+fn stacks() -> MutexGuard<'static, HashMap<Uuid, Stack>> {
+    static STACKS: OnceLock<Stacks> = OnceLock::new();
+    STACKS
+        .get_or_init(Stacks::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+// MARK: Pure steps (the commands below add the manager, the revision, learning)
+
+fn list(library: &Library, query: &LibraryQuery) -> Vec<LibraryItem> {
+    let sort = match query.sort {
+        LibrarySort::Modified => Sort::Modified,
+        LibrarySort::Created => Sort::Created,
+        LibrarySort::Title => Sort::Title,
+    };
+    library
+        .filter(
+            query.search.as_deref().unwrap_or(""),
+            query.favorites_only,
+            query.tag.as_deref(),
+            sort,
+        )
+        .into_iter()
+        .filter(|p| query.kind.is_none_or(|kind| kind_of(p) == kind))
+        .map(item)
+        .collect()
+}
+
+fn open(library: &Library, id: Uuid) -> ApiResult<ProjectDetail> {
+    let project = library.get(id).ok_or_else(|| not_found(id))?;
+    let mut stacks = stacks();
+    let stack = stacks.entry(id).or_default();
+    Ok(detail(project, !stack.levels.is_empty()))
+}
+
+// MARK: Commands
+
 /// The projects that match, in the query's order.
 #[tauri::command]
 #[specta::specta]
-pub fn list_library(query: LibraryQuery) -> ApiResult<Vec<LibraryItem>> {
-    Err(not_implemented("list_library"))
+pub fn list_library(meetings: Meetings<'_>, query: LibraryQuery) -> ApiResult<Vec<LibraryItem>> {
+    Ok(list(&meetings.library(), &query))
 }
 
 /// Opens a project for reading and editing, with an empty undo stack. Opening
@@ -243,15 +551,18 @@ pub fn list_library(query: LibraryQuery) -> ApiResult<Vec<LibraryItem>> {
 /// a meeting still being processed.
 #[tauri::command]
 #[specta::specta]
-pub fn open_project(id: String) -> ApiResult<ProjectDetail> {
-    Err(not_implemented("open_project"))
+pub fn open_project(meetings: Meetings<'_>, id: String) -> ApiResult<ProjectDetail> {
+    let id = parse_id(&id)?;
+    ensure_idle(&meetings, id)?;
+    open(&meetings.library(), id)
 }
 
 /// Drops the project's undo stack. Unknown or closed ids are fine.
 #[tauri::command]
 #[specta::specta]
 pub fn close_project(id: String) -> ApiResult<()> {
-    Err(not_implemented("close_project"))
+    stacks().remove(&parse_id(&id)?);
+    Ok(())
 }
 
 /// Applies one edit, saves the project and returns it. The state before goes
@@ -331,5 +642,104 @@ mod tests {
                 speaker: None
             }
         );
+    }
+
+    // MARK: Library fixtures
+
+    use chrono::TimeZone;
+
+    fn at(day: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 11, day, 9, 0, 0).unwrap()
+    }
+
+    fn project(title: &str, texts: &[&str], day: u32) -> Project {
+        let mut p = Project::new(title, "fr", at(day));
+        p.segments = texts
+            .iter()
+            .enumerate()
+            .map(|(i, t)| Segment::new(*t, i as i64 * 1000, i as i64 * 1000 + 900))
+            .collect();
+        p
+    }
+
+    fn library_with(projects: Vec<Project>) -> (tempfile::TempDir, Library) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut library = Library::open(dir.path()).unwrap();
+        for p in projects {
+            library.save(p).unwrap();
+        }
+        (dir, library)
+    }
+
+    fn query(search: &str) -> LibraryQuery {
+        LibraryQuery {
+            search: Some(search.into()),
+            ..LibraryQuery::default()
+        }
+    }
+
+    #[test]
+    fn the_list_searches_without_case_or_accents_and_filters() {
+        let mut meeting = project("Revue", &["Le budget passe"], 2);
+        meeting.meeting = Some(murmur_core::MeetingInfo::new(at(2)));
+        let mut file = project("Interview", &["Un café, merci"], 3);
+        file.segments[0].favorite = true;
+        file.source = Some("/x/media/entretien.mp4".into());
+        let (_dir, mut lib) = library_with(vec![meeting.clone(), file.clone()]);
+        lib.set_tags(file.id, &["Budget"]).unwrap();
+
+        let ids = |q: &LibraryQuery| list(&lib, q).into_iter().map(|i| i.title).collect::<Vec<_>>();
+        assert_eq!(ids(&query("CAFE")), ["Interview"]);
+        assert_eq!(ids(&query("budget")), ["Interview", "Revue"]);
+        assert_eq!(ids(&query("")), ["Interview", "Revue"]);
+        let by_kind = LibraryQuery {
+            kind: Some(ProjectKind::Meeting),
+            ..LibraryQuery::default()
+        };
+        assert_eq!(ids(&by_kind), ["Revue"]);
+        let favorites = LibraryQuery {
+            favorites_only: true,
+            ..LibraryQuery::default()
+        };
+        assert_eq!(ids(&favorites), ["Interview"]);
+        let by_title = LibraryQuery {
+            sort: LibrarySort::Title,
+            ..LibraryQuery::default()
+        };
+        assert_eq!(ids(&by_title), ["Interview", "Revue"]);
+        let row = &list(&lib, &query("café"))[0];
+        assert_eq!(row.source_name.as_deref(), Some("entretien.mp4"));
+        assert_eq!((row.favorites, row.word_count), (1, 3));
+        assert_eq!(row.tags, ["Budget"]);
+    }
+
+    #[test]
+    fn an_id_is_a_uuid_and_never_a_path() {
+        assert!(parse_id("../../etc/passwd").is_err());
+        assert!(parse_id("").is_err());
+        assert_eq!(
+            parse_id("../x").unwrap_err().code,
+            ApiErrorCode::InvalidInput
+        );
+        assert!(parse_id(&Uuid::new_v4().to_string()).is_ok());
+    }
+
+    #[test]
+    fn opening_keeps_the_stack_and_closing_drops_it() {
+        let p = project("Note", &["a"], 1);
+        let id = p.id;
+        let (_dir, lib) = library_with(vec![p]);
+        let opened = open(&lib, id).unwrap();
+        assert!(!opened.can_undo);
+        stacks().get_mut(&id).unwrap().push(&project("x", &["z"], 1));
+        assert!(open(&lib, id).unwrap().can_undo);
+        close_project(id.to_string()).unwrap();
+        close_project(id.to_string()).unwrap();
+        assert!(!open(&lib, id).unwrap().can_undo);
+        assert_eq!(
+            open(&lib, Uuid::new_v4()).unwrap_err().code,
+            ApiErrorCode::NotFound
+        );
+        close_project(id.to_string()).unwrap();
     }
 }
