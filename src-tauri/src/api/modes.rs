@@ -416,9 +416,16 @@ fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut ModeList) -> ApiResult<T>) 
     static WRITE: Mutex<()> = Mutex::new(());
     let _guard = WRITE.lock().unwrap_or_else(PoisonError::into_inner);
     let mut settings = get_settings(app);
-    let mut list = ModeList::of(&settings);
+    let before = ModeList::of(&settings);
+    let mut list = before.clone();
     let result = change(&mut list)?;
     list.check(&taken_shortcuts(&settings))?;
+    check_new_shortcuts(&before, &list, |keys| {
+        crate::shortcut::validate_shortcut_for_implementation(
+            keys,
+            settings.keyboard_implementation,
+        )
+    })?;
     settings.murmur.modes = list.modes.clone();
     settings.murmur.active_mode_id = list.active.clone();
     let murmur = settings.murmur.clone();
@@ -434,7 +441,37 @@ fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut ModeList) -> ApiResult<T>) 
     if let Err(e) = (MurmurSettingsChanged { settings: murmur }).emit(app) {
         warn!("Failed to emit MurmurSettingsChanged: {e}");
     }
+    crate::shortcut::sync_murmur_shortcuts(app);
     Ok(result)
+}
+
+/// Each mode shortcut that is new or changed must be one the keyboard
+/// backend can register (`valid`); the ones already saved are left alone,
+/// so that a setting changed since does not lock every edit.
+fn check_new_shortcuts(
+    before: &ModeList,
+    after: &ModeList,
+    valid: impl Fn(&str) -> Result<(), String>,
+) -> ApiResult<()> {
+    for mode in &after.modes {
+        let Some(keys) = mode.shortcut.as_deref() else {
+            continue;
+        };
+        let kept = before
+            .modes
+            .iter()
+            .any(|m| same_id(&m.id, &mode.id) && m.shortcut.as_deref() == Some(keys));
+        if kept {
+            continue;
+        }
+        valid(keys).map_err(|e| {
+            invalid(format!(
+                "the shortcut {keys} of {} cannot be used: {e}",
+                mode.name
+            ))
+        })?;
+    }
+    Ok(())
 }
 
 /// The global shortcuts a mode may not take: Handy's bindings, the
@@ -452,12 +489,20 @@ fn taken_shortcuts(settings: &AppSettings) -> Vec<String> {
         .collect()
 }
 
-/// A shortcut compared without case, spaces or modifier order.
+/// A shortcut compared without case, spaces, modifier order or modifier
+/// spelling (`option` is `alt`, `control` is `ctrl`, `cmd` is `super`), as
+/// the keyboard backends read them.
 fn shortcut_key(shortcut: &str) -> String {
     let mut parts: Vec<String> = shortcut
         .split('+')
         .map(|p| p.trim().to_lowercase())
         .filter(|p| !p.is_empty())
+        .map(|p| match p.as_str() {
+            "option" => "alt".to_string(),
+            "control" => "ctrl".to_string(),
+            "cmd" | "command" | "meta" | "win" | "windows" => "super".to_string(),
+            _ => p,
+        })
         .collect();
     parts.sort();
     parts.join("+")
@@ -480,7 +525,7 @@ fn parse_id(id: &str) -> Option<Uuid> {
 
 /// Ids compare as UUIDs (the Mac writes them in uppercase), or as text when
 /// one does not parse.
-fn same_id(a: &str, b: &str) -> bool {
+pub(crate) fn same_id(a: &str, b: &str) -> bool {
     match (parse_id(a), parse_id(b)) {
         (Some(a), Some(b)) => a == b,
         _ => a == b,
@@ -631,6 +676,41 @@ mod tests {
             full.modes.last_mut().unwrap().apps.clear();
         }
         assert_eq!(code(full.check(&[])), invalid);
+    }
+
+    #[test]
+    fn a_shortcut_taken_under_another_spelling_is_refused() {
+        let mut modes = list();
+        modes.modes[1].shortcut = Some("Option+M".into());
+        assert_eq!(
+            code(modes.check(&["alt+m".into()])),
+            Some(ApiErrorCode::InvalidInput)
+        );
+        modes.modes[1].shortcut = Some("cmd+shift+1".into());
+        modes.modes[2].shortcut = Some("shift+super+1".into());
+        let e = modes.check(&[]).unwrap_err();
+        assert!(e.message.contains("Courriel"), "{}", e.message);
+    }
+
+    #[test]
+    fn only_new_shortcuts_are_checked_against_the_keyboard_backend() {
+        let mut before = list();
+        before.modes[1].shortcut = Some("old+bad".into());
+        let refuse_bad = |keys: &str| {
+            if keys.contains("bad") {
+                Err("not a key".to_string())
+            } else {
+                Ok(())
+            }
+        };
+        let mut after = before.clone();
+        assert!(check_new_shortcuts(&before, &after, refuse_bad).is_ok());
+        after.modes[2].shortcut = Some("new+bad".into());
+        let e = check_new_shortcuts(&before, &after, refuse_bad).unwrap_err();
+        assert_eq!(e.code, ApiErrorCode::InvalidInput);
+        assert!(e.message.contains("Courriel") && e.message.contains("not a key"));
+        after.modes[2].shortcut = Some("ctrl+alt+3".into());
+        assert!(check_new_shortcuts(&before, &after, refuse_bad).is_ok());
     }
 
     #[test]

@@ -11,7 +11,10 @@
 
 mod handler;
 pub mod handy_keys;
+mod murmur;
 pub mod tauri_impl;
+
+pub use murmur::{sync_murmur_shortcuts, NEXT_MODE_BINDING};
 
 use log::{debug, error, info, warn};
 use serde::Serialize;
@@ -58,51 +61,13 @@ pub fn init_shortcuts(app: &AppHandle) {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
         }
     }
-    sync_next_mode_shortcut(app);
+    sync_murmur_shortcuts(app);
 }
 
-/// murmur: binding id of `MurmurSettings::dictation::next_mode_shortcut`.
-/// Not one of Handy's bindings: registered from the murmur settings.
-pub const NEXT_MODE_BINDING: &str = "next_mode";
-
-/// The next-mode shortcut registered now, if any.
-static NEXT_MODE_REGISTERED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
-
-/// Registers `DictationSettings::next_mode_shortcut` (the Mac's
-/// `combinaisonMode`), or moves or removes it after the setting changed. Call
-/// after every save of the murmur settings; does nothing when it is already
-/// in place.
+/// Kept for `api::settings::set_murmur_settings`, which calls it after every
+/// save: syncs every murmur shortcut, not only the next mode's.
 pub fn sync_next_mode_shortcut(app: &AppHandle) {
-    let wanted = get_settings(app)
-        .murmur
-        .dictation
-        .next_mode_shortcut
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-    let mut registered = NEXT_MODE_REGISTERED
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
-    if *registered == wanted {
-        return;
-    }
-    let binding = |keys: String| ShortcutBinding {
-        id: NEXT_MODE_BINDING.to_string(),
-        name: "Next mode".to_string(),
-        description: "Moves to the next dictation mode".to_string(),
-        default_binding: String::new(),
-        current_binding: keys,
-    };
-    if let Some(old) = registered.take() {
-        if let Err(e) = unregister_shortcut(app, binding(old.clone())) {
-            error!("Failed to unregister the next-mode shortcut {old}: {e}");
-        }
-    }
-    if let Some(keys) = wanted {
-        match register_shortcut(app, binding(keys.clone())) {
-            Ok(()) => *registered = Some(keys),
-            Err(e) => error!("Failed to register the next-mode shortcut {keys}: {e}"),
-        }
-    }
+    sync_murmur_shortcuts(app);
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
@@ -334,6 +299,7 @@ pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, Stri
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
 /// by the recording lifecycle.
 pub fn suspend_all_shortcuts(app: &AppHandle) {
+    murmur::set_suspended(app, true);
     for (id, binding) in settings::get_bindings(app) {
         if id == "cancel" {
             continue;
@@ -363,6 +329,7 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
             debug!("resume_all_shortcuts: could not register '{}': {}", id, e);
         }
     }
+    murmur::set_suspended(app, false);
 }
 
 /// Temporarily unregister all bindings while the user is recording a
@@ -423,6 +390,7 @@ pub fn change_keyboard_implementation_setting(
 
     // Unregister all shortcuts from the current implementation
     unregister_all_shortcuts(&app, current_impl);
+    murmur::unregister_all(&app);
 
     // Update the setting
     let mut settings = settings::get_settings(&app);
@@ -437,7 +405,8 @@ pub fn change_keyboard_implementation_setting(
 
     // Initialize new implementation if needed (HandyKeys needs state)
     if new_impl == KeyboardImplementation::HandyKeys && initialize_handy_keys_with_rollback(&app)? {
-        // Shortcuts already registered during init.
+        // Handy's shortcuts are registered during init; murmur's are not.
+        sync_murmur_shortcuts(&app);
         crate::secure_input::reconcile_fallback(&app);
         return Ok(ImplementationChangeResult {
             success: true,
@@ -447,6 +416,7 @@ pub fn change_keyboard_implementation_setting(
 
     // Register all shortcuts with new implementation, resetting invalid ones
     let reset_bindings = register_all_shortcuts_for_implementation(&app, new_impl);
+    sync_murmur_shortcuts(&app);
     crate::secure_input::reconcile_fallback(&app);
 
     // Emit event to notify frontend of the change
@@ -484,7 +454,7 @@ pub fn get_keyboard_implementation(app: AppHandle) -> String {
 // ============================================================================
 
 /// Validate a shortcut for a specific implementation
-fn validate_shortcut_for_implementation(
+pub(crate) fn validate_shortcut_for_implementation(
     raw: &str,
     implementation: KeyboardImplementation,
 ) -> Result<(), String> {

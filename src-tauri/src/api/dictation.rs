@@ -18,13 +18,13 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use log::{debug, warn};
 use murmur_core::modes::{self as core, Answer, Applied, DictationContext, Prepared};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use super::modes::{self, AppRef, Mode, ModeProcessing};
@@ -272,9 +272,10 @@ fn session() -> MutexGuard<'static, Option<DictationTarget>> {
     SESSION.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Key press: reads the app in front, resolves the mode, reads the context
-/// if the mode wants it, and shows the HUD listening. A failing
-/// `foreground_app` means no app, so no mode by app.
+/// Key press: reads the app in front, resolves the mode (the one of a mode
+/// shortcut just pressed first), reads the context if the mode wants it,
+/// and shows the HUD listening. A failing `foreground_app` means no app, so
+/// no mode by app.
 pub(crate) fn begin(app: &AppHandle, settings: &AppSettings) {
     let foreground = match crate::platform::foreground_app() {
         Ok(found) => found,
@@ -284,24 +285,106 @@ pub(crate) fn begin(app: &AppHandle, settings: &AppSettings) {
         }
     };
     let list = modes::ModeList::of(settings);
-    let mode = modes::resolve(
-        &list.modes,
-        list.active.as_deref(),
-        foreground.as_ref().map(|a| a.id.as_str()),
-    )
-    .cloned();
+    let forced = fresh(forced().take(), Instant::now())
+        .and_then(|id| list.modes.iter().find(|m| modes::same_id(&m.id, &id)));
+    let mode = forced
+        .or_else(|| {
+            modes::resolve(
+                &list.modes,
+                list.active.as_deref(),
+                foreground.as_ref().map(|a| a.id.as_str()),
+            )
+        })
+        .cloned();
     let context = mode
         .as_ref()
         .filter(|m| wants_context(m))
         .map(|_| read_context(app, foreground.as_ref()));
     let chip = chip(mode.as_ref());
-    let locked = settings.shortcut_activation == ShortcutActivation::Toggle;
+    // A mode's shortcut is a toggle (`Coordinateur.basculer`).
+    let locked = forced.is_some() || settings.shortcut_activation == ShortcutActivation::Toggle;
     *session() = Some(DictationTarget {
         app: foreground,
         mode,
         context,
     });
     change(app, |s| listening(s, chip, locked, now_ms()));
+}
+
+/// How long the mode of a pressed mode shortcut waits for the dictation the
+/// press opens. Past it, the press is taken as refused (no model, no
+/// microphone) and the next dictation resolves its mode as usual.
+const FORCED_MODE_WINDOW: Duration = Duration::from_secs(2);
+
+/// The mode of the mode shortcut just pressed (the Mac's `modeImpose`),
+/// taken by the next `begin`.
+struct Forced {
+    id: String,
+    at: Instant,
+}
+
+static FORCED: Mutex<Option<Forced>> = Mutex::new(None);
+
+fn forced() -> MutexGuard<'static, Option<Forced>> {
+    FORCED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The forced mode's id, unless it waited longer than `FORCED_MODE_WINDOW`.
+fn fresh(forced: Option<Forced>, now: Instant) -> Option<String> {
+    forced
+        .filter(|f| now.saturating_duration_since(f.at) < FORCED_MODE_WINDOW)
+        .map(|f| f.id)
+}
+
+/// What a press of a mode's shortcut does (`Coordinateur.basculer`).
+#[derive(Debug, PartialEq, Eq)]
+enum ModePress {
+    /// Nothing under way: a dictation opens in that mode.
+    Open,
+    /// Listening: the dictation ends and pastes, whatever opened it.
+    Close,
+    /// The text is being finished or pasted: no effect.
+    Ignore,
+}
+
+fn mode_press(phase: &HudPhase) -> ModePress {
+    match phase {
+        HudPhase::Hidden | HudPhase::Error { .. } => ModePress::Open,
+        HudPhase::Listening { .. } => ModePress::Close,
+        HudPhase::Transcribing | HudPhase::Formatting => ModePress::Ignore,
+    }
+}
+
+/// A mode's own shortcut was pressed: the first press opens a dictation in
+/// that mode, the next one pastes it, as the dictation key does in toggle
+/// mode. Goes through the transcription coordinator as a press of the
+/// dictation key.
+pub(crate) fn mode_shortcut_pressed(app: &AppHandle, mode_id: &str, hotkey: &str) {
+    let phase = hud().phase.clone();
+    match mode_press(&phase) {
+        ModePress::Ignore => {
+            debug!("Mode shortcut {hotkey} ignored while the text is finished");
+            return;
+        }
+        ModePress::Open => {
+            *forced() = Some(Forced {
+                id: mode_id.to_string(),
+                at: Instant::now(),
+            });
+        }
+        ModePress::Close => {}
+    }
+    let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() else {
+        warn!("Mode shortcut {hotkey}: the transcription coordinator is not ready");
+        return;
+    };
+    coordinator.send_input(
+        "transcribe",
+        hotkey,
+        true,
+        ShortcutActivation::Toggle,
+        Duration::ZERO,
+    );
 }
 
 /// `Coordinateur.lireContexte`: only for a mode that reworks the text and
@@ -638,6 +721,36 @@ mod tests {
         assert_eq!(state.listening_since_ms, Some(42));
         assert_eq!((state.preview, state.audio_ms), (None, None));
         assert_eq!(chip(Some(&modes[1])).as_deref(), Some("Message"));
+    }
+
+    #[test]
+    fn a_mode_shortcut_opens_closes_or_waits_as_on_the_mac() {
+        assert_eq!(mode_press(&HudPhase::Hidden), ModePress::Open);
+        let error = HudPhase::Error {
+            message: "x".into(),
+        };
+        assert_eq!(mode_press(&error), ModePress::Open);
+        let listening = HudPhase::Listening { locked: false };
+        assert_eq!(mode_press(&listening), ModePress::Close);
+        assert_eq!(mode_press(&HudPhase::Transcribing), ModePress::Ignore);
+        assert_eq!(mode_press(&HudPhase::Formatting), ModePress::Ignore);
+    }
+
+    #[test]
+    fn a_forced_mode_is_kept_for_the_dictation_it_opens_only() {
+        let at = Instant::now();
+        let forced = |id: &str| Some(Forced { id: id.into(), at });
+        assert_eq!(fresh(forced("a"), at).as_deref(), Some("a"));
+        assert_eq!(
+            fresh(
+                forced("a"),
+                at + FORCED_MODE_WINDOW - Duration::from_millis(1)
+            )
+            .as_deref(),
+            Some("a")
+        );
+        assert_eq!(fresh(forced("a"), at + FORCED_MODE_WINDOW), None);
+        assert_eq!(fresh(None, at), None);
     }
 
     #[test]
