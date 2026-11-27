@@ -116,16 +116,20 @@ jobs:
           Add-Content $env:GITHUB_ENV "MURMUR_VC_REDIST_DIRS=$dirs"
           Add-Content $env:GITHUB_ENV "MURMUR_VS_ROOT=$vs"
 
-      - name: Vulkan SDK et SPIRV-Headers (Windows x64)
+      # La même action que Handy : elle prend le SDK chez LunarG et le garde en cache
+      # (Chocolatey a répondu 504 au premier essai).
+      - name: Vulkan SDK (Windows x64)
+        if: matrix.id == 'win-x64'
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: SPIRV-Headers (Windows x64)
         if: matrix.id == 'win-x64'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          choco install vulkan-sdk -y --no-progress
-          if ($LASTEXITCODE -ne 0) { throw "choco install vulkan-sdk a échoué" }
-          $sdk = (Get-ChildItem C:\VulkanSDK -Directory | Sort-Object Name | Select-Object -Last 1).FullName
-          Add-Content $env:GITHUB_ENV "VULKAN_SDK=$sdk"
-          Add-Content $env:GITHUB_PATH "$sdk\Bin"
           vcpkg install spirv-headers:x64-windows
           if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers a échoué" }
           $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'

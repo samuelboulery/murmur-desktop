@@ -62,6 +62,17 @@ mute the VM first and keep the microphone closed.
   pulls a screenshot. The task runs under `conhost.exe --headless` so no
   console window covers the app.
 
+- `fen.sh [x y ...]`: clicks, then lists the windows of `murmur.exe` for three
+  seconds (title, class, frame, visible) and the foreground window. The small
+  windows (pastille, carnet, panneau) are protected from screen capture
+  (`content_protected`), so a screenshot never shows them even when they are
+  on screen: check them by their frame.
+
+The VM blue-screened once (2026-11-27, bug check 0x7E in `viogpudo.sys`, UTM's
+display driver) a few seconds after the panneau opened and a screenshot was
+taken. The fault is in the VM's driver, not in murmur; expect it again and
+mute the output again after the reboot (`mute.ps1 state`).
+
 Do not click "Record a meeting" in the VM: it opens the line-in, and disabling
 that endpoint with `Disable-PnpDevice` does not stop a running app from opening
 it.

@@ -32,6 +32,12 @@ Dans la VM Windows ARM64, son coupé, micro jamais ouvert :
   horodatage).
 - Export Word : boîte d'enregistrement de Windows, fichier relu (titre, date,
   participants, compte rendu).
+- Transcription d'un fichier depuis l'écran Transcriptions : 50 s de son,
+  151 mots, en français.
+- Réglages s'affiche avec ses huit sections.
+- Panneau : un clic sur l'icône de la zone de notification l'ouvre au-dessus
+  d'elle (308 × 434), un second le referme. Son contenu n'a pas pu être
+  regardé : les petites fenêtres sont exclues des captures d'écran, exprès.
 - Plateforme (`--platform-check`) : app au premier plan, texte sélectionné dans
   le Bloc-notes, repli par le registre pour « qui tient le micro ».
 
