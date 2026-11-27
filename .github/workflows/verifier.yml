@@ -1,0 +1,52 @@
+name: verifier
+
+on:
+  push:
+    branches: [murmur]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  noyau:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/murmur-core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/murmur-core
+      - run: cargo fmt -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm lint
+      - run: pnpm check:da
+      - run: pnpm check:translations
+      - run: node scripts/fetch-sidecars.mjs --self-test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:ui
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures
+          path: test-results
+          retention-days: 7
