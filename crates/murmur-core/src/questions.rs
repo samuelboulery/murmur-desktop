@@ -738,7 +738,7 @@ mod tests {
         let project = meeting("Point", "2026-11-18T09:00:00Z", Some("Le budget."), vec![]);
         let asked = answer_meetings(
             "licorne",
-            &[project.clone()],
+            std::slice::from_ref(&project),
             LIMIT,
             &Utc,
             |_, _| -> Result<String, Infallible> { panic!("no call without a passage") },
