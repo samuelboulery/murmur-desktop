@@ -746,12 +746,9 @@
         "exitButton": "Exit Preview",
         "choose": "Choose a screen",
         "screens": {
-          "welcome": "Welcome",
           "permissions": "Permissions",
           "model": "Model",
-          "demo": "Demo",
-          "try": "Try it",
-          "done": "All set"
+          "shortcut": "Shortcut"
         }
       },
       "onboardingRun": {

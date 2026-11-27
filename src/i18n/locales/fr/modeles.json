@@ -1,1 +1,123 @@
-{}
+{
+  "erreurs": {
+    "not_implemented": "Cette fonction n'est pas encore disponible.",
+    "not_found": "Élément introuvable.",
+    "invalid_input": "Valeur refusée.",
+    "busy": "Une autre opération est en cours. Réessayez dans un instant.",
+    "no_text_model": "Aucun modèle de texte n'est prêt.",
+    "no_transcription_model": "Aucun modèle de transcription n'est prêt.",
+    "missing_model": "Un modèle manque. Téléchargez-le ici.",
+    "missing_tool": "Le moteur embarqué est absent de l'installation.",
+    "permission_denied": "Permission refusée.",
+    "unsupported": "Non disponible sur ce système.",
+    "cancelled": "Opération annulée.",
+    "io": "Lecture ou écriture impossible.",
+    "network": "Le serveur ne répond pas. Vérifiez qu'il tourne et que l'adresse est la bonne.",
+    "internal": "Une erreur est survenue."
+  },
+  "transcription": {
+    "titre": "Transcription de la voix",
+    "note": "Le modèle qui entend votre voix. Il tourne sur cet ordinateur, rien n'est envoyé.",
+    "disponibles": "À télécharger",
+    "aucun": "Aucun modèle sur cet ordinateur. Téléchargez-en un ci-dessous.",
+    "utilise": "Utilisé",
+    "recommande": "Recommandé",
+    "choisir": "Utiliser",
+    "supprimer": "Supprimer",
+    "supprimerUtilise": "Choisissez un autre modèle avant de supprimer celui-ci.",
+    "telecharger": "Télécharger ({{taille}})",
+    "annuler": "Annuler",
+    "telechargement": "Téléchargement de {{nom}}…",
+    "verification": "Vérification du fichier…",
+    "moins": "Afficher moins",
+    "plus_one": "Afficher l'autre modèle",
+    "plus_other": "Afficher les {{count}} autres"
+  },
+  "texte": {
+    "titre": "Résumé, titre et question",
+    "note": "Ce réglage ne change que le résumé, le titre automatique, les questions et les modes de dictée. Le moteur embarqué tourne dans murmur, sur cet ordinateur : rien à installer, le modèle se télécharge une fois ici et le serveur s'arrête après cinq minutes sans usage. Ollama, lui, doit tourner à côté avec son modèle installé.",
+    "source": "Modèle de texte",
+    "sources": {
+      "local": "Modèle embarqué (Gemma, Qwen…)",
+      "ollama": "Ollama (sur cet ordinateur)",
+      "remote": "Service en ligne (clé d'API)"
+    },
+    "local": {
+      "modele": "Modèle",
+      "aucun": "Aucun",
+      "fichier": "Fichier",
+      "telecharge": "Téléchargé ({{taille}})",
+      "telecharger": "Télécharger ({{taille}})",
+      "telechargement": "Téléchargement de {{nom}}…",
+      "annuler": "Annuler",
+      "supprimer": "Supprimer",
+      "autre": "Autre fichier",
+      "choisir": "Choisir un .gguf…",
+      "echec": "Le téléchargement s'est arrêté : {{message}}"
+    },
+    "serveur": {
+      "titre": "Serveur local",
+      "arrete": "Arrêté",
+      "demarrage": "Démarrage…",
+      "enMarche": "En marche",
+      "echec": "Échec : {{message}}",
+      "demarrer": "Démarrer",
+      "arreter": "Arrêter"
+    },
+    "ollama": {
+      "adresse": "Adresse",
+      "modele": "Modèle",
+      "rafraichir": "Rafraîchir",
+      "distante": "Cette adresse n'est pas sur cet ordinateur : le texte transcrit y serait envoyé."
+    },
+    "service": {
+      "fournisseur": "Service",
+      "adresse": "Adresse",
+      "modele": "Modèle",
+      "cle": "Clé d'API",
+      "cleAide": "La clé est envoyée au service choisi, et nulle part ailleurs.",
+      "enregistree": "Clé enregistrée",
+      "absente": "Aucune clé enregistrée",
+      "saisir": "Saisir la clé",
+      "remplacer": "Remplacer",
+      "effacer": "Effacer",
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler",
+      "echec": "Le réglage a échoué : {{message}}"
+    },
+    "essai": {
+      "titre": "Essayer le modèle",
+      "modele": "Envoie une courte demande à {{nom}}.",
+      "aucun": "Choisissez d'abord un modèle.",
+      "bouton": "Essayer",
+      "enCours": "Essai en cours…",
+      "reponse": "{{reponse}} ({{ms}} ms)"
+    },
+    "problemes": {
+      "tool_missing": "Le moteur embarqué est absent de l'installation de murmur.",
+      "no_local_model": "Aucun modèle embarqué choisi : prenez-en un ci-dessus.",
+      "not_downloaded": "Modèle embarqué pas encore téléchargé : téléchargez-le ci-dessus.",
+      "no_ollama_model": "Aucun modèle Ollama choisi : prenez-en un ci-dessus.",
+      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu : http://127.0.0.1:11434",
+      "no_remote_model": "Aucun modèle choisi pour ce service : indiquez-en un ci-dessus.",
+      "no_api_key": "Aucune clé d'API enregistrée pour ce service."
+    }
+  },
+  "voix": {
+    "titre": "Voix des réunions",
+    "note": "Avec ces modèles, la transcription d'une réunion distingue les voix du son des autres : « Intervenant 1 », « Intervenant 2 »…, à renommer dans la transcription. Tout reste sur cet ordinateur.",
+    "outilAbsent": "L'outil de séparation des voix est absent de l'installation de murmur.",
+    "modeles": "Modèles",
+    "telecharges": "Téléchargés ({{taille}})",
+    "telecharger": "Télécharger ({{taille}})",
+    "telechargement": "Téléchargement des modèles de voix…",
+    "annuler": "Annuler",
+    "supprimer": "Supprimer",
+    "echec": "Le téléchargement s'est arrêté : {{message}}",
+    "reconnaitre": "Reconnaître les voix déjà nommées",
+    "reconnaitreAide": "Une voix renommée une fois garde son nom dans les transcriptions suivantes.",
+    "connue": "Voix connue de cet ordinateur",
+    "oublier": "Oublier",
+    "oublierNom": "Oublier la voix de {{nom}}"
+  }
+}

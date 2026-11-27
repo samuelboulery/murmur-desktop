@@ -746,12 +746,9 @@
         "exitButton": "Quitter l’aperçu",
         "choose": "Choisir un écran",
         "screens": {
-          "welcome": "Bienvenue",
           "permissions": "Autorisations",
           "model": "Modèle",
-          "demo": "Démo",
-          "try": "Essai",
-          "done": "Tout est prêt"
+          "shortcut": "Raccourci"
         }
       },
       "onboardingRun": {

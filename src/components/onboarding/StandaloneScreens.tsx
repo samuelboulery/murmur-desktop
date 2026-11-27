@@ -1,28 +1,35 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSettings } from "@/hooks/useSettings";
 import { useModelStore } from "@/stores/modelStore";
 import { clearOnboardingProgress, useOnboardingStore } from "./onboardingStore";
 import { usePermissions } from "./usePermissions";
 import { useOnboardingModels } from "./useOnboardingModels";
 import { downloadPick } from "./downloadPick";
+import { useTranslation } from "react-i18next";
 import { Permissions } from "./screens/Permissions";
 import { Model } from "./screens/Model";
 
 /** Onboarding screens reused later: a revoked permission, a retired model. */
 
-export const ReturningPermissions: React.FC<{ onComplete: () => void }> = ({
+export const ReturningPermissions = ({
   onComplete,
+}: {
+  onComplete: () => void;
 }) => {
   const permissions = usePermissions(false);
   if (!permissions.checked) return null;
   return <Permissions permissions={permissions} onContinue={onComplete} />;
 };
 
-export const ReplaceModel: React.FC<{
+export const ReplaceModel = ({
+  onBack,
+  onComplete,
+}: {
   onBack: () => void;
   /** Called once the new model is downloaded and in use. */
   onComplete: () => void;
-}> = ({ onBack, onComplete }) => {
+}) => {
+  const { t } = useTranslation("reglages");
   const { settings } = useSettings();
   const store = useOnboardingStore();
   const models = useOnboardingModels(store.languages);
@@ -38,7 +45,6 @@ export const ReplaceModel: React.FC<{
     store.set({
       ...(spoken.length ? { languages: spoken } : {}),
       modelId: null,
-      extraModelId: null,
       downloadId: null,
     });
     // Once, on arrival.
@@ -61,15 +67,15 @@ export const ReplaceModel: React.FC<{
   return (
     <Model
       models={models}
+      choisi={store.downloadId}
+      titre={t("accueil.remplacer.titre")}
+      texte={t("accueil.remplacer.texte")}
       onBack={onBack}
       onChoose={(id) => {
         if (!downloadPick(models, id, store.downloadId)) return;
         finishing.current = false;
         setAttempt((n) => n + 1);
-        store.set({
-          modelId: id,
-          downloadId: id,
-        });
+        store.set({ modelId: id, downloadId: id });
       }}
     />
   );
