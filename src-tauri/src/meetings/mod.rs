@@ -25,10 +25,13 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 use uuid::Uuid;
 
+use crate::api::modes::AppRef;
+use crate::api::recording::{self as live, Notebook, NotebookLine};
+use crate::api::{ApiError, ApiErrorCode, ApiResult};
 use crate::managers::transcription::{ChunkControl, TranscriptionManager};
 use crate::settings::get_settings;
 use pipeline::{MeetingFacts, TrackAudio};
-use recorder::{Recorded, Recording, OTHERS};
+use recorder::{Recorded, Recording, ME, OTHERS};
 
 /// How often the interface hears about a recording: its clock and levels.
 const TICK: Duration = Duration::from_millis(250);
@@ -54,11 +57,11 @@ pub struct RecordingStatus {
     /// Tracks left out because their device could not open.
     pub missing: Vec<String>,
     /// murmur contract (`api::recording::pause_meeting_recording`): nothing
-    /// is written and the clock stands still. Always false until R fills it.
+    /// is written and the clock stands still.
     pub paused: bool,
 }
 
-// `Pending` and `SeparatingVoices` are built once R and P fill their stubs.
+// `SeparatingVoices` is built once P fills its stub.
 #[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 #[serde(tag = "state", rename_all = "snake_case")]
@@ -107,11 +110,59 @@ struct Active {
     recording: Recording,
     title: String,
     missing: Vec<String>,
+    /// The app whose call is recorded; `None`: the whole system.
+    app: Option<AppRef>,
+    /// Asked with the microphone: a meeting. Without: a transcription
+    /// (`preparerReunion`, VueApp.swift).
+    microphone: bool,
+    notebook: Notebook,
+}
+
+/// What to record (`api::recording::MeetingStart`, title trimmed).
+#[derive(Clone, Debug, Default)]
+pub struct StartRequest {
+    pub title: String,
+    pub app: Option<AppRef>,
+    pub microphone: bool,
+}
+
+/// One track of the recording under way, as the pastille reads it.
+#[derive(Clone, Debug)]
+pub struct LiveTrack {
+    pub label: &'static str,
+    pub level: f32,
+    pub heard: bool,
+    pub problem: Option<String>,
+    /// Ms after the start (pauses included) of the last sound; 0: none.
+    pub last_sound_ms: u64,
+}
+
+/// The recording under way, for the pastille and the detection.
+#[derive(Clone, Debug)]
+pub struct LiveView {
+    pub elapsed: Duration,
+    /// Time since the start, pauses included: the clock of `last_sound_ms`.
+    pub since_start: Duration,
+    pub paused: bool,
+    pub microphone: bool,
+    pub app: Option<AppRef>,
+    pub tracks: Vec<LiveTrack>,
+    /// The last marker: its position and when it was set.
+    pub last_marker: Option<(i64, Instant)>,
+}
+
+/// How a job ended, for the pastille (`EtatApp.finReunion`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum JobOutcome {
+    Ready { meeting_id: String, title: String },
+    Failed { message: String },
 }
 
 enum Work {
-    /// A recording to transcribe, from its recovery note.
-    Process { dir: PathBuf },
+    /// A recording to transcribe, from its recovery note. `full`: then
+    /// titled and summarized; off for "Transcrire" on the pastille, which
+    /// transcribes only, as on the Mac (`transcrirePistes`).
+    Process { dir: PathBuf, full: bool },
     /// A meeting of the library to summarize again.
     Summarize { id: Uuid, template: Template },
 }
@@ -155,6 +206,7 @@ impl MeetingManager {
             .name("meetings".into())
             .spawn(move || worker.run())?;
         manager.resume_interrupted();
+        live::spawn_watch(app.clone());
         Ok(manager)
     }
 
@@ -191,7 +243,7 @@ impl MeetingManager {
                     problem: meter.problem(),
                 })
                 .collect(),
-            paused: false,
+            paused: active.recording.is_paused(),
             missing: active.missing.clone(),
         });
         MeetingsState {
@@ -249,18 +301,73 @@ impl MeetingManager {
 
     /* ---------- recording ---------- */
 
-    /// Starts recording both tracks. The recovery note is written at once,
-    /// so a crash leaves a meeting the next launch transcribes.
+    /// The jobs in motion.
+    pub fn jobs(&self) -> Vec<MeetingJob> {
+        self.lock().jobs.clone()
+    }
+
+    /// Whether a meeting is being recorded.
+    pub fn is_recording(&self) -> bool {
+        self.lock().recording.is_some()
+    }
+
+    /// The recording under way, without touching the levels the interface
+    /// reads (`MeetingsState`).
+    pub fn live(&self) -> Option<LiveView> {
+        let inner = self.lock();
+        let active = inner.recording.as_ref()?;
+        Some(LiveView {
+            elapsed: active.recording.elapsed(),
+            since_start: active.recording.since_start(),
+            paused: active.recording.is_paused(),
+            microphone: active.microphone,
+            app: active.app.clone(),
+            tracks: active
+                .recording
+                .meters()
+                .map(|(label, meter)| LiveTrack {
+                    label,
+                    level: meter.level(),
+                    heard: meter.heard(),
+                    problem: meter.problem(),
+                    last_sound_ms: meter.last_sound_ms(),
+                })
+                .collect(),
+            last_marker: active.notebook.last_marker(),
+        })
+    }
+
+    /// Starts recording, from the old screen: both tracks, the whole system.
     pub fn start(self: &Arc<Self>, title: String) -> Result<()> {
-        if self.lock().recording.is_some() {
-            return Err(anyhow!("A meeting is already being recorded"));
-        }
-        let microphone = get_settings(&self.app).selected_microphone;
-        let (recording, missing) = Recording::start(&self.recordings, microphone)?;
-        let title = title.trim().to_string();
-        let started = recording.started_at().with_timezone(&Utc);
-        let tracks: Vec<PathBuf> = recording.track_paths().collect();
-        if let Err(e) = keep_note(recording.dir(), &title, started, &tracks) {
+        self.start_meeting(StartRequest {
+            title,
+            app: None,
+            microphone: true,
+        })
+        .map_err(|e| anyhow!(e.message))
+    }
+
+    /// Starts recording. The recovery note is written at once, so a crash
+    /// leaves a meeting the next launch transcribes. Refused while one
+    /// records or a stopped one waits to be transcribed (the Mac's
+    /// `accepterReunion`: "rien n'est écrasé").
+    pub fn start_meeting(self: &Arc<Self>, request: StartRequest) -> ApiResult<()> {
+        self.check_free()?;
+        let device = get_settings(&self.app).selected_microphone;
+        let (recording, missing) = Recording::start(&self.recordings, device, request.microphone)
+            .map_err(|e| {
+            error!("The meeting could not start: {e:#}");
+            ApiError::new(ApiErrorCode::Io, format!("{e:#}"))
+        })?;
+        let active = Active {
+            recording,
+            title: request.title.trim().to_string(),
+            missing,
+            app: request.app,
+            microphone: request.microphone,
+            notebook: Notebook::default(),
+        };
+        if let Err(e) = keep_active_note(&active) {
             warn!("The meeting has no recovery note: {e:#}");
         }
         {
@@ -268,14 +375,10 @@ impl MeetingManager {
             if inner.recording.is_some() {
                 // Two starts raced; the first one records.
                 drop(inner);
-                let _ = recording.stop();
-                return Err(anyhow!("A meeting is already being recorded"));
+                let _ = active.recording.stop();
+                return Err(busy("A meeting is already being recorded"));
             }
-            inner.recording = Some(Active {
-                recording,
-                title,
-                missing,
-            });
+            inner.recording = Some(active);
         }
         let ticker = Arc::clone(self);
         thread::Builder::new()
@@ -285,40 +388,225 @@ impl MeetingManager {
                     ticker.emit();
                     thread::sleep(TICK);
                 }
-            })?;
+            })
+            .map_err(|e| ApiError::new(ApiErrorCode::Internal, e.to_string()))?;
+        self.emit();
+        live::on_started(&self.app);
+        Ok(())
+    }
+
+    fn check_free(&self) -> ApiResult<()> {
+        let inner = self.lock();
+        if inner.recording.is_some() {
+            return Err(busy("A meeting is already being recorded"));
+        }
+        if inner
+            .jobs
+            .iter()
+            .any(|job| job.step == MeetingStep::Pending)
+        {
+            return Err(busy("A stopped recording waits to be transcribed"));
+        }
+        Ok(())
+    }
+
+    /// Runs `f` on the recording under way; `InvalidInput` without one.
+    fn with_active<T>(&self, f: impl FnOnce(&mut Active) -> ApiResult<T>) -> ApiResult<T> {
+        let mut inner = self.lock();
+        let active = inner
+            .recording
+            .as_mut()
+            .ok_or_else(|| invalid("No meeting is being recorded"))?;
+        f(active)
+    }
+
+    /// `basculerPause`: stops writing both tracks, the clock stands still.
+    pub fn pause(&self) -> ApiResult<()> {
+        self.with_active(|active| {
+            if active.recording.pause() {
+                Ok(())
+            } else {
+                Err(invalid("The recording is already paused"))
+            }
+        })?;
         self.emit();
         Ok(())
     }
 
-    /// Stops the recording and queues its transcription.
+    pub fn resume(&self) -> ApiResult<()> {
+        self.with_active(|active| {
+            if active.recording.resume() {
+                Ok(())
+            } else {
+                Err(invalid("The recording is not paused"))
+            }
+        })?;
+        self.emit();
+        Ok(())
+    }
+
+    /// `poserRepere`: a marker at the recorded time, refused while paused.
+    /// Kept in the recovery note at once.
+    pub fn add_marker(&self) -> ApiResult<NotebookLine> {
+        self.with_active(|active| {
+            if active.recording.is_paused() {
+                return Err(invalid("The recording is paused"));
+            }
+            let ms = active.recording.elapsed().as_millis() as i64;
+            let line = active.notebook.mark(ms, Instant::now());
+            keep_or_warn(active);
+            Ok(line)
+        })
+    }
+
+    /// `noter`: a note at the recorded time, pause included. Kept in the
+    /// recovery note at once.
+    pub fn add_note(&self, text: &str) -> ApiResult<NotebookLine> {
+        self.with_active(|active| {
+            let ms = active.recording.elapsed().as_millis() as i64;
+            let line = active.notebook.note(ms, text)?;
+            keep_or_warn(active);
+            Ok(line)
+        })
+    }
+
+    /// The notebook of the recording under way; empty without one.
+    pub fn notebook(&self) -> Vec<NotebookLine> {
+        self.lock()
+            .recording
+            .as_ref()
+            .map(|active| active.notebook.lines())
+            .unwrap_or_default()
+    }
+
+    /// Stops the recording, then queues its transcription, or leaves it
+    /// waiting (`MeetingStep::Pending`) when `process_after_stop` is off.
     pub fn stop(&self) -> Result<()> {
         let Some(active) = self.lock().recording.take() else {
             return Err(anyhow!("No meeting is being recorded"));
         };
         self.emit();
+        let outcome = self.finish_recording(active);
+        if let Err(e) = &outcome {
+            live::on_stop_failed(&self.app, &format!("{e:#}"));
+        }
+        outcome
+    }
+
+    fn finish_recording(&self, active: Active) -> Result<()> {
+        let Active {
+            recording,
+            title,
+            microphone,
+            notebook,
+            app,
+            ..
+        } = active;
         let Recorded {
             dir,
             started_at,
             tracks,
-        } = active.recording.stop()?;
+        } = recording.stop()?;
         if tracks.is_empty() {
             let _ = recovery::remove(&dir);
             return Err(anyhow!("Nothing was recorded"));
         }
         let paths: Vec<PathBuf> = tracks.into_iter().map(|track| track.path).collect();
         // Only the tracks that hold audio are left to transcribe.
-        keep_note(&dir, &active.title, started_at.with_timezone(&Utc), &paths)?;
-        self.enqueue(job_id(&dir), active.title, Work::Process { dir });
+        keep_note(
+            &dir,
+            &title,
+            started_at.with_timezone(&Utc),
+            &paths,
+            &notebook,
+            microphone,
+            app.as_ref(),
+        )?;
+        let id = job_id(&dir);
+        if get_settings(&self.app).murmur.meeting.process_after_stop {
+            self.enqueue(id.clone(), title, Work::Process { dir, full: true });
+            live::on_stopped(&self.app, &id, false);
+        } else {
+            self.park(id.clone(), title);
+            live::on_stopped(&self.app, &id, true);
+        }
+        Ok(())
+    }
+
+    /// A job that waits for `process_meeting_job`.
+    fn park(&self, id: String, title: String) {
+        {
+            let mut inner = self.lock();
+            inner.jobs.retain(|job| job.id != id);
+            inner.jobs.push(MeetingJob {
+                id,
+                title,
+                step: MeetingStep::Pending,
+            });
+        }
+        self.emit();
+    }
+
+    /// "Transcrire" on the pastille: a waiting job is transcribed, without
+    /// title nor summary, as on the Mac (`transcrirePistes`).
+    pub fn process_pending(&self, id: &str) -> ApiResult<()> {
+        let job = self
+            .lock()
+            .jobs
+            .iter()
+            .find(|job| job.id == id && job.step == MeetingStep::Pending)
+            .cloned()
+            .ok_or_else(|| ApiError::new(ApiErrorCode::NotFound, format!("No waiting job {id}")))?;
+        let dir = self.recordings.join(&job.id);
+        if !dir.join(recovery::FILE_NAME).is_file() {
+            return Err(ApiError::new(
+                ApiErrorCode::NotFound,
+                "This recording has nothing left to transcribe",
+            ));
+        }
+        self.enqueue(job.id, job.title, Work::Process { dir, full: false });
         Ok(())
     }
 
     /// Closes a recording when the app quits: the note left behind makes the
     /// next launch transcribe it.
     pub fn close(&self) {
-        if let Some(active) = self.lock().recording.take() {
-            if let Err(e) = active.recording.stop() {
-                warn!("The meeting did not close cleanly: {e:#}");
+        let Some(active) = self.lock().recording.take() else {
+            return;
+        };
+        let Active {
+            recording,
+            title,
+            microphone,
+            notebook,
+            app,
+            ..
+        } = active;
+        match recording.stop() {
+            Ok(Recorded {
+                dir,
+                started_at,
+                tracks,
+            }) => {
+                let paths: Vec<PathBuf> = tracks.into_iter().map(|track| track.path).collect();
+                let kept = if paths.is_empty() {
+                    recovery::remove(&dir).map_err(|e| anyhow!("{e}"))
+                } else {
+                    keep_note(
+                        &dir,
+                        &title,
+                        started_at.with_timezone(&Utc),
+                        &paths,
+                        &notebook,
+                        microphone,
+                        app.as_ref(),
+                    )
+                };
+                if let Err(e) = kept {
+                    warn!("The meeting's recovery note was not updated: {e:#}");
+                }
             }
+            Err(e) => warn!("The meeting did not close cleanly: {e:#}"),
         }
     }
 
@@ -339,13 +627,29 @@ impl MeetingManager {
                 discarded.reason
             );
         }
+        // Without `process_after_stop` they wait for "Transcrire"; the
+        // pastille offers the latest (`reprendreReunions`).
+        let process = get_settings(&self.app).murmur.meeting.process_after_stop;
+        let mut latest = None;
         for found in found.recoveries {
             info!("Picking up the meeting in {}", found.dir.display());
-            self.enqueue(
-                job_id(&found.dir),
-                found.note.title,
-                Work::Process { dir: found.dir },
-            );
+            let id = job_id(&found.dir);
+            if process {
+                self.enqueue(
+                    id,
+                    found.note.title,
+                    Work::Process {
+                        dir: found.dir,
+                        full: true,
+                    },
+                );
+            } else {
+                self.park(id.clone(), found.note.title);
+                latest = Some(id);
+            }
+        }
+        if let Some(id) = latest {
+            live::on_stopped(&self.app, &id, true);
         }
     }
 
@@ -362,18 +666,16 @@ impl MeetingManager {
             .find(|job| job.id == id)
             .map(|job| job.title.clone())
             .unwrap_or_default();
-        self.enqueue(id.to_string(), title, Work::Process { dir });
+        self.enqueue(id.to_string(), title, Work::Process { dir, full: true });
         Ok(())
     }
 
-    /// Forgets a failed job. Its audio stays on disk; its note goes, so the
+    /// Forgets a failed or waiting job. Its audio stays on disk; its note goes, so the
     /// next launch does not try it again.
     pub fn dismiss(&self, id: &str) {
-        let failed = self
-            .lock()
-            .jobs
-            .iter()
-            .any(|job| job.id == id && matches!(job.step, MeetingStep::Failed { .. }));
+        let failed = self.lock().jobs.iter().any(|job| {
+            job.id == id && matches!(job.step, MeetingStep::Failed { .. } | MeetingStep::Pending)
+        });
         if !failed {
             return;
         }
@@ -409,29 +711,38 @@ impl MeetingManager {
                 }
             };
             let outcome = match work {
-                Work::Process { dir } => self.process(&id, &dir),
+                Work::Process { dir, full } => self.process(&id, &dir, full).map(Some),
                 Work::Summarize {
                     id: meeting,
                     template,
-                } => self.summarize(&id, meeting, template, false),
+                } => self.summarize(&id, meeting, template, false).map(|()| None),
             };
             match outcome {
-                Ok(()) => self.finish_job(&id),
+                Ok(done) => {
+                    self.finish_job(&id);
+                    if let Some(done) = done {
+                        live::on_job_done(&self.app, &id, done);
+                    }
+                }
                 Err(e) => {
                     error!("Meeting job {id} failed: {e:#}");
+                    let message = format!("{e:#}");
                     self.set_step(
                         &id,
                         MeetingStep::Failed {
-                            message: format!("{e:#}"),
+                            message: message.clone(),
                         },
                     );
+                    live::on_job_done(&self.app, &id, JobOutcome::Failed { message });
                 }
             }
         }
     }
 
-    /// A recording becomes a meeting of the library, then gets its summary.
-    fn process(&self, job: &str, dir: &Path) -> Result<()> {
+    /// A recording becomes a project of the library: a meeting when it was
+    /// recorded with the microphone, a transcription otherwise. With `full`,
+    /// a meeting then gets its summary (and its title).
+    fn process(&self, job: &str, dir: &Path, full: bool) -> Result<JobOutcome> {
         let started = Instant::now();
         let found = recovery::read_all(&self.recordings)
             .map_err(|e| anyhow!("{e}"))?
@@ -477,6 +788,24 @@ impl MeetingManager {
             transcribed,
         );
         project.notes = found.note.notes.clone();
+        // Markers and notes make the segment spoken there a favorite
+        // (`Edition.marquer`, VueFichiers.swift).
+        let marks = favorite_marks(&found.note);
+        project.segments = murmur_core::editing::mark(&project.segments, &marks);
+        let detailed: Vec<_> = project.detailed.iter().map(|d| d.segment.clone()).collect();
+        for (detailed, marked) in project
+            .detailed
+            .iter_mut()
+            .zip(murmur_core::editing::mark(&detailed, &marks))
+        {
+            detailed.segment.favorite = marked.favorite;
+        }
+        let is_meeting = found.note.meeting.is_some();
+        match (project.meeting.as_mut(), found.note.meeting.as_ref()) {
+            (Some(meeting), Some(noted)) => meeting.app = noted.app.clone(),
+            // Recorded without the microphone: a transcription.
+            _ => project.meeting = None,
+        }
         let id = project.id;
         self.set_title(job, &project.title);
         self.library()
@@ -490,14 +819,24 @@ impl MeetingManager {
 
         let named = !found.note.title.trim().is_empty();
         let can_summarize = pipeline::TextModel::from_settings(&settings).is_some();
-        if settings.meeting_auto_summary && can_summarize {
-            let template =
-                Template::parse(&settings.meeting_template).unwrap_or(Template::Decisions);
-            self.summarize(job, id, template, !named)?;
-        } else {
-            self.write_report(id);
+        if full && is_meeting {
+            if settings.meeting_auto_summary && can_summarize {
+                let template =
+                    Template::parse(&settings.meeting_template).unwrap_or(Template::Decisions);
+                self.summarize(job, id, template, !named)?;
+            } else {
+                self.write_report(id);
+            }
         }
-        Ok(())
+        let title = self
+            .library()
+            .get(id)
+            .map(|project| project.title.clone())
+            .unwrap_or_default();
+        Ok(JobOutcome::Ready {
+            meeting_id: id.to_string(),
+            title,
+        })
     }
 
     fn summarize(&self, job: &str, id: Uuid, template: Template, name_it: bool) -> Result<()> {
@@ -570,17 +909,69 @@ fn job_id(dir: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Writes the note the next launch transcribes a recording from.
-fn keep_note(dir: &Path, title: &str, started: DateTime<Utc>, tracks: &[PathBuf]) -> Result<()> {
+fn busy(message: &str) -> ApiError {
+    ApiError::new(ApiErrorCode::Busy, message)
+}
+
+fn invalid(message: &str) -> ApiError {
+    ApiError::new(ApiErrorCode::InvalidInput, message)
+}
+
+/// The note of the recording under way, with its notebook so far: a crash
+/// keeps the markers and notes (`RepriseReunion`, Reprise.swift).
+fn keep_active_note(active: &Active) -> Result<()> {
+    let tracks: Vec<PathBuf> = active.recording.track_paths().collect();
+    keep_note(
+        active.recording.dir(),
+        &active.title,
+        active.recording.started_at().with_timezone(&Utc),
+        &tracks,
+        &active.notebook,
+        active.microphone,
+        active.app.as_ref(),
+    )
+}
+
+fn keep_or_warn(active: &Active) {
+    if let Err(e) = keep_active_note(active) {
+        warn!("The notebook was not kept in the recovery note: {e:#}");
+    }
+}
+
+/// The positions that become favorites: every marker and every note.
+fn favorite_marks(note: &RecoveryNote) -> Vec<i64> {
+    let mut marks = note.marks.clone();
+    if let Some(notes) = &note.notes {
+        marks.extend(
+            murmur_core::notes::parse(notes)
+                .into_iter()
+                .filter_map(|n| n.ms),
+        );
+    }
+    marks.sort_unstable();
+    marks
+}
+
+/// Writes the note the next launch transcribes a recording from. Without
+/// the microphone it is no meeting: no `meeting` in the note.
+fn keep_note(
+    dir: &Path,
+    title: &str,
+    started: DateTime<Utc>,
+    tracks: &[PathBuf],
+    notebook: &Notebook,
+    microphone: bool,
+    app: Option<&AppRef>,
+) -> Result<()> {
     let tracks = tracks
         .iter()
         .map(|path| {
             let relative = recovery::relative_track_path(path)
                 .ok_or_else(|| anyhow!("Unexpected track path {}", path.display()))?;
             let label = if relative.starts_with("autres/") {
-                recorder::OTHERS
+                OTHERS
             } else {
-                recorder::ME
+                ME
             };
             Ok(KeptTrack {
                 label: label.to_string(),
@@ -592,9 +983,12 @@ fn keep_note(dir: &Path, title: &str, started: DateTime<Utc>, tracks: &[PathBuf]
     let note = RecoveryNote {
         title: title.to_string(),
         tracks,
-        marks: Vec::new(),
-        notes: None,
-        meeting: Some(MeetingInfo::new(started)),
+        marks: notebook.marks().to_vec(),
+        notes: notebook.notes_text(),
+        meeting: microphone.then(|| MeetingInfo {
+            app: app.map(|app| app.name.clone()),
+            ..MeetingInfo::new(started)
+        }),
     };
     recovery::keep(dir, &note).map_err(|e| anyhow!("{e}"))
 }
