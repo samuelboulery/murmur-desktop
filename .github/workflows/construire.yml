@@ -141,7 +141,8 @@ jobs:
           mkdir -p ../../src-tauri/resources/voix
           cp target/release/murmur-voix.exe ../../src-tauri/resources/voix/
 
-      # Hôte ARM64, cible x64 : même recette que scripts/vm/voix-x64-user.cmd
+      # Hôte ARM64, cible x64. Sans environnement MSVC, rustc prend le link.exe de Git
+      # (coreutils) : on cherche un vcvars dont le premier link.exe est celui de MSVC.
       - name: murmur-voix x64 émulé (Windows ARM64)
         if: matrix.id == 'win-arm64'
         shell: pwsh
@@ -149,9 +150,16 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $vs = $env:MURMUR_VS_ROOT
-          $bat = Join-Path $vs "VC\Auxiliary\Build\vcvarsarm64_amd64.bat"
-          $llvm = Join-Path $vs "VC\Tools\Llvm\ARM64\bin"
-          cmd /c "`"$bat`" >nul && set PATH=$llvm;%PATH% && set CC=clang-cl && set CXX=clang-cl && set CL=/EHsc && cargo build --release --locked --target x86_64-pc-windows-msvc"
+          $ok = $null
+          foreach ($nom in @('vcvarsarm64_amd64.bat', 'vcvars64.bat')) {
+            $bat = Join-Path $vs "VC\Auxiliary\Build\$nom"
+            if (-not (Test-Path $bat)) { continue }
+            $premier = cmd /c "`"$bat`" >nul 2>&1 && where link.exe" | Select-Object -First 1
+            Write-Host "$nom : link.exe = $premier"
+            if ($premier -match 'MSVC') { $ok = $bat; break }
+          }
+          if (-not $ok) { throw "aucun environnement MSVC ciblant x64 sous $vs" }
+          cmd /c "`"$ok`" >nul && cargo build --release --locked --target x86_64-pc-windows-msvc"
           if ($LASTEXITCODE -ne 0) { throw "cargo build murmur-voix x64 a échoué" }
           New-Item -ItemType Directory -Force ..\..\src-tauri\resources\voix | Out-Null
           Copy-Item target\x86_64-pc-windows-msvc\release\murmur-voix.exe ..\..\src-tauri\resources\voix\
@@ -192,10 +200,13 @@ jobs:
           if (-not $st) { throw "signtool.exe introuvable sous $bin" }
           Add-Content $env:GITHUB_ENV "TAURI_WINDOWS_SIGNTOOL_PATH=$($st.FullName)"
 
+      # pwsh et non bash : Git Bash met son /usr/bin/link.exe devant celui de MSVC.
       - name: Installeur NSIS (Windows)
         if: runner.os == 'Windows'
-        shell: bash
-        run: pnpm tauri build --bundles nsis
+        shell: pwsh
+        run: |
+          pnpm tauri build --bundles nsis
+          if ($LASTEXITCODE -ne 0) { throw "tauri build a échoué" }
 
       # ---------- macOS ----------
       - name: murmur-voix (macOS)
