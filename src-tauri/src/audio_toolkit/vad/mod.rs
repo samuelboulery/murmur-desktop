@@ -16,6 +16,18 @@ pub const fn frames_for_duration_ms(duration_ms: u64, frame_samples: usize) -> u
     numerator.div_ceil(denominator) as usize
 }
 
+/// murmur: what to multiply audio by before a detector scores it, given the
+/// peak of its voice: up to a normal level, never down. Silence gets no gain.
+pub fn gain_for_peak(peak: f32) -> f32 {
+    const TARGET_PEAK: f32 = 0.5;
+    const MAX_GAIN: f32 = 40.0;
+    const SILENCE: f32 = 1e-4;
+    if peak < SILENCE {
+        return 1.0;
+    }
+    (TARGET_PEAK / peak).clamp(1.0, MAX_GAIN)
+}
+
 pub enum VadFrame<'a> {
     /// Speech – may aggregate several frames (prefill + current + hangover)
     Speech(&'a [f32]),
@@ -91,10 +103,12 @@ pub struct VadTailReport {
 }
 
 mod earshot;
+mod levelled;
 mod silero;
 mod smoothed;
 
 pub use earshot::EarshotVad;
+pub use levelled::LevelledVad;
 pub use silero::SileroVad;
 pub use smoothed::SmoothedVad;
 

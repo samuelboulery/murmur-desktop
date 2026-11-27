@@ -250,14 +250,7 @@ fn plan_eager_cuts(
 // ponytail: one gain for the whole track, from its peak; a single click keeps
 // a quiet track quiet. Use a high percentile if that shows up.
 pub fn scoring_gain(audio: &[f32]) -> f32 {
-    const TARGET_PEAK: f32 = 0.5;
-    const MAX_GAIN: f32 = 40.0;
-    const SILENCE: f32 = 1e-4;
-    let peak = audio.iter().fold(0.0f32, |max, x| max.max(x.abs()));
-    if peak < SILENCE {
-        return 1.0;
-    }
-    (TARGET_PEAK / peak).clamp(1.0, MAX_GAIN)
+    crate::audio_toolkit::vad::gain_for_peak(audio.iter().fold(0.0f32, |max, x| max.max(x.abs())))
 }
 
 /// murmur: where the speech is in a recording that is mostly silence, such as

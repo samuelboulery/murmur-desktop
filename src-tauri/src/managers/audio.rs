@@ -1,8 +1,8 @@
 use crate::audio_toolkit::{
     audio::{AudioFrameCallback, LevelCallback},
     vad::{
-        frames_for_duration_ms, EarshotVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
-        VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
+        frames_for_duration_ms, EarshotVad, LevelledVad, SmoothedVad, VAD_OFFLINE_HANGOVER_MS,
+        VAD_ONSET_MS, VAD_PREFILL_MS, VAD_STREAMING_HANGOVER_MS,
     },
     CaptureSink, CaptureVad, SileroVad, SpeechScorer, VadPolicy, VoiceActivityDetector,
 };
@@ -356,7 +356,9 @@ pub fn create_smoothed_detector(
     backend: VadBackend,
     app_handle: &tauri::AppHandle,
 ) -> Result<SmoothedVad, anyhow::Error> {
-    let detector: Box<dyn VoiceActivityDetector> = create_detector(backend, app_handle)?;
+    // murmur: a quiet microphone is scored at a normal level.
+    let detector: Box<dyn VoiceActivityDetector> =
+        Box::new(LevelledVad::new(create_detector(backend, app_handle)?));
 
     // Earshot uses 16 ms frames while Silero uses 32 ms. Convert the existing
     // time-based capture profile to each detector's frame size so selecting a

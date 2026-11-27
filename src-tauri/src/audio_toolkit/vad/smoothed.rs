@@ -234,4 +234,64 @@ mod tests {
         assert_eq!(report.withheld_frames, 2);
         assert_eq!(report.withheld_voiced_frames, 0);
     }
+
+    /// murmur: how much of real recordings the dictation filter keeps, at
+    /// their level and turned down: scored as they are, levelled in a first
+    /// recording, and levelled once the level is known from a recording before.
+    /// `MURMUR_WAVS=a.wav:b.wav cargo test kept_by_level -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs 16 kHz mono WAVs in MURMUR_WAVS"]
+    fn kept_by_level() {
+        use crate::audio_toolkit::vad::{
+            frames_for_duration_ms, LevelledVad, SileroVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
+            VAD_PREFILL_MS,
+        };
+        fn kept(vad: &mut SmoothedVad, audio: &[f32], down: f32) -> f32 {
+            let mut kept = 0;
+            for chunk in audio.chunks_exact(vad.frame_samples()) {
+                let quiet: Vec<f32> = chunk.iter().map(|x| x * down).collect();
+                if let VadFrame::Speech(out) = vad.push_frame(&quiet).unwrap() {
+                    kept += out.len();
+                }
+            }
+            kept as f32 / 16_000.0
+        }
+        let wavs = std::env::var("MURMUR_WAVS").expect("MURMUR_WAVS names the files");
+        for wav in wavs.split(':') {
+            let audio = crate::audio_toolkit::read_wav_samples(wav).unwrap();
+            let peak = audio.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+            let name = std::path::Path::new(wav)
+                .file_name()
+                .unwrap()
+                .to_string_lossy();
+            for down in [1.0f32, 0.1, 0.03] {
+                let smoothed = |levelled: bool| {
+                    let silero =
+                        SileroVad::new("resources/models/silero-vad-v6.2-F32.gguf", 0.3).unwrap();
+                    let frame = silero.frame_samples();
+                    let inner: Box<dyn VoiceActivityDetector> = if levelled {
+                        Box::new(LevelledVad::new(Box::new(silero)))
+                    } else {
+                        Box::new(silero)
+                    };
+                    SmoothedVad::new(
+                        inner,
+                        frames_for_duration_ms(VAD_PREFILL_MS, frame),
+                        frames_for_duration_ms(VAD_OFFLINE_HANGOVER_MS, frame),
+                        frames_for_duration_ms(VAD_ONSET_MS, frame),
+                    )
+                };
+                let raw = kept(&mut smoothed(false), &audio, down);
+                let mut vad = smoothed(true);
+                let first = kept(&mut vad, &audio, down);
+                vad.reset();
+                let second = kept(&mut vad, &audio, down);
+                println!(
+                    "{name} {:.1}s peak {:.1}%: as it is {raw:.1}s, first {first:.1}s, then {second:.1}s",
+                    audio.len() as f32 / 16_000.0,
+                    100.0 * peak * down
+                );
+            }
+        }
+    }
 }
