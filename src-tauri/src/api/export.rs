@@ -121,7 +121,7 @@ fn core_format(format: ExportFormat) -> Option<core::Format> {
     })
 }
 
-fn extension(format: ExportFormat) -> &'static str {
+pub(crate) fn extension(format: ExportFormat) -> &'static str {
     core_format(format).map_or("docx", core::Format::extension)
 }
 
@@ -217,7 +217,7 @@ fn render_text(
 }
 
 /// The bytes of the export, docx included.
-fn render_bytes(
+pub(crate) fn render_bytes(
     project: &Project,
     format: ExportFormat,
     options: &ExportOptions,
