@@ -44,10 +44,11 @@ fork return `Result<_, string>` and keep it until they are retired.
 
 ## Decisions
 
-1. **Library folder.** Windows: today's, `%APPDATA%\fr.murmur.windows\bibliotheque`
-   (with `enregistrements`, `modeles`, `voix.empreintes` next to it), so
-   existing installs keep their meetings. macOS: the Tauri app data folder of
-   `fr.murmur.desktop`, `~/Library/Application Support/fr.murmur.desktop/`.
+1. **Library folder.** The Tauri app data folder of `fr.murmur.desktop` on
+   both systems: `%APPDATA%\fr.murmur.desktop\bibliotheque` on Windows (with
+   `enregistrements`, `modeles`, `voix.empreintes` next to it),
+   `~/Library/Application Support/fr.murmur.desktop/` on macOS. No migration
+   from `fr.murmur.windows`: only test data ever lived there.
    Never `~/Library/Application Support/murmur` (the Swift app Sam uses every
    day), and never the Swift app's variables `MURMUR_BIBLIOTHEQUE`,
    `MURMUR_REGLAGES`, `MURMUR_LLAMA`. Why: two apps writing one library would
@@ -419,10 +420,6 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 - `get_app_settings` returns `post_process_api_keys` in clear to the webview
   (Handy's behaviour). To meet decision 4, serialize `SecretMap` to the
   interface as presence only, or strip it in `get_app_settings`.
-- The rename sets the identifier to `fr.murmur.desktop`: on Windows,
-  `portable::app_data_dir` must keep resolving to
-  `%APPDATA%\fr.murmur.windows` (or move it once), or existing meetings
-  vanish (decision 1).
 - Capabilities: add `pastille`, `carnet`, `panneau` to the windows of
   `capabilities/default.json` (core events and commands); the dialog plugin's
   save and open for `main` (exports, file picker).
