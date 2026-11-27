@@ -2101,7 +2101,8 @@ async exportProjectText(id: string, format: ExportFormat, options: ExportOptions
 /**
  * Writes the project to `path`, which the user picked in a save dialog, and
  * returns the path written. Also what `FileSettings::auto_export` runs. An existing file is replaced: the dialog asked.
- * `NotFound`; `InvalidInput` as above; `Io`.
+ * `NotFound`; `InvalidInput` as above (and for a relative path or a folder);
+ * `Io`.
  */
 async exportProject(id: string, format: ExportFormat, path: string, options: ExportOptions) : Promise<Result<string, ApiError>> {
     try {
@@ -2121,6 +2122,36 @@ async exportProject(id: string, format: ExportFormat, path: string, options: Exp
 async exportFileName(id: string, format: ExportFormat, withWords: boolean) : Promise<Result<string, ApiError>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("export_file_name", { id, format, withWords }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds the rules of a JSON or CSV file to the list and saves it (the Mac
+ * asks to save afterwards; here the list is the setting itself). A rule
+ * whose spoken word is already there is left out, the existing one wins, as
+ * do lines that are not a rule: both are counted in `ignored`.
+ * `InvalidInput` for a relative path, a folder, a file over 1 MiB, not
+ * UTF-8, bad JSON, or a list that would pass 200 rules (nothing changes
+ * then); `Io`.
+ */
+async importReplacements(path: string) : Promise<Result<ReplacementsImport, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("import_replacements", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes the list to `path`, picked in a save dialog (which asked before
+ * replacing), as the Mac's JSON. Returns the number of rules written.
+ * `InvalidInput` for a relative path or a folder; `Io`.
+ */
+async exportReplacements(path: string) : Promise<Result<number, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_replacements", { path }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3611,6 +3642,11 @@ missing: string[];
  * is written and the clock stands still. Always false until R fills it.
  */
 paused: boolean }
+/**
+ * What an import did: the rules added to the list, and the lines or rules
+ * left out (not a rule, or already in the list under another case or accent).
+ */
+export type ReplacementsImport = { added: number; ignored: number }
 /**
  * A retired ONNX model found on disk.
  */

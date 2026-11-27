@@ -31,6 +31,7 @@ pub mod modes;
 mod questions;
 #[allow(dead_code, unused_variables)]
 pub mod recording;
+pub mod replacements;
 pub mod settings;
 pub mod text_model;
 #[allow(dead_code, unused_variables)]

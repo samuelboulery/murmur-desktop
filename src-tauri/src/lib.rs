@@ -911,6 +911,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             api::export::export_project_text,
             api::export::export_project,
             api::export::export_file_name,
+            api::replacements::import_replacements,
+            api::replacements::export_replacements,
             api::windows::open_main_window,
             api::windows::open_window,
             api::windows::close_window,
