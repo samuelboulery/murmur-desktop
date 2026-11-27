@@ -179,6 +179,15 @@ pressed mode shortcut, then the first mode whose `apps` holds
 Event `ModesChanged { modes, active_id }`. `AppRef { id, name }`: `id` is the
 lowercase executable on Windows (`outlook.exe`), the bundle id on macOS.
 
+A mode's `shortcut` is a global shortcut (binding id `mode:<id>`, in
+`shortcut/murmur.rs`), set at startup and after every change of the modes or
+the settings, lifted by `suspend_all_bindings`. As on the Mac
+(`Coordinateur.basculer`): a press opens a dictation in that mode, the next
+press pastes it, whatever hold-or-toggle says; ignored while the text is
+finished. A shortcut already taken (dictation, next mode, another mode,
+marker, notebook; `option` and `alt` are one) or that the keyboard backend
+cannot register is refused with `invalid_input`.
+
 To retire (modes replace them): `change_post_process_enabled_setting`,
 `add_post_process_prompt`, `update_post_process_prompt`,
 `delete_post_process_prompt`, `set_post_process_selected_prompt`.
@@ -244,6 +253,10 @@ Events:
   marker, silent, starting, recording.
 - `NotebookChanged { lines: { id, position_ms, text | null }[] }`, null text is
   a marker.
+
+`meeting.marker_shortcut` and `notebook_shortcut` are set while a meeting
+records only (`add_meeting_marker`, `toggle_notebook`), and removed when it
+stops however it stops, so the keys stay free for other apps otherwise.
 
 Kept (`meetings::commands`): `get_meetings_state`, `stop_meeting_recording`,
 `retry_meeting_job`, `dismiss_meeting_job`, `open_meeting_recordings_folder`,
@@ -381,7 +394,8 @@ To retire: `meeting_text`, `export_meeting`, `meeting_file_name`.
 Labels: `main`, `recording_overlay` (HUD), `pastille`, `carnet`, `panneau`.
 Small windows are created hidden at startup and styled by
 `platform::style_window` (no taskbar button, no focus except the carnet,
-hidden from capture). Carnet: 380 x 460, min 300 x 220, frame kept.
+hidden from capture). The HUD lets every click through
+(`set_ignore_cursor_events`), as the Mac's does: it has no button. Carnet: 380 x 460, min 300 x 220, frame kept.
 
 | Command | Does | Errors | Called from |
 | --- | --- | --- | --- |
