@@ -35,6 +35,9 @@ pub struct RecordingStateEvent {
 }
 
 fn emit_recording_phase(app: &AppHandle, phase: RecordingPhase) {
+    if phase == RecordingPhase::Locked {
+        crate::api::dictation::hud_locked(app);
+    }
     if let Err(e) = (RecordingStateEvent { phase }).emit(app) {
         warn!("Failed to emit recording state {phase:?}: {e}");
     }

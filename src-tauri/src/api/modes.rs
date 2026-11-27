@@ -22,11 +22,21 @@
 //! `delete_post_process_prompt`, `set_post_process_selected_prompt`). The
 //! provider commands stay: they choose the `Remote` text model.
 
+use std::sync::{Mutex, PoisonError};
+
+use log::{error, warn};
+use murmur_core::modes as core;
+use murmur_core::text_models::Engine;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::AppHandle;
 use tauri_specta::Event;
+use uuid::Uuid;
 
-use super::{not_implemented, ApiResult};
+use super::settings::MurmurSettingsChanged;
+use super::text_model::TextModelSource;
+use super::{ApiError, ApiErrorCode, ApiResult};
+use crate::settings::{get_settings, write_settings, AppSettings};
 
 /// At most this many modes.
 pub const MAX_MODES: usize = 50;
@@ -164,8 +174,13 @@ pub struct AppRef {
 /// The modes and the active one.
 #[tauri::command]
 #[specta::specta]
-pub fn list_modes() -> ApiResult<ModesChanged> {
-    Err(not_implemented("list_modes"))
+pub fn list_modes(app: AppHandle) -> ApiResult<ModesChanged> {
+    let settings = get_settings(&app);
+    let list = ModeList::of(&settings);
+    Ok(ModesChanged {
+        modes: list.modes,
+        active_id: list.active,
+    })
 }
 
 /// Adds a mode at the end of the list. `InvalidInput`: empty name, more than
@@ -173,16 +188,18 @@ pub fn list_modes() -> ApiResult<ModesChanged> {
 /// `MAX_MODE_INSTRUCTIONS`, a shortcut already taken. Emits `ModesChanged`.
 #[tauri::command]
 #[specta::specta]
-pub fn create_mode(draft: ModeDraft) -> ApiResult<Mode> {
-    Err(not_implemented("create_mode"))
+pub fn create_mode(app: AppHandle, draft: ModeDraft) -> ApiResult<Mode> {
+    edit(&app, |list| {
+        Ok(list.create(draft, Uuid::new_v4().to_string()))
+    })
 }
 
 /// Replaces the mode of the same id. `NotFound`, or `InvalidInput` as for
 /// `create_mode`. Emits `ModesChanged`.
 #[tauri::command]
 #[specta::specta]
-pub fn update_mode(mode: Mode) -> ApiResult<Mode> {
-    Err(not_implemented("update_mode"))
+pub fn update_mode(app: AppHandle, mode: Mode) -> ApiResult<Mode> {
+    edit(&app, |list| list.update(mode))
 }
 
 /// Removes a mode. The last one cannot be removed (`InvalidInput`). When it
@@ -190,23 +207,23 @@ pub fn update_mode(mode: Mode) -> ApiResult<Mode> {
 /// `ModesChanged`.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_mode(id: String) -> ApiResult<()> {
-    Err(not_implemented("delete_mode"))
+pub fn delete_mode(app: AppHandle, id: String) -> ApiResult<()> {
+    edit(&app, |list| list.delete(&id))
 }
 
 /// Puts the modes in the order of `ids`, which must hold every id once
 /// (`InvalidInput` otherwise). Emits `ModesChanged`.
 #[tauri::command]
 #[specta::specta]
-pub fn reorder_modes(ids: Vec<String>) -> ApiResult<()> {
-    Err(not_implemented("reorder_modes"))
+pub fn reorder_modes(app: AppHandle, ids: Vec<String>) -> ApiResult<()> {
+    edit(&app, |list| list.reorder(&ids))
 }
 
 /// Chooses the mode used when no app claims one. Emits `ModesChanged`.
 #[tauri::command]
 #[specta::specta]
-pub fn set_active_mode(id: String) -> ApiResult<()> {
-    Err(not_implemented("set_active_mode"))
+pub fn set_active_mode(app: AppHandle, id: String) -> ApiResult<()> {
+    edit(&app, |list| list.set_active(&id))
 }
 
 /// Moves to the next mode of the list, wrapping around, and returns it. What
@@ -216,8 +233,20 @@ pub fn set_active_mode(id: String) -> ApiResult<()> {
 /// (`HudState::mode_list`).
 #[tauri::command]
 #[specta::specta]
-pub fn next_mode() -> ApiResult<Mode> {
-    Err(not_implemented("next_mode"))
+pub fn next_mode(app: AppHandle) -> ApiResult<Mode> {
+    // `Coordinateur.modeSuivantPendantDictee`: during a dictation, only it.
+    if let Some(mode) = super::dictation::next_mode_in_dictation(&app) {
+        return Ok(mode);
+    }
+    edit(&app, |list| list.next())
+}
+
+/// The next-mode shortcut: `next_mode`, with its error logged (nobody waits
+/// for an answer).
+pub(crate) fn next_mode_from_shortcut(app: &AppHandle) {
+    if let Err(e) = next_mode(app.clone()) {
+        error!("Next mode shortcut: {e}");
+    }
 }
 
 /// The apps with a window right now, for the app picker of a mode and of the
@@ -225,7 +254,308 @@ pub fn next_mode() -> ApiResult<Mode> {
 #[tauri::command]
 #[specta::specta]
 pub fn list_running_apps() -> ApiResult<Vec<AppRef>> {
-    Err(not_implemented("list_running_apps"))
+    crate::platform::running_apps()
+}
+
+/// The modes and the active id as stored, with the shipped modes when the
+/// list is empty (a store from before the modes).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ModeList {
+    pub modes: Vec<Mode>,
+    pub active: Option<String>,
+}
+
+fn invalid(message: impl Into<String>) -> ApiError {
+    ApiError::new(ApiErrorCode::InvalidInput, message)
+}
+
+fn not_found(id: &str) -> ApiError {
+    ApiError::new(ApiErrorCode::NotFound, format!("no mode has the id {id}"))
+}
+
+impl ModeList {
+    pub fn of(settings: &AppSettings) -> Self {
+        let murmur = &settings.murmur;
+        if murmur.modes.is_empty() {
+            return Self {
+                modes: default_modes(),
+                active: None,
+            };
+        }
+        Self {
+            modes: murmur.modes.clone(),
+            active: murmur.active_mode_id.clone(),
+        }
+    }
+
+    fn position(&self, id: &str) -> ApiResult<usize> {
+        self.modes
+            .iter()
+            .position(|m| same_id(&m.id, id))
+            .ok_or_else(|| not_found(id))
+    }
+
+    fn create(&mut self, draft: ModeDraft, id: String) -> Mode {
+        let mode = normalized(Mode {
+            id,
+            name: draft.name,
+            icon: draft.icon,
+            tint: draft.tint,
+            processing: draft.processing,
+            instructions: draft.instructions,
+            apps: draft.apps,
+            context: draft.context,
+            shortcut: draft.shortcut,
+        });
+        self.modes.push(mode.clone());
+        mode
+    }
+
+    fn update(&mut self, mode: Mode) -> ApiResult<Mode> {
+        let i = self.position(&mode.id)?;
+        let mode = normalized(Mode {
+            id: self.modes[i].id.clone(),
+            ..mode
+        });
+        self.modes[i] = mode.clone();
+        Ok(mode)
+    }
+
+    fn delete(&mut self, id: &str) -> ApiResult<()> {
+        let i = self.position(id)?;
+        if self.modes.len() == 1 {
+            return Err(invalid("the last mode cannot be deleted"));
+        }
+        let removed = self.modes.remove(i);
+        if self
+            .active
+            .as_deref()
+            .is_some_and(|a| same_id(a, &removed.id))
+        {
+            self.active = None;
+        }
+        Ok(())
+    }
+
+    fn reorder(&mut self, ids: &[String]) -> ApiResult<()> {
+        if ids.len() != self.modes.len() {
+            return Err(invalid(format!(
+                "{} ids for {} modes",
+                ids.len(),
+                self.modes.len()
+            )));
+        }
+        let mut rest = self.modes.clone();
+        let mut ordered = Vec::with_capacity(rest.len());
+        for id in ids {
+            let i = rest
+                .iter()
+                .position(|m| same_id(&m.id, id))
+                .ok_or_else(|| invalid(format!("the id {id} is unknown or given twice")))?;
+            ordered.push(rest.remove(i));
+        }
+        self.modes = ordered;
+        Ok(())
+    }
+
+    fn set_active(&mut self, id: &str) -> ApiResult<()> {
+        let i = self.position(id)?;
+        self.active = Some(self.modes[i].id.clone());
+        Ok(())
+    }
+
+    /// `Modes.suivant` on the active mode, which becomes the active one.
+    fn next(&mut self) -> ApiResult<Mode> {
+        let next = next(&self.modes, self.active.as_deref())
+            .cloned()
+            .ok_or_else(|| invalid("there is no mode"))?;
+        self.active = Some(next.id.clone());
+        Ok(next)
+    }
+
+    /// Why the list cannot be saved (`Reglages.valider` through
+    /// `murmur_core::modes::list_fault`), plus the shortcuts: each one once,
+    /// and none of `taken` (the other global shortcuts).
+    pub fn check(&self, taken: &[String]) -> ApiResult<()> {
+        if self.modes.is_empty() {
+            return Err(invalid("at least one mode is needed"));
+        }
+        if let Some(mode) = self.modes.iter().find(|m| parse_id(&m.id).is_none()) {
+            return Err(invalid(format!("the id of {} is not a UUID", mode.name)));
+        }
+        let active = match self.active.as_deref() {
+            None => None,
+            Some(id) => Some(parse_id(id).ok_or_else(|| invalid("the active id is not a UUID"))?),
+        };
+        if let Some(fault) = core::list_fault(&core_modes(&self.modes), active) {
+            return Err(invalid(fault));
+        }
+        let mut seen: Vec<String> = taken.iter().map(|s| shortcut_key(s)).collect();
+        for mode in &self.modes {
+            let Some(shortcut) = mode.shortcut.as_deref() else {
+                continue;
+            };
+            let key = shortcut_key(shortcut);
+            if seen.contains(&key) {
+                return Err(invalid(format!(
+                    "the shortcut {shortcut} of {} is already taken",
+                    mode.name
+                )));
+            }
+            seen.push(key);
+        }
+        Ok(())
+    }
+}
+
+/// Reads, changes, checks and saves the modes, then tells every window.
+/// Nothing is saved when `change` or the check fails.
+fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut ModeList) -> ApiResult<T>) -> ApiResult<T> {
+    // ponytail: one lock for the read-modify-write of the modes; the other
+    // writers of the settings store are not under it.
+    static WRITE: Mutex<()> = Mutex::new(());
+    let _guard = WRITE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut settings = get_settings(app);
+    let mut list = ModeList::of(&settings);
+    let result = change(&mut list)?;
+    list.check(&taken_shortcuts(&settings))?;
+    settings.murmur.modes = list.modes.clone();
+    settings.murmur.active_mode_id = list.active.clone();
+    let murmur = settings.murmur.clone();
+    write_settings(app, settings);
+    if let Err(e) = (ModesChanged {
+        modes: list.modes,
+        active_id: list.active,
+    })
+    .emit(app)
+    {
+        warn!("Failed to emit ModesChanged: {e}");
+    }
+    if let Err(e) = (MurmurSettingsChanged { settings: murmur }).emit(app) {
+        warn!("Failed to emit MurmurSettingsChanged: {e}");
+    }
+    Ok(result)
+}
+
+/// The global shortcuts a mode may not take: Handy's bindings, the
+/// next-mode shortcut and the meeting ones.
+fn taken_shortcuts(settings: &AppSettings) -> Vec<String> {
+    let murmur = &settings.murmur;
+    settings
+        .bindings
+        .values()
+        .map(|b| b.current_binding.clone())
+        .chain(murmur.dictation.next_mode_shortcut.clone())
+        .chain(murmur.meeting.marker_shortcut.clone())
+        .chain(murmur.meeting.notebook_shortcut.clone())
+        .filter(|s| !s.trim().is_empty())
+        .collect()
+}
+
+/// A shortcut compared without case, spaces or modifier order.
+fn shortcut_key(shortcut: &str) -> String {
+    let mut parts: Vec<String> = shortcut
+        .split('+')
+        .map(|p| p.trim().to_lowercase())
+        .filter(|p| !p.is_empty())
+        .collect();
+    parts.sort();
+    parts.join("+")
+}
+
+/// Apps trimmed and lowercased (`AppRef::id` is lowercase on Windows), a
+/// blank shortcut as none.
+fn normalized(mut mode: Mode) -> Mode {
+    mode.apps = mode.apps.iter().map(|a| a.trim().to_lowercase()).collect();
+    mode.shortcut = mode
+        .shortcut
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    mode
+}
+
+fn parse_id(id: &str) -> Option<Uuid> {
+    Uuid::parse_str(id.trim()).ok()
+}
+
+/// Ids compare as UUIDs (the Mac writes them in uppercase), or as text when
+/// one does not parse.
+fn same_id(a: &str, b: &str) -> bool {
+    match (parse_id(a), parse_id(b)) {
+        (Some(a), Some(b)) => a == b,
+        _ => a == b,
+    }
+}
+
+impl From<ModeProcessing> for core::Processing {
+    fn from(processing: ModeProcessing) -> Self {
+        match processing {
+            ModeProcessing::Raw => core::Processing::Raw,
+            ModeProcessing::Cleanup => core::Processing::Cleanup,
+            ModeProcessing::Message => core::Processing::Message,
+            ModeProcessing::Email => core::Processing::Email,
+            ModeProcessing::Note => core::Processing::Note,
+            ModeProcessing::Custom => core::Processing::Custom,
+            ModeProcessing::Instruction => core::Processing::Instruction,
+        }
+    }
+}
+
+/// The mode as `murmur_core` reads it. An id that is not a UUID becomes the
+/// nil UUID (`check` refuses it before any save). The shortcut stays out:
+/// the core's is a macOS key code.
+pub(crate) fn to_core(mode: &Mode) -> core::Mode {
+    core::Mode {
+        id: parse_id(&mode.id).unwrap_or_else(Uuid::nil),
+        name: mode.name.clone(),
+        symbol: mode.icon.clone(),
+        tint: mode.tint.clone(),
+        processing: mode.processing.into(),
+        instructions: mode.instructions.clone(),
+        applications: mode.apps.clone(),
+        sites: Vec::new(),
+        context: mode.context,
+        shortcut: None,
+    }
+}
+
+fn core_modes(modes: &[Mode]) -> Vec<core::Mode> {
+    modes.iter().map(to_core).collect()
+}
+
+fn active_uuid(active: Option<&str>) -> Option<Uuid> {
+    active.and_then(parse_id)
+}
+
+/// The mode of a dictation (`Modes.resoudre`): the first mode whose `apps`
+/// holds `app`, else the active one, else the first. `None` only for an
+/// empty list. The mode of a pressed mode shortcut is the caller's.
+pub(crate) fn resolve<'a>(
+    modes: &'a [Mode],
+    active: Option<&str>,
+    app: Option<&str>,
+) -> Option<&'a Mode> {
+    let app = app.map(|a| a.trim().to_lowercase());
+    let core = core_modes(modes);
+    let found = core::resolve(&core, active_uuid(active), app.as_deref())?;
+    modes.get(core.iter().position(|m| std::ptr::eq(m, found))?)
+}
+
+/// The mode after `current` (`Modes.suivant`), wrapping; the first without a
+/// known `current`.
+pub(crate) fn next<'a>(modes: &'a [Mode], current: Option<&str>) -> Option<&'a Mode> {
+    let core = core_modes(modes);
+    let found = core::next(&core, active_uuid(current))?;
+    modes.get(core.iter().position(|m| std::ptr::eq(m, found))?)
+}
+
+/// Characters the chosen text model reads at once (`Engine::limit`); the
+/// remote provider gets Ollama's.
+pub(crate) fn text_limit(source: TextModelSource) -> usize {
+    match source {
+        TextModelSource::Local => Engine::Local.limit(),
+        TextModelSource::Ollama | TextModelSource::Remote => Engine::Ollama.limit(),
+    }
 }
 
 #[cfg(test)]
@@ -238,6 +568,142 @@ mod tests {
         assert_eq!(mode.processing, ModeProcessing::Raw);
         assert_eq!(mode.icon, "mic");
         assert!(mode.apps.is_empty() && mode.shortcut.is_none());
+    }
+
+    fn list() -> ModeList {
+        ModeList {
+            modes: default_modes(),
+            active: None,
+        }
+    }
+
+    fn draft(name: &str) -> ModeDraft {
+        ModeDraft {
+            name: name.into(),
+            icon: "mic".into(),
+            tint: "blue".into(),
+            processing: ModeProcessing::Cleanup,
+            instructions: String::new(),
+            apps: vec![" Outlook.EXE ".into()],
+            context: false,
+            shortcut: Some(" ".into()),
+        }
+    }
+
+    fn code(result: ApiResult<()>) -> Option<ApiErrorCode> {
+        result.err().map(|e| e.code)
+    }
+
+    #[test]
+    fn a_created_mode_is_normalized_and_appended() {
+        let mut modes = list();
+        let id = Uuid::new_v4().to_string();
+        let mode = modes.create(draft("Formel"), id.clone());
+        assert_eq!(mode.apps, vec!["outlook.exe"]);
+        assert_eq!(mode.shortcut, None);
+        assert_eq!(modes.modes.last().map(|m| m.id.as_str()), Some(id.as_str()));
+        assert!(modes.check(&[]).is_ok());
+    }
+
+    #[test]
+    fn modes_are_checked_as_they_are_entered() {
+        let refused = |change: fn(&mut ModeDraft)| {
+            let mut modes = list();
+            let mut d = draft("Formel");
+            change(&mut d);
+            modes.create(d, Uuid::new_v4().to_string());
+            code(modes.check(&["ctrl+space".into()]))
+        };
+        let invalid = Some(ApiErrorCode::InvalidInput);
+        assert_eq!(refused(|d| d.name = "  ".into()), invalid);
+        assert_eq!(refused(|d| d.processing = ModeProcessing::Custom), invalid);
+        assert_eq!(
+            refused(|d| d.instructions = "x".repeat(MAX_MODE_INSTRUCTIONS + 1)),
+            invalid
+        );
+        assert_eq!(refused(|d| d.apps.push("outlook.exe".into())), invalid);
+        assert_eq!(refused(|d| d.shortcut = Some("Space+Ctrl".into())), invalid);
+        assert_eq!(refused(|d| d.processing = ModeProcessing::Note), None);
+
+        let mut full = list();
+        for n in 0..MAX_MODES {
+            full.create(draft(&format!("m{n}")), Uuid::new_v4().to_string());
+            full.modes.last_mut().unwrap().apps.clear();
+        }
+        assert_eq!(code(full.check(&[])), invalid);
+    }
+
+    #[test]
+    fn two_modes_cannot_claim_one_app() {
+        let mut modes = list();
+        modes.create(draft("A"), Uuid::new_v4().to_string());
+        modes.create(draft("B"), Uuid::new_v4().to_string());
+        assert_eq!(code(modes.check(&[])), Some(ApiErrorCode::InvalidInput));
+    }
+
+    #[test]
+    fn the_last_mode_stays_and_a_deleted_active_falls_back_to_the_first() {
+        let mut modes = list();
+        let third = modes.modes[2].id.clone();
+        modes.set_active(&third).unwrap();
+        modes.delete(&third).unwrap();
+        assert_eq!(modes.active, None);
+        assert_eq!(code(modes.delete("nope")), Some(ApiErrorCode::NotFound));
+        while modes.modes.len() > 1 {
+            let id = modes.modes[0].id.clone();
+            modes.delete(&id).unwrap();
+        }
+        let id = modes.modes[0].id.clone();
+        assert_eq!(code(modes.delete(&id)), Some(ApiErrorCode::InvalidInput));
+    }
+
+    #[test]
+    fn reordering_needs_every_id_once() {
+        let mut modes = list();
+        let mut ids: Vec<String> = modes.modes.iter().map(|m| m.id.clone()).collect();
+        ids.reverse();
+        modes.reorder(&ids).unwrap();
+        assert_eq!(modes.modes[0].name, "Note");
+        let twice = vec![ids[0].clone(); ids.len()];
+        assert_eq!(
+            code(modes.reorder(&twice)),
+            Some(ApiErrorCode::InvalidInput)
+        );
+        assert_eq!(
+            code(modes.reorder(&ids[1..])),
+            Some(ApiErrorCode::InvalidInput)
+        );
+        // An uppercase id, as the Mac writes them, is the same mode.
+        modes.set_active(&ids[1].to_uppercase()).unwrap();
+        assert_eq!(modes.active.as_deref(), Some(ids[1].as_str()));
+    }
+
+    #[test]
+    fn next_wraps_and_becomes_the_active_mode() {
+        let mut modes = list();
+        // No active mode: the first, as `Modes.suivant` does.
+        assert_eq!(modes.next().unwrap().name, "Voix brute");
+        assert_eq!(modes.next().unwrap().name, "Message");
+        let last = modes.modes[3].id.clone();
+        modes.set_active(&last).unwrap();
+        assert_eq!(modes.next().unwrap().name, "Voix brute");
+    }
+
+    #[test]
+    fn a_mode_by_app_wins_over_the_active_one() {
+        let mut modes = default_modes();
+        modes[2].apps = vec!["outlook.exe".into()];
+        let active = Some(modes[1].id.as_str());
+        assert_eq!(
+            resolve(&modes, active, Some("OUTLOOK.EXE")).unwrap().name,
+            "Courriel"
+        );
+        assert_eq!(
+            resolve(&modes, active, Some("notepad.exe")).unwrap().name,
+            "Message"
+        );
+        assert_eq!(resolve(&modes, None, None).unwrap().name, "Voix brute");
+        assert_eq!(next(&modes, active).unwrap().name, "Courriel");
     }
 
     #[test]

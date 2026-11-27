@@ -674,6 +674,7 @@ pub fn show_processing_overlay(app_handle: &AppHandle) {
 /// [`NOTICE_HOLD`] unless something newer has shown. With the overlay off, it
 /// still hides the session's overlay in case the setting changed mid-session.
 pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
+    crate::api::dictation::hud_error(app_handle, hud_message(app_handle, notice));
     if !OVERLAY_ENABLED.load(Ordering::Relaxed) {
         hide_recording_overlay(app_handle);
         return;
@@ -697,6 +698,18 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
             }
         });
     });
+}
+
+/// murmur: a notice as the HUD's message, "Title. detail" (the HUD splits it
+/// at the first ". "), in the language of the interface.
+fn hud_message(app_handle: &AppHandle, notice: &Notice) -> String {
+    let locale = settings::get_settings(app_handle).app_language;
+    let strings = crate::tray_i18n::get_tray_translations(Some(locale));
+    let title = notice.code.tray_title(&strings);
+    match notice.detail.as_deref().map(str::trim) {
+        Some(detail) if !detail.is_empty() => format!("{title}. {detail}"),
+        _ => title.to_string(),
+    }
 }
 
 /// Hides the notice early, unless a new session has replaced it.
@@ -779,6 +792,7 @@ static OVERLAY_SESSION_LIVE: AtomicBool = AtomicBool::new(false);
 
 /// Hides the recording overlay window with fade-out animation
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
+    crate::api::dictation::hud_hidden(app_handle);
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     OVERLAY_SESSION_LIVE.store(false, Ordering::SeqCst);
     // Always hide the overlay regardless of settings - if setting was changed while recording,
@@ -847,6 +861,7 @@ pub fn emit_levels(app_handle: &AppHandle, levels: &[f32]) {
         return;
     }
     LAST_MIC_LEVEL_EMIT.store(now, Ordering::Relaxed);
+    crate::api::dictation::emit_level(app_handle, levels);
 
     // Target only the overlay window. In Tauri 2 both `AppHandle::emit`
     // and `WebviewWindow::emit` broadcast to all webviews; Tauri's

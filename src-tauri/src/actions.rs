@@ -3,7 +3,7 @@ use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
 use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
-use crate::managers::history::HistoryManager;
+use crate::managers::history::{HistoryManager, NewDictation};
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::policy::{live_decode, LiveDecode, ModelTraits};
 use crate::managers::transcription::StreamWorkKind;
@@ -131,10 +131,9 @@ pub trait ShortcutAction: Send + Sync {
     fn stop(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str);
 }
 
-// Transcribe Action
-struct TranscribeAction {
-    post_process: bool,
-}
+// Transcribe Action. murmur: both of Handy's transcribe bindings run the
+// same chain; the dictation's mode replaces the post-processing prompts.
+struct TranscribeAction;
 
 /// Field name for structured output JSON schema
 const TRANSCRIPTION_FIELD: &str = "transcription";
@@ -448,10 +447,9 @@ async fn post_process_transcription(
 }
 
 pub(crate) struct ProcessedTranscription {
-    pub final_text: String,
     pub post_processed_text: Option<String>,
     pub post_process_prompt: Option<String>,
-    /// `final_text` is the bare transcript because post-processing failed.
+    /// The bare transcript is kept because post-processing failed.
     pub post_process_failed: bool,
 }
 
@@ -461,7 +459,6 @@ pub(crate) async fn process_transcription_output(
     post_process: bool,
 ) -> ProcessedTranscription {
     let settings = get_settings(app);
-    let mut final_text = transcription.to_string();
     let mut post_processed_text: Option<String> = None;
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_failed = false;
@@ -470,7 +467,7 @@ pub(crate) async fn process_transcription_output(
         // A reply that's blank once cleaned is no better than none.
         let outcome = match tokio::time::timeout(
             POST_PROCESS_TIMEOUT,
-            post_process_transcription(&settings, &final_text),
+            post_process_transcription(&settings, transcription),
         )
         .await
         {
@@ -489,8 +486,7 @@ pub(crate) async fn process_transcription_output(
             PostProcessOutcome::Skipped => {}
             PostProcessOutcome::Failed => post_process_failed = true,
             PostProcessOutcome::Done(processed_text) => {
-                post_processed_text = Some(processed_text.clone());
-                final_text = processed_text;
+                post_processed_text = Some(processed_text);
 
                 if let Some(prompt_id) = &settings.post_process_selected_prompt_id {
                     if let Some(prompt) = settings
@@ -506,7 +502,6 @@ pub(crate) async fn process_transcription_output(
     }
 
     ProcessedTranscription {
-        final_text,
         post_processed_text,
         post_process_prompt,
         post_process_failed,
@@ -565,6 +560,9 @@ impl ShortcutAction for TranscribeAction {
         let plan_started = Instant::now();
         let settings = get_settings(app);
         let is_always_on = settings.always_on_microphone;
+        // murmur: the app in front and the mode, read at key press as on the
+        // Mac (`Coordinateur.swift`); the HUD listens from here.
+        crate::api::dictation::begin(app, &settings);
 
         let selected_model_info = app
             .state::<Arc<ModelManager>>()
@@ -681,6 +679,7 @@ impl ShortcutAction for TranscribeAction {
             // Starting failed (for example due to blocked microphone permissions).
             // Revert UI state so we don't stay stuck in the recording overlay.
             tm.cancel_stream();
+            crate::api::dictation::end_listening();
             set_tray_state(app, TrayIconState::Idle);
             if let Some(err) = recording_error {
                 notices::raise(
@@ -715,6 +714,10 @@ impl ShortcutAction for TranscribeAction {
         let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
 
         set_tray_state(app, TrayIconState::Transcribing);
+        // murmur: this dictation's app and mode, before a new key press can
+        // replace them.
+        let target = crate::api::dictation::end_listening().unwrap_or_default();
+        crate::api::dictation::hud_transcribing(app);
         // Stop should give immediate visual feedback. Live streaming can keep
         // the larger panel, but it still switches from listening to a working
         // spinner while the stream finalizes. Non-streaming paths use the
@@ -736,7 +739,6 @@ impl ShortcutAction for TranscribeAction {
         play_feedback_sound(app, SoundType::Stop);
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
-        let post_process = self.post_process;
         let cancel_generation = rm.cancel_generation();
 
         tauri::async_runtime::spawn(async move {
@@ -774,6 +776,10 @@ impl ShortcutAction for TranscribeAction {
                 } else {
                     // Save WAV concurrently with transcription
                     let sample_count = samples.len();
+                    let audio_ms = (sample_count as u64 * 1000
+                        / u64::from(crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE))
+                        as i64;
+                    crate::api::dictation::hud_audio_ms(&ah, audio_ms);
                     let file_name = format!("murmur-{}.wav", chrono::Utc::now().timestamp());
                     let wav_path = hm.recordings_dir().join(&file_name);
                     let wav_path_for_verify = wav_path.clone();
@@ -831,17 +837,52 @@ impl ShortcutAction for TranscribeAction {
                                 utils::redact_text(&transcription)
                             );
 
-                            if post_process {
-                                if use_streaming_overlay {
-                                    tm.emit_stream_working(StreamWorkKind::Polishing);
-                                } else {
-                                    show_processing_overlay(&ah);
-                                }
-                            }
-                            let Some(processed) = complete_unless_cancelled(
-                                process_transcription_output(&ah, &transcription, post_process),
-                                || rm.was_cancelled_since(cancel_generation),
-                            )
+                            // murmur: replacements, then the mode, then the
+                            // paste (`Coordinateur.finaliser`), once on the
+                            // whole text whether it was decoded live, by
+                            // chunks or in one batch.
+                            let settings = get_settings(&ah);
+                            let language_code = language
+                                .as_ref()
+                                .and_then(|d| d.language.clone())
+                                .unwrap_or_else(|| "fr".to_string());
+                            let shaping = {
+                                let recognized = transcription.clone();
+                                let settings = settings.clone();
+                                let mode = target.mode.clone();
+                                let context = target.context.clone();
+                                let ask_app = ah.clone();
+                                let hud_app = ah.clone();
+                                let tm = Arc::clone(&tm);
+                                tauri::async_runtime::spawn_blocking(move || {
+                                    crate::api::dictation::shape(
+                                        &recognized,
+                                        &settings,
+                                        mode.as_ref(),
+                                        &language_code,
+                                        context.as_ref(),
+                                        murmur_core::modes::BUDGET,
+                                        || {
+                                            crate::api::dictation::hud_formatting(&hud_app);
+                                            if use_streaming_overlay {
+                                                tm.emit_stream_working(StreamWorkKind::Polishing);
+                                            } else {
+                                                show_processing_overlay(&hud_app);
+                                            }
+                                        },
+                                        move |instructions, text| {
+                                            crate::api::text_model::ask(
+                                                &ask_app,
+                                                &instructions,
+                                                &text,
+                                            )
+                                        },
+                                    )
+                                })
+                            };
+                            let Some(shaped) = complete_unless_cancelled(shaping, || {
+                                rm.was_cancelled_since(cancel_generation)
+                            })
                             .await
                             else {
                                 debug!("Transcription operation cancelled during output handling");
@@ -849,6 +890,20 @@ impl ShortcutAction for TranscribeAction {
                                 set_tray_state(&ah, TrayIconState::Idle);
                                 return;
                             };
+                            let shaped = shaped.unwrap_or_else(|e| {
+                                error!("The dictation's mode failed to run: {e}");
+                                let replaced = crate::managers::transcription::replace_text(
+                                    &transcription,
+                                    &settings,
+                                );
+                                crate::api::dictation::Shaped {
+                                    applied: murmur_core::modes::Applied {
+                                        text: replaced.clone(),
+                                        alert: Some(format!("{e}")),
+                                    },
+                                    replaced,
+                                }
+                            });
 
                             if rm.was_cancelled_since(cancel_generation) {
                                 debug!("Transcription operation cancelled before paste");
@@ -857,24 +912,34 @@ impl ShortcutAction for TranscribeAction {
                                 return;
                             }
 
-                            // Save to history if WAV was saved
+                            // History: what was pasted, as the Mac keeps it.
+                            // Nothing pasted, or history off: the audio goes.
+                            let alert = shaped.applied.alert.clone();
                             if wav_saved {
-                                if let Err(err) = hm.save_entry(
-                                    file_name,
-                                    transcription,
-                                    post_process,
-                                    processed.post_processed_text.clone(),
-                                    processed.post_process_prompt.clone(),
-                                    language,
-                                ) {
-                                    error!("Failed to save history entry: {}", err);
+                                if settings.murmur.dictation.keep_history
+                                    && !shaped.applied.text.is_empty()
+                                {
+                                    if let Err(err) = hm.save_dictation(NewDictation {
+                                        file_name,
+                                        recognized: transcription,
+                                        replaced: shaped.replaced.clone(),
+                                        text: shaped.applied.text.clone(),
+                                        language,
+                                        app: target.app.clone(),
+                                        mode_name: target.mode.as_ref().map(|m| m.name.clone()),
+                                        audio_ms,
+                                    }) {
+                                        error!("Failed to save history entry: {}", err);
+                                    }
+                                } else {
+                                    hm.remove_audio(&[file_name]);
                                 }
                             }
 
                             // The user's hook only changes what gets pasted;
                             // history above keeps the text as produced.
                             let Some(final_text) = complete_unless_cancelled(
-                                crate::transcription_hook::apply(&ah, processed.final_text),
+                                crate::transcription_hook::apply(&ah, shaped.applied.text),
                                 || rm.was_cancelled_since(cancel_generation),
                             )
                             .await
@@ -885,12 +950,29 @@ impl ShortcutAction for TranscribeAction {
                                 return;
                             };
 
-                            if final_text.is_empty() {
+                            if let (true, Some(alert)) = (final_text.is_empty(), alert.as_ref()) {
+                                // The instruction mode left the selection as
+                                // it was: nothing pasted, the alert shows.
+                                notices::raise(
+                                    &ah,
+                                    Notice::new(
+                                        NoticeCode::PostProcessFailed,
+                                        NoticeSource::Dictation,
+                                    )
+                                    .with_detail(alert.clone()),
+                                );
+                                set_tray_state(&ah, TrayIconState::Idle);
+                                emit_transcription_complete(
+                                    &ah,
+                                    TranscriptionOutcome::Empty,
+                                    sample_count,
+                                    stop_time,
+                                );
+                            } else if final_text.is_empty() {
                                 finish_without_text(&ah, input_silent, sample_count, stop_time);
                             } else {
                                 let ah_clone = ah.clone();
                                 let paste_time = Instant::now();
-                                let post_process_failed = processed.post_process_failed;
                                 let rm_for_paste = Arc::clone(&rm);
                                 // Taken before the paste thread exists, and so
                                 // before the next session can start.
@@ -927,11 +1009,12 @@ impl ShortcutAction for TranscribeAction {
                                                             NoticeSource::Dictation,
                                                         );
                                                     }
-                                                    let notice = post_process_failed.then(|| {
+                                                    let notice = alert.map(|alert| {
                                                         Notice::new(
                                                             NoticeCode::PostProcessFailed,
                                                             NoticeSource::Dictation,
                                                         )
+                                                        .with_detail(alert)
                                                     });
                                                     (TranscriptionOutcome::Typed, notice)
                                                 }
@@ -1009,15 +1092,10 @@ impl ShortcutAction for TranscribeAction {
                                 .with_detail(err.to_string()),
                             );
                             // Save entry with empty text so user can retry
-                            if wav_saved {
-                                if let Err(save_err) = hm.save_entry(
-                                    file_name,
-                                    String::new(),
-                                    post_process,
-                                    None,
-                                    None,
-                                    None,
-                                ) {
+                            if wav_saved && get_settings(&ah).murmur.dictation.keep_history {
+                                if let Err(save_err) =
+                                    hm.save_entry(file_name, String::new(), false, None, None, None)
+                                {
                                     error!("Failed to save failed history entry: {}", save_err);
                                 }
                             }
@@ -1048,6 +1126,18 @@ impl ShortcutAction for TranscribeAction {
             stop_time.elapsed()
         );
     }
+}
+
+/// murmur: the next-mode shortcut (`DictationSettings::next_mode_shortcut`).
+/// A press moves to the next mode; it never starts nor stops a dictation.
+struct NextModeAction;
+
+impl ShortcutAction for NextModeAction {
+    fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
+        crate::api::modes::next_mode_from_shortcut(app);
+    }
+
+    fn stop(&self, _app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {}
 }
 
 // Cancel Action
@@ -1091,13 +1181,15 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
     let mut map = HashMap::new();
     map.insert(
         "transcribe".to_string(),
-        Arc::new(TranscribeAction {
-            post_process: false,
-        }) as Arc<dyn ShortcutAction>,
+        Arc::new(TranscribeAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         "transcribe_with_post_process".to_string(),
-        Arc::new(TranscribeAction { post_process: true }) as Arc<dyn ShortcutAction>,
+        Arc::new(TranscribeAction) as Arc<dyn ShortcutAction>,
+    );
+    map.insert(
+        shortcut::NEXT_MODE_BINDING.to_string(),
+        Arc::new(NextModeAction) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         "cancel".to_string(),

@@ -10,6 +10,8 @@ use std::path::PathBuf;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
+use crate::api::history::{Dictation, DictationHistoryChanged};
+use crate::api::modes::AppRef;
 use crate::language_detection::{LanguageDecision, LanguageSource};
 
 /// Database migrations for transcription history.
@@ -35,9 +37,28 @@ static MIGRATIONS: &[M] = &[
     M::up("ALTER TABLE transcription_history ADD COLUMN post_process_requested BOOLEAN NOT NULL DEFAULT 0;"),
 ];
 
-/// Nullable columns added outside [`MIGRATIONS`]; see
-/// [`HistoryManager::apply_migrations`].
-const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source"];
+/// Nullable columns added outside [`MIGRATIONS`], with their type; see
+/// [`HistoryManager::apply_migrations`]. murmur: the app and the mode of a
+/// dictation, the text before the replacements and the mode, the length of
+/// the sound and the trash (`VueHistorique.swift`).
+const ADDED_COLUMNS: &[(&str, &str)] = &[
+    ("source_name", "TEXT"),
+    ("language", "TEXT"),
+    ("language_source", "TEXT"),
+    ("app_name", "TEXT"),
+    ("app_id", "TEXT"),
+    ("mode_name", "TEXT"),
+    ("raw_text", "TEXT"),
+    ("audio_ms", "INTEGER"),
+    ("deleted_at", "INTEGER"),
+];
+
+/// Every column a [`Dictation`] is read from.
+const DICTATION_COLUMNS: &str = "id, file_name, timestamp, transcription_text, \
+    post_processed_text, raw_text, app_name, app_id, mode_name, language, audio_ms, deleted_at";
+
+/// Seconds in a day, for the retention of the history and of the trash.
+const DAY_SECS: i64 = 86_400;
 
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
@@ -81,6 +102,23 @@ pub struct HistoryEntry {
     pub language: Option<String>,
     /// How that language was chosen; `None` before it was recorded.
     pub language_source: Option<LanguageSource>,
+}
+
+/// murmur: a dictation to save (`HistoryManager::save_dictation`).
+pub struct NewDictation {
+    /// The WAV already written to the recordings folder.
+    pub file_name: String,
+    /// The text as recognized, before the replacements.
+    pub recognized: String,
+    /// After the replacements, before the mode.
+    pub replaced: String,
+    /// What was pasted.
+    pub text: String,
+    pub language: Option<LanguageDecision>,
+    /// The app in front at key press.
+    pub app: Option<AppRef>,
+    pub mode_name: Option<String>,
+    pub audio_ms: i64,
 }
 
 pub struct HistoryManager {
@@ -173,10 +211,10 @@ impl HistoryManager {
 
         // Not a migration: a higher user_version makes released builds refuse
         // the database, while an extra nullable column is invisible to them.
-        for column in ADDED_COLUMNS {
+        for (column, kind) in ADDED_COLUMNS {
             if !Self::has_column(conn, column)? {
                 conn.execute(
-                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
+                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} {kind}"),
                     [],
                 )?;
                 info!("Added the {column} column to transcription history");
@@ -184,6 +222,11 @@ impl HistoryManager {
         }
 
         Ok(())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn migrate_for_tests(conn: &mut Connection) {
+        Self::apply_migrations(conn).expect("migrate the history database");
     }
 
     fn has_column(conn: &Connection, name: &str) -> Result<bool> {
@@ -251,7 +294,7 @@ impl HistoryManager {
         Ok(())
     }
 
-    fn get_connection(&self) -> Result<Connection> {
+    pub(crate) fn get_connection(&self) -> Result<Connection> {
         Ok(Connection::open(&self.db_path)?)
     }
 
@@ -397,7 +440,8 @@ impl HistoryManager {
                  post_processed_text = ?2,
                  post_process_prompt = ?3,
                  language = ?4,
-                 language_source = ?5
+                 language_source = ?5,
+                 raw_text = NULL
              WHERE id = ?6",
             params![
                 transcription_text,
@@ -420,6 +464,12 @@ impl HistoryManager {
         )?;
 
         debug!("Updated transcription for history entry {}", id);
+
+        if let Ok(Some(dictation)) = Self::dictation_by_id(&conn, id) {
+            self.announce(DictationHistoryChanged::Updated {
+                entry: self.with_audio(dictation),
+            });
+        }
 
         if let Err(e) = (HistoryUpdatePayload::Updated {
             entry: entry.clone(),
@@ -635,7 +685,7 @@ impl HistoryManager {
         let mut stmt = conn.prepare(&format!(
             "SELECT {ENTRY_COLUMNS}
              FROM transcription_history
-             WHERE transcription_text != '' AND source_name IS NULL
+             WHERE transcription_text != '' AND source_name IS NULL AND deleted_at IS NULL
              ORDER BY timestamp DESC
              LIMIT 1"
         ))?;
@@ -719,6 +769,277 @@ impl HistoryManager {
         Ok(())
     }
 
+    /// murmur: saves a dictation that was pasted, as the Mac's history keeps
+    /// it (`VueHistorique.swift`, `Historique.ajouter`): the pasted text, the
+    /// text as recognized when it differs, the app in front at key press and
+    /// the mode. Then the retention of Handy (count or age) and the Mac's
+    /// (`history_days`, `trash_days`).
+    pub fn save_dictation(&self, dictation: NewDictation) -> Result<Dictation> {
+        let (language, language_source) = split_language(dictation.language);
+        let timestamp = Utc::now().timestamp();
+        let pasted = dictation.text.trim().to_string();
+        let post_processed = (pasted != dictation.replaced.trim()).then(|| pasted.clone());
+        let raw = dictation.recognized.trim();
+        let raw_text = (!raw.is_empty() && raw != pasted).then(|| raw.to_string());
+        let (app_name, app_id) = match dictation.app {
+            Some(app) => (Some(app.name), Some(app.id)),
+            None => (None, None),
+        };
+        let conn = self.get_connection()?;
+        conn.execute(
+            "INSERT INTO transcription_history (
+                file_name, timestamp, saved, title, transcription_text,
+                post_processed_text, post_process_requested, language, language_source,
+                raw_text, app_name, app_id, mode_name, audio_ms
+            ) VALUES (?1, ?2, 0, ?3, ?4, ?5, 0, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+            params![
+                dictation.file_name,
+                timestamp,
+                self.format_timestamp_title(timestamp),
+                dictation.replaced.trim(),
+                post_processed,
+                language,
+                language_source.map(LanguageSource::as_str),
+                raw_text,
+                app_name,
+                app_id,
+                dictation.mode_name,
+                dictation.audio_ms,
+            ],
+        )?;
+        let id = conn.last_insert_rowid();
+        let saved = Self::dictation_by_id(&conn, id)?
+            .ok_or_else(|| anyhow!("Dictation {id} vanished right after it was saved"))?;
+        debug!("Saved dictation {id}");
+
+        // The old screen follows Handy's event until it is retired.
+        let entry = conn.query_row(
+            &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
+            [id],
+            Self::map_history_entry,
+        )?;
+        if let Err(e) = (HistoryUpdatePayload::Added { entry }).emit(&self.app_handle) {
+            error!("Failed to emit history-updated event: {}", e);
+        }
+        let saved = self.with_audio(saved);
+        self.announce(DictationHistoryChanged::Added {
+            entry: saved.clone(),
+        });
+
+        self.cleanup_old_entries()?;
+        self.apply_retention()?;
+        Ok(saved)
+    }
+
+    /// Moves the entries older than `history_days` to the trash and purges
+    /// what has been in it longer than `trash_days` (`Historique.purger`).
+    /// Emits `Reset` when anything changed.
+    pub fn apply_retention(&self) -> Result<()> {
+        let settings = crate::settings::get_settings(&self.app_handle);
+        let days = &settings.murmur.dictation;
+        let conn = self.get_connection()?;
+        let (trashed, purged) = Self::retention(
+            &conn,
+            Utc::now().timestamp(),
+            days.history_days,
+            days.trash_days,
+        )?;
+        self.remove_audio(&purged);
+        if trashed + purged.len() > 0 {
+            info!(
+                "History retention: {trashed} dictation(s) to the trash, {} purged",
+                purged.len()
+            );
+            self.announce(DictationHistoryChanged::Reset);
+        }
+        Ok(())
+    }
+
+    /// `apply_retention` on a connection at `now` (Unix seconds). Returns the
+    /// number of entries moved to the trash and the audio files of the
+    /// entries purged. `history_days` 0: nothing goes to the trash by age.
+    pub(crate) fn retention(
+        conn: &Connection,
+        now: i64,
+        history_days: u32,
+        trash_days: u32,
+    ) -> rusqlite::Result<(usize, Vec<String>)> {
+        let trashed = if history_days > 0 {
+            let limit = now - i64::from(history_days.min(3650)) * DAY_SECS;
+            conn.execute(
+                "UPDATE transcription_history SET deleted_at = ?1
+                 WHERE source_name IS NULL AND deleted_at IS NULL AND timestamp < ?2",
+                params![now, limit],
+            )?
+        } else {
+            0
+        };
+        let limit = now - i64::from(trash_days.clamp(1, 365)) * DAY_SECS;
+        let purged = Self::delete_where(
+            conn,
+            "deleted_at IS NOT NULL AND deleted_at < ?1",
+            &[&limit],
+        )?;
+        Ok((trashed, purged))
+    }
+
+    /// Deletes the dictations matching `condition` and returns their audio
+    /// file names.
+    fn delete_where(
+        conn: &Connection,
+        condition: &str,
+        values: &[&dyn rusqlite::ToSql],
+    ) -> rusqlite::Result<Vec<String>> {
+        let condition = format!("source_name IS NULL AND {condition}");
+        let files = conn
+            .prepare(&format!(
+                "SELECT file_name FROM transcription_history WHERE {condition}"
+            ))?
+            .query_map(values, |row| row.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        conn.execute(
+            &format!("DELETE FROM transcription_history WHERE {condition}"),
+            values,
+        )?;
+        Ok(files)
+    }
+
+    /// Every dictation of the history (`trashed`: of the trash), the latest
+    /// first (in the trash, the latest deleted first). Files are left out.
+    pub(crate) fn dictations(conn: &Connection, trashed: bool) -> rusqlite::Result<Vec<Dictation>> {
+        let (filter, order) = if trashed {
+            ("deleted_at IS NOT NULL", "deleted_at DESC, id DESC")
+        } else {
+            ("deleted_at IS NULL", "timestamp DESC, id DESC")
+        };
+        conn.prepare(&format!(
+            "SELECT {DICTATION_COLUMNS} FROM transcription_history
+             WHERE source_name IS NULL AND {filter} ORDER BY {order}"
+        ))?
+        .query_map([], Self::map_dictation)?
+        .collect()
+    }
+
+    pub(crate) fn dictation_by_id(
+        conn: &Connection,
+        id: i64,
+    ) -> rusqlite::Result<Option<Dictation>> {
+        conn.query_row(
+            &format!(
+                "SELECT {DICTATION_COLUMNS} FROM transcription_history
+                 WHERE id = ?1 AND source_name IS NULL"
+            ),
+            [id],
+            Self::map_dictation,
+        )
+        .optional()
+    }
+
+    /// Sets `deleted_at` on the live dictations of `ids` (`Some`: to the
+    /// trash), or clears it on the trashed ones (`None`: restored); returns
+    /// those changed.
+    pub(crate) fn set_trashed(
+        conn: &Connection,
+        ids: &[i64],
+        deleted_at: Option<i64>,
+    ) -> rusqlite::Result<Vec<i64>> {
+        let mut changed = Vec::new();
+        for &id in ids {
+            let n = conn.execute(
+                "UPDATE transcription_history SET deleted_at = ?1
+                 WHERE id = ?2 AND source_name IS NULL AND (deleted_at IS NULL) = (?1 IS NOT NULL)",
+                params![deleted_at, id],
+            )?;
+            if n > 0 {
+                changed.push(id);
+            }
+        }
+        Ok(changed)
+    }
+
+    /// The whole history to the trash at `now`; returns how many moved.
+    pub(crate) fn trash_all(conn: &Connection, now: i64) -> rusqlite::Result<usize> {
+        conn.execute(
+            "UPDATE transcription_history SET deleted_at = ?1
+             WHERE source_name IS NULL AND deleted_at IS NULL",
+            [now],
+        )
+    }
+
+    /// Deletes one trashed dictation; returns its audio file name.
+    pub(crate) fn purge(conn: &Connection, id: i64) -> rusqlite::Result<Vec<String>> {
+        Self::delete_where(conn, "deleted_at IS NOT NULL AND id = ?1", &[&id])
+    }
+
+    /// Deletes everything in the trash; returns the audio file names.
+    pub(crate) fn empty_trash(conn: &Connection) -> rusqlite::Result<Vec<String>> {
+        Self::delete_where(conn, "deleted_at IS NOT NULL", &[])
+    }
+
+    /// Replaces the pasted text; the text before goes to `raw_text` when it
+    /// has none (`Historique.remplacerTexte`).
+    pub(crate) fn set_text(conn: &Connection, id: i64, text: &str) -> rusqlite::Result<usize> {
+        conn.execute(
+            "UPDATE transcription_history
+             SET raw_text = COALESCE(raw_text, COALESCE(post_processed_text, transcription_text)),
+                 post_processed_text = ?1
+             WHERE id = ?2 AND source_name IS NULL",
+            params![text, id],
+        )
+    }
+
+    fn map_dictation(row: &rusqlite::Row<'_>) -> rusqlite::Result<Dictation> {
+        let recognized: String = row.get("transcription_text")?;
+        let text = row
+            .get::<_, Option<String>>("post_processed_text")?
+            .unwrap_or_else(|| recognized.clone());
+        let raw_text = row
+            .get::<_, Option<String>>("raw_text")?
+            .or((recognized != text).then_some(recognized))
+            .filter(|raw| raw != &text);
+        let file: String = row.get("file_name")?;
+        Ok(Dictation {
+            id: row.get("id")?,
+            text,
+            raw_text,
+            timestamp: row.get("timestamp")?,
+            app_name: row.get("app_name")?,
+            app_id: row.get("app_id")?,
+            mode_name: row.get("mode_name")?,
+            language: row.get("language")?,
+            audio_ms: row.get("audio_ms")?,
+            audio_file: (!file.is_empty()).then_some(file),
+            deleted_at: row.get("deleted_at")?,
+        })
+    }
+
+    /// `audio_file` only while the file is still there.
+    pub(crate) fn with_audio(&self, mut dictation: Dictation) -> Dictation {
+        dictation.audio_file = dictation
+            .audio_file
+            .filter(|name| self.recordings_dir.join(name).is_file());
+        dictation
+    }
+
+    /// Removes audio files of purged dictations. A file that cannot be
+    /// removed is logged and left: the entry is gone either way.
+    pub(crate) fn remove_audio(&self, files: &[String]) {
+        for name in files.iter().filter(|n| !n.is_empty()) {
+            let path = self.recordings_dir.join(name);
+            match fs::remove_file(&path) {
+                Ok(()) => debug!("Deleted audio file {name}"),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => error!("Failed to delete audio file {name}: {e}"),
+            }
+        }
+    }
+
+    pub(crate) fn announce(&self, change: DictationHistoryChanged) {
+        if let Err(e) = change.emit(&self.app_handle) {
+            error!("Failed to emit the dictation history change: {e}");
+        }
+    }
+
     fn format_timestamp_title(&self, timestamp: i64) -> String {
         if let Some(utc_datetime) = DateTime::from_timestamp(timestamp, 0) {
             // Convert UTC to local timezone
@@ -750,7 +1071,13 @@ mod tests {
                 post_process_requested BOOLEAN NOT NULL DEFAULT 0,
                 source_name TEXT,
                 language TEXT,
-                language_source TEXT
+                language_source TEXT,
+                app_name TEXT,
+                app_id TEXT,
+                mode_name TEXT,
+                raw_text TEXT,
+                audio_ms INTEGER,
+                deleted_at INTEGER
             );",
         )
         .expect("create transcription_history table");
@@ -792,7 +1119,7 @@ mod tests {
     fn migrating_adds_columns_without_raising_the_version() {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
         HistoryManager::apply_migrations(&mut conn).expect("migrate");
-        for column in ADDED_COLUMNS {
+        for (column, _) in ADDED_COLUMNS {
             assert!(HistoryManager::has_column(&conn, column).expect("read table info"));
         }
         assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);
