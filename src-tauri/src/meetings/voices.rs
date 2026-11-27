@@ -738,10 +738,12 @@ mod tests {
     use murmur_core::{MeetingInfo, Segment};
     use std::cell::RefCell;
 
+    type Embed = dyn Fn(&[Vec<Span>]) -> Result<Vec<Option<Embedding>>, VoiceError>;
+
     /// The helper as two closures, and what it was asked.
     struct Fake {
         analyse: Box<dyn Fn() -> Result<Analysis, VoiceError>>,
-        embeddings: Box<dyn Fn(&[Vec<Span>]) -> Result<Vec<Option<Embedding>>, VoiceError>>,
+        embeddings: Box<Embed>,
         asked: RefCell<Vec<Vec<Vec<Span>>>>,
     }
 
@@ -954,10 +956,11 @@ mod tests {
         // One span of 10 s, two voices of 5 s each.
         let turns = [Turn::new(0, 5000, 0), Turn::new(5000, 10_000, 1)];
         let total = 10 * RATE;
-        let units = plan_in_samples(vec![0..total], &turns, &[], total);
+        let units = plan_in_samples(std::iter::once(0..total).collect(), &turns, &[], total);
         assert_eq!(units, [0..5000 * 16, 5000 * 16..total]);
         // Without turns, a short span is left whole.
-        assert_eq!(plan_in_samples(vec![160..320], &[], &[], total), [160..320]);
+        let short = plan_in_samples(std::iter::once(160..320).collect(), &[], &[], total);
+        assert_eq!((short.len(), short[0].clone()), (1, 160..320));
     }
 
     fn meeting(segments: Vec<Segment>) -> Project {

@@ -32,7 +32,6 @@ mod questions;
 pub mod recording;
 pub mod settings;
 pub mod text_model;
-#[allow(dead_code, unused_variables)]
 pub mod voices;
 pub mod windows;
 
@@ -118,7 +117,9 @@ impl std::error::Error for ApiError {}
 
 pub type ApiResult<T> = Result<T, ApiError>;
 
-/// What a stub returns until its workstream fills it.
+/// What a stub returns until its workstream fills it. No stub is left on
+/// this branch; kept for the ones a workstream still adds.
+#[allow(dead_code)]
 pub fn not_implemented(command: &str) -> ApiError {
     ApiError::new(
         ApiErrorCode::NotImplemented,
