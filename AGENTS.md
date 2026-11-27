@@ -16,6 +16,12 @@ This is murmur for Windows, a fork of Handy. What the fork adds:
   manager and its queue), `commands.rs` (Tauri commands), `headless.rs`
   (`--record-meeting`, `--process-meeting`).
 - `src/components/settings/meetings/`: the Meetings screen.
+- **Interface**: the macOS app's look, dark only. Tokens in
+  `src/styles/tokens.css`, primitives in `src/ui/`, shell in `src/app/`, new
+  screens in `src/ecrans/`, texts in one i18next namespace per section (`fr`
+  and `en` only, French by default). Read `docs/interface.md` before writing a
+  screen; check with `pnpm check:da`, `pnpm check:translations` and
+  `pnpm test:ui` (headless, simulated backend, no Tauri).
 - Regenerate `src/bindings.ts` without launching the app:
   `cd src-tauri && cargo test --lib export_bindings -- --ignored`.
 - Never launch the app on the Mac to try it: it grabs global shortcuts and the
