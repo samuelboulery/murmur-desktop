@@ -1,1 +1,1 @@
-Réunions screen, replacing src/components/settings/meetings (Mac: VueReunions in Reunions.swift, VueFichiers.swift); texts in the `reunions` namespace.
+Réunions screen, replacing src/components/settings/meetings (Mac: VueReunions in Reunions.swift, VueFichiers.swift); texts in the `reunions` namespace. `Reunions.tsx` switches between the list (`Liste.tsx`) and one meeting (`Fiche.tsx`).

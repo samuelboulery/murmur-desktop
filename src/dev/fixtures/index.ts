@@ -20,7 +20,7 @@ import {
   settings,
   summaryTemplates,
 } from "./reglages";
-import { meetings, meetingsState } from "./reunions";
+import * as reunions from "./reunions";
 import {
   ajouterNote,
   hudState,
@@ -192,8 +192,30 @@ export const commandFixtures: CommandFixtures = {
   resumeAllBindings: ok,
 
   // Réunions
-  getMeetingsState: () => meetingsState,
-  listMeetings: () => meetings,
+  getMeetingsState: () => reunions.meetingsState,
+  listMeetings: (a) => reunions.listMeetings(a.query as string),
+  openProject: (a) => reunions.ouvrirProjet(a.id as string),
+  closeProject: ok,
+  renameMeeting: (a) => reunions.renommer(a.id as string, a.title as string),
+  deleteMeeting: (a) => reunions.supprimer(a.id as string),
+  setMeetingActionDone: (a) =>
+    reunions.cocher(a.id as string, a.index as number, a.done as boolean),
+  renameMeetingSpeaker: (a) =>
+    reunions.renommerVoix(a.id as string, a.from as string, a.to as string),
+  summarizeMeeting: (a) => reunions.resumer(a.id as string),
+  titleMeeting: (a) => reunions.titrer(a.id as string),
+  askMeeting: (a) => reunions.demander(a.id as string, a.question as string),
+  askMeetings: (a) => reunions.demanderATous(a.question as string),
+  listUnnamedVoices: (a) => reunions.voixSansNom(a.id as string),
+  separateVoices: ok,
+  revealProjectSource: ok,
+  openMeetingRecordingsFolder: ok,
+  retryMeetingJob: ok,
+  dismissMeetingJob: () => undefined,
+  exportFileName: (a) =>
+    reunions.nomDeFichier(a.id as string, a.format as string),
+  exportProjectText: (a) => reunions.texteExporte(a.id as string),
+  exportProject: (a) => a.path as string,
 
   // Fenêtres (HUD, pastille, carnet, panneau)
   getHudState: hudState,
@@ -211,7 +233,7 @@ export const commandFixtures: CommandFixtures = {
   pastilleDragEnded: () => "top_center",
   getMeetingNotebook: () => notebook,
   addMeetingNote: ({ text }) => ajouterNote(text),
-  startMeeting: ok,
+  startMeeting: (a) => reunions.demarrer(a.request),
   openMainWindow: ok,
   openWindow: ok,
   closeWindow: ok,
@@ -226,6 +248,7 @@ export const pluginFixtures: Record<string, (args: Args) => unknown> = {
   "plugin:window|minimize": ok,
   "plugin:window|toggle_maximize": ok,
   "plugin:window|close": ok,
+  "plugin:dialog|save": () => "C:\\Exports\\export-reunion",
   "plugin:macos-permissions|check_accessibility_permission": () => true,
   "plugin:macos-permissions|check_microphone_permission": () => true,
 };
