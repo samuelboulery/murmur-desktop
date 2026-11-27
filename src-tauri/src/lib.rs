@@ -485,6 +485,9 @@ fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     if let Some(dir) = &args.process_meeting {
         return meetings::headless::process(app, dir, args.model.as_deref());
     }
+    if let Some(model) = &args.text_model_check {
+        return api::text_model::engine::headless::check(app, model.as_deref());
+    }
 
     // --list-devices: print registered compute devices (with indices) and exit.
     // Useful on multi-GPU machines to discover the index for --device-index.
@@ -1002,7 +1005,8 @@ pub fn run(cli_args: CliArgs) {
         || cli_args.list_devices
         || cli_args.list_models
         || cli_args.process_meeting.is_some()
-        || cli_args.record_meeting.is_some();
+        || cli_args.record_meeting.is_some()
+        || cli_args.text_model_check.is_some();
 
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
@@ -1373,6 +1377,8 @@ pub fn run(cli_args: CliArgs) {
             if let Some(meetings) = app.try_state::<Arc<meetings::MeetingManager>>() {
                 meetings.close();
             }
+            // The local text server must not outlive the app.
+            api::text_model::shutdown();
         }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end

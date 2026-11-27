@@ -417,9 +417,6 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 
 ## For the orchestrator
 
-- `get_app_settings` returns `post_process_api_keys` in clear to the webview
-  (Handy's behaviour). To meet decision 4, serialize `SecretMap` to the
-  interface as presence only, or strip it in `get_app_settings`.
 - Capabilities: add `pastille`, `carnet`, `panneau` to the windows of
   `capabilities/default.json` (core events and commands); the dialog plugin's
   save and open for `main` (exports, file picker).

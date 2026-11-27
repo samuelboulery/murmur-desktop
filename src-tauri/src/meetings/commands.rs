@@ -323,7 +323,7 @@ pub fn summarize_meeting(
     template: Option<String>,
 ) -> Result<(), String> {
     let id = parse_id(&id)?;
-    if super::pipeline::TextModel::from_settings(&settings::get_settings(&app)).is_none() {
+    if !crate::api::text_model::usable(&app) {
         return Err("no_text_model".into());
     }
     let template = template

@@ -61,6 +61,9 @@ pub const DEFAULT_LOCAL_MODEL: &str = "gemma-4-E2B-it-Q4_0.gguf";
 
 /// A downloadable GGUF model: file name (also its id), label, Hugging Face
 /// repository, size in bytes, sha256. The Mac's `MoteurLocal.catalogue`.
+// Kept for the test that holds it against `murmur_core::text_models::CATALOG`,
+// the one the app reads.
+#[cfg(test)]
 pub const LOCAL_CATALOG: &[(&str, &str, &str, u64, &str)] = &[
     (
         "gemma-4-E2B-it-Q4_0.gguf",

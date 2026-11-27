@@ -17,7 +17,6 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 // Stubs do not read their parameters or build their return types yet.
-#[allow(dead_code, unused_variables)]
 pub mod aux_models;
 #[allow(dead_code, unused_variables)]
 pub mod dictation;
@@ -33,7 +32,6 @@ pub mod modes;
 #[allow(dead_code, unused_variables)]
 pub mod recording;
 pub mod settings;
-#[allow(dead_code, unused_variables)]
 pub mod text_model;
 #[allow(dead_code, unused_variables)]
 pub mod voices;
