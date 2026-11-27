@@ -1,7 +1,7 @@
 use crate::audio_toolkit::chunking;
 use crate::audio_toolkit::{
-    apply_custom_words, apply_text_replacements, detect_output_language,
-    normalize_transcription_output, remove_filler_words, OutputLanguageEvidence,
+    apply_custom_words, detect_output_language, normalize_transcription_output,
+    remove_filler_words, OutputLanguageEvidence,
 };
 use crate::chinese_script::{chinese_variety_for_text, convert_chinese_script};
 use crate::engine_supervisor::{
@@ -978,15 +978,18 @@ impl TranscriptionManager {
     /// Transcribe a whole clip in batch: a re-transcribed history entry, or
     /// a file from the CLI.
     pub fn transcribe(&self, audio: Vec<f32>) -> Result<String> {
-        Ok(self.complete(Instant::now(), audio, None)?.text)
+        Ok(self.complete(Instant::now(), audio, None, true)?.text)
     }
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
+    /// murmur: the text comes back before the user's replacements, which the
+    /// dictation chain applies itself (`actions.rs`), so the history keeps
+    /// what was recognized (`Coordinateur.swift`, `brut`).
     pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
         let started = Instant::now();
         let live = self.finalize_live(samples.len())?;
-        self.complete(started, samples, live)
+        self.complete(started, samples, live, false)
     }
 
     /// The final text of one transcription, from its live result or else a
@@ -996,6 +999,7 @@ impl TranscriptionManager {
         started: Instant,
         audio: Vec<f32>,
         live: Option<RunOutcome>,
+        replace: bool,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
         if std::env::var("MURMUR_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
@@ -1023,7 +1027,7 @@ impl TranscriptionManager {
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
-        let final_result = finish_text(outcome, &settings);
+        let final_result = finish_text(outcome, &settings, replace);
 
         let translation_note = if settings.translate_to_english {
             " (translated)"
@@ -1258,8 +1262,8 @@ struct RunOutcome {
 }
 
 /// One transcription's final text: its output language resolved, then
-/// post-processed.
-fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
+/// post-processed; `replace`: with the user's replacements too.
+fn finish_text(outcome: RunOutcome, settings: &AppSettings, replace: bool) -> String {
     let RunOutcome {
         setup,
         text,
@@ -1268,13 +1272,18 @@ fn finish_text(outcome: RunOutcome, settings: &AppSettings) -> String {
     let output_language = setup.output_language(settings, model_detected_language);
     debug!("Output language evidence: {:?}", output_language);
     // Skip fuzzy correction if the model already got the custom words.
-    post_process_transcription_text(
+    let recognized = recognized_text(
         text,
         settings,
         setup.custom_words_prompted(),
         &output_language,
         &setup.languages,
-    )
+    );
+    if replace {
+        replace_text(&recognized, settings)
+    } else {
+        recognized
+    }
 }
 
 /// How every run of one transcription (each chunk, or a whole clip) is
@@ -1430,6 +1439,7 @@ fn agreed_language(transcripts: &[Transcript]) -> Option<String> {
 }
 
 fn emit_stream_text(app_handle: &AppHandle, committed: &str, tentative: &str) {
+    crate::api::dictation::set_preview(app_handle, &format!("{committed}{tentative}"));
     let _ = StreamTextEvent {
         committed: committed.to_string(),
         tentative: tentative.to_string(),
@@ -1692,6 +1702,45 @@ fn post_process_transcription_text(
     output_language: &OutputLanguageEvidence,
     supported_languages: &[String],
 ) -> String {
+    let recognized = recognized_text(
+        raw,
+        settings,
+        custom_words_already_prompted,
+        output_language,
+        supported_languages,
+    );
+    replace_text(&recognized, settings)
+}
+
+/// murmur: the user's replacements on a recognized text, as on the Mac
+/// (`Remplacements.swift`, after the hesitations in `Coordinateur.swift`):
+/// whole words, case and accents ignored, an empty `to` removes the match.
+/// A text left without a letter or a digit is empty.
+pub(crate) fn replace_text(text: &str, settings: &AppSettings) -> String {
+    let rules: Vec<murmur_core::replacements::Replacement> = settings
+        .text_replacements
+        .iter()
+        .map(|rule| murmur_core::replacements::Replacement::new(&rule.from, &rule.to))
+        .collect();
+    let text = murmur_core::replacements::apply(&rules, text)
+        .trim()
+        .to_string();
+    if text.chars().any(char::is_alphanumeric) {
+        text
+    } else {
+        String::new()
+    }
+}
+
+/// The recognized text before the user's replacements: script, custom words,
+/// filler words, spacing.
+fn recognized_text(
+    raw: String,
+    settings: &AppSettings,
+    custom_words_already_prompted: bool,
+    output_language: &OutputLanguageEvidence,
+    supported_languages: &[String],
+) -> String {
     fail_open_text_transform(raw, |raw| {
         // Last-resort language evidence: confidence-gated detection from the
         // transcribed text itself, constrained to the model's languages. Only
@@ -1730,10 +1779,8 @@ fn post_process_transcription_text(
             raw
         };
 
-        let replaced = apply_text_replacements(&corrected, &settings.text_replacements);
-
         let without_fillers = remove_filler_words(
-            &replaced,
+            &corrected,
             &output_language,
             &settings.custom_filler_words,
             settings.filler_word_removal_enabled,

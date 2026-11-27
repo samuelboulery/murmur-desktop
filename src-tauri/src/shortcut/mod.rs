@@ -58,6 +58,51 @@ pub fn init_shortcuts(app: &AppHandle) {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
         }
     }
+    sync_next_mode_shortcut(app);
+}
+
+/// murmur: binding id of `MurmurSettings::dictation::next_mode_shortcut`.
+/// Not one of Handy's bindings: registered from the murmur settings.
+pub const NEXT_MODE_BINDING: &str = "next_mode";
+
+/// The next-mode shortcut registered now, if any.
+static NEXT_MODE_REGISTERED: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// Registers `DictationSettings::next_mode_shortcut` (the Mac's
+/// `combinaisonMode`), or moves or removes it after the setting changed. Call
+/// after every save of the murmur settings; does nothing when it is already
+/// in place.
+pub fn sync_next_mode_shortcut(app: &AppHandle) {
+    let wanted = get_settings(app)
+        .murmur
+        .dictation
+        .next_mode_shortcut
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let mut registered = NEXT_MODE_REGISTERED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    if *registered == wanted {
+        return;
+    }
+    let binding = |keys: String| ShortcutBinding {
+        id: NEXT_MODE_BINDING.to_string(),
+        name: "Next mode".to_string(),
+        description: "Moves to the next dictation mode".to_string(),
+        default_binding: String::new(),
+        current_binding: keys,
+    };
+    if let Some(old) = registered.take() {
+        if let Err(e) = unregister_shortcut(app, binding(old.clone())) {
+            error!("Failed to unregister the next-mode shortcut {old}: {e}");
+        }
+    }
+    if let Some(keys) = wanted {
+        match register_shortcut(app, binding(keys.clone())) {
+            Ok(()) => *registered = Some(keys),
+            Err(e) => error!("Failed to register the next-mode shortcut {keys}: {e}"),
+        }
+    }
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
@@ -928,11 +973,20 @@ pub fn update_text_replacements(
     app: AppHandle,
     replacements: Vec<settings::TextReplacement>,
 ) -> Result<(), String> {
-    let mut settings = settings::get_settings(&app);
-    settings.text_replacements = replacements
+    let replacements: Vec<_> = replacements
         .into_iter()
         .filter(|replacement| !replacement.from.trim().is_empty())
         .collect();
+    // murmur: the Mac's ceiling (`Remplacements.maximum`).
+    if replacements.len() > crate::api::dictation::MAX_REPLACEMENTS {
+        return Err(format!(
+            "{} replacements, at most {}",
+            replacements.len(),
+            crate::api::dictation::MAX_REPLACEMENTS
+        ));
+    }
+    let mut settings = settings::get_settings(&app);
+    settings.text_replacements = replacements;
     settings::write_settings(&app, settings);
     Ok(())
 }
