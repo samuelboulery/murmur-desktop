@@ -41,6 +41,17 @@ Dans la VM Windows ARM64, son coupé, micro jamais ouvert :
 - Plateforme (`--platform-check`) : app au premier plan, texte sélectionné dans
   le Bloc-notes, repli par le registre pour « qui tient le micro ».
 
+Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
+
+- Les trois installeurs se construisent, sans signature : Windows x64 (33 Mo),
+  Windows ARM64 (34 Mo), image disque macOS Apple Silicon (36 Mo). Aucun des
+  trois n'a été installé depuis la CI : celui essayé dans la VM vient d'une
+  construction dans la VM.
+- Les récupérer depuis le clone, jusqu'au 11 décembre 2026 (les artefacts
+  expirent après 14 jours, puis `gh workflow run construire.yml` les refait) :
+  `gh run download 46049905392 -D installeurs` (ARM64 et macOS) et
+  `gh run download 46051398862 -D installeurs` (x64).
+
 ## Avant de commencer
 
 - [ ] Installer `murmur_0.10.2_arm64-setup.exe` (ou x64 selon le PC). Windows
