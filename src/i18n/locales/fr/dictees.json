@@ -1,1 +1,88 @@
-{}
+{
+  "chargement": "Chargement des dictées",
+  "reessayer": "Réessayer",
+  "afficherPlus": "Afficher plus",
+  "chargementPlus": "Chargement de la suite",
+  "jours": {
+    "aujourdhui": "Aujourd'hui",
+    "hier": "Hier"
+  },
+  "actions": "Actions",
+  "voirCorbeille": "Voir la corbeille ({{count}})",
+  "voirDictees": "Voir les dictées",
+  "viderCorbeille": "Vider la corbeille…",
+  "exporter_one": "Exporter {{count}} dictée en .{{format}}…",
+  "exporter_other": "Exporter {{count}} dictées en .{{format}}…",
+  "toutMettreCorbeille": "Tout mettre à la corbeille…",
+  "vide": {
+    "titre": "Aucune dictée",
+    "texte": "Les textes dictés apparaîtront ici."
+  },
+  "aucunResultat": {
+    "titre": "Aucun résultat pour « {{recherche}} »",
+    "texte": "Vérifiez l'orthographe ou essayez un autre mot."
+  },
+  "derniere": {
+    "legende": "Dernière dictée",
+    "mots_one": "{{count}} mot",
+    "mots_other": "{{count}} mots",
+    "copier": "Copier le texte",
+    "details": "Détails…"
+  },
+  "ligne": {
+    "copier": "Copier",
+    "copierAide": "Copier la dictée",
+    "supprimer": "Supprimer",
+    "supprimerAide": "Mettre la dictée à la corbeille",
+    "ouvrir": "Détails de la dictée de {{heure}} : {{texte}}"
+  },
+  "corbeille": {
+    "groupe": "Corbeille",
+    "vide": {
+      "titre": "Corbeille vide",
+      "texte_one": "Une dictée supprimée reste ici {{count}} jour.",
+      "texte_other": "Une dictée supprimée reste ici {{count}} jours."
+    },
+    "efface_one": "Effacée dans {{count}} jour",
+    "efface_other": "Effacée dans {{count}} jours",
+    "restaurer": "Restaurer",
+    "restaurerAide": "Remettre dans l'historique",
+    "supprimerDefinitivement": "Supprimer définitivement"
+  },
+  "confirmer": {
+    "toutTitre": "Mettre tout l'historique à la corbeille ?",
+    "toutTexte_one": "Elles restent dans la corbeille pendant {{count}} jour.",
+    "toutTexte_other": "Elles restent dans la corbeille pendant {{count}} jours.",
+    "toutAction_one": "Mettre {{count}} dictée à la corbeille",
+    "toutAction_other": "Mettre {{count}} dictées à la corbeille",
+    "viderTitre": "Effacer définitivement la corbeille ?",
+    "viderTexte": "Ces dictées ne pourront plus être récupérées.",
+    "viderAction_one": "Effacer {{count}} dictée",
+    "viderAction_other": "Effacer {{count}} dictées",
+    "annuler": "Annuler"
+  },
+  "detail": {
+    "titreApp": "Dictée dans {{app}}",
+    "titre": "Dictée",
+    "mode": "Mode {{mode}}",
+    "brut": "Texte reconnu, avant remplacements et traduction",
+    "mots_one": "{{count}} mot",
+    "mots_other": "{{count}} mots",
+    "caracteres_one": "{{count}} caractère",
+    "caracteres_other": "{{count}} caractères",
+    "audio": "{{count}} s d'audio",
+    "debit": "{{count}} mots par minute",
+    "audioGarde": "Audio gardé : {{fichier}}",
+    "supprimer": "Supprimer",
+    "copier": "Copier",
+    "copierBrut": "Copier le brut",
+    "copierBrutAide": "Le texte tel que reconnu, avant remplacements et traduction",
+    "fermer": "Fermer",
+    "retraiter": "Retraiter avec…",
+    "retraitementEnCours": "Retraitement en cours",
+    "modeRetraite": "Mode {{mode}}",
+    "modeRetraiteGarde": "Mode {{mode}}, gardé dans l'historique",
+    "remplacer": "Remplacer dans l'historique",
+    "copierCeTexte": "Copier ce texte"
+  }
+}

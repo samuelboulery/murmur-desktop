@@ -1,1 +1,117 @@
-{}
+{
+  "chargement": "Loading modes",
+  "reessayer": "Try again",
+  "fermer": "Close",
+  "ajouter": "Add a mode",
+  "nouveau": "New mode",
+  "copie": "{{nom}} (copy)",
+  "liste": {
+    "ordre": "In the order of “next mode”",
+    "vide": "No modes. Without a mode, dictation is pasted as recognized.",
+    "choisir": "Choose a mode on the left to edit it.",
+    "parDefaut": "default",
+    "ariaMode": "Mode {{nom}}",
+    "ariaModeDefaut": "Mode {{nom}}, default",
+    "apps_one": "{{count}} app",
+    "apps_other": "{{count}} apps"
+  },
+  "actions": {
+    "monter": "Move up",
+    "descendre": "Move down",
+    "dupliquer": "Duplicate",
+    "supprimer": "Delete"
+  },
+  "suppression": {
+    "titre": "Delete the mode “{{nom}}”?",
+    "texte": "The mode leaves the list. Dictations already pasted do not change.",
+    "confirmer": "Delete",
+    "annuler": "Cancel"
+  },
+  "traitements": {
+    "raw": {
+      "libelle": "Raw text",
+      "aide": "The recognized text is pasted as it is, without going through the text model. The fastest."
+    },
+    "cleanup": {
+      "libelle": "Cleanup",
+      "aide": "Punctuation and capitals restored, hesitations and repetitions removed. The words stay yours."
+    },
+    "message": {
+      "libelle": "Message",
+      "aide": "A message ready to send: short sentences, tone kept."
+    },
+    "email": {
+      "libelle": "Email",
+      "aide": "An email: greeting, body, closing."
+    },
+    "note": {
+      "libelle": "Note",
+      "aide": "A structured note: headings, bullets, decisions and actions pulled out."
+    },
+    "custom": {
+      "libelle": "My own instructions",
+      "aide": "Your instructions, given as they are to the text model."
+    },
+    "instruction": {
+      "libelle": "Instruction on the selection",
+      "aide": "Select a text, say what to do with it (“shorter”, “in English”): it is replaced. Without a selection, the dictation is pasted as it is."
+    }
+  },
+  "editeur": {
+    "mode": "Mode",
+    "nom": "Name",
+    "icone": "Icon",
+    "teinte": "Tint",
+    "raccourci": "Shortcut",
+    "raccourciAide": "Starts a dictation in this mode from any app; a second press ends it.",
+    "traitementGroupe": "What the text model does with the dictation",
+    "traitement": "Processing",
+    "traitementNote": "Apart from “Raw text”, the dictation goes through the local text model before it is pasted: a few seconds more. Past {{secondes}} s or on a failure, the recognized text is pasted as it is.",
+    "instructions": "Mode instructions",
+    "instructionsExemple": "Put the text in short bullets, in the infinitive.",
+    "compteur": "{{count}} of {{max}} characters.",
+    "contexte": "Give the model the context",
+    "contexteAide": "The app in front, the selected text and the clipboard are attached to the dictation. Everything stays on this computer.",
+    "apps": "Apps that switch this mode on",
+    "appsNote": "When one of these apps is in front, dictation takes this mode, whatever the active mode.",
+    "ajouterApp": "Add an app…",
+    "appsOuvertes": "Open apps",
+    "aucuneApp": "No other app with a window is open.",
+    "retirer": "Remove {{app}}"
+  },
+  "raccourci": {
+    "definir": "Set",
+    "ecoute": "Press the combination…",
+    "effacer": "Clear"
+  },
+  "pied": {
+    "langue": "Processing in {{langue}}, by the local text model.",
+    "nonEnregistre": "Unsaved changes.",
+    "enregistrer": "Save",
+    "activer": "Activate",
+    "actif": "Active mode"
+  },
+  "teintes": {
+    "gray": "Gray",
+    "blue": "Blue",
+    "indigo": "Indigo",
+    "orange": "Orange",
+    "green": "Green",
+    "purple": "Purple",
+    "teal": "Teal"
+  },
+  "symboles": {
+    "wand": "Wand",
+    "mic": "Microphone",
+    "message": "Message bubble",
+    "mail": "Envelope",
+    "note": "Note",
+    "append": "Appended text",
+    "doc": "Document",
+    "terminal": "Terminal",
+    "people": "Two people",
+    "brain": "Brain",
+    "list": "Bulleted list",
+    "globe": "Globe"
+  }
+}

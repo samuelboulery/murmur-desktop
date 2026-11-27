@@ -5,7 +5,6 @@ import {
   AdvancedSettings,
   DebugSettings,
   GeneralSettings,
-  HistorySettings,
   MeetingsSettings,
   ModelsSettings,
   PostProcessingSettings,
@@ -13,6 +12,8 @@ import {
 import type { OnboardingStep } from "@/components/onboarding/onboardingStore";
 import { useSettings } from "@/hooks/useSettings";
 import { EtatVide, Icone, Onglets, Page } from "@/ui";
+import { Dictees } from "@/ecrans/dictees/Dictees";
+import { Modes } from "@/ecrans/modes/Modes";
 import { SYMBOLES_RUBRIQUES, useNavigation, type Rubrique } from "./navigation";
 
 /** What the Debug page needs from the app: replaying onboarding and migration. */
@@ -105,12 +106,8 @@ const Existant = ({
 };
 
 const ECRANS: Record<Rubrique, (outils: OutilsDebug) => ReactNode> = {
-  dictees: () => (
-    <Existant rubrique="dictees">
-      <HistorySettings />
-    </Existant>
-  ),
-  modes: () => <AVenir rubrique="modes" />,
+  dictees: () => <Dictees />,
+  modes: () => <Modes />,
   transcriptions: () => <AVenir rubrique="transcriptions" />,
   reunions: () => (
     <Existant rubrique="reunions">

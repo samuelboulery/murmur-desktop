@@ -59,6 +59,16 @@
   --color-voix-5: #b5c97a;
   --color-voix-6: #9aa8bd;
 
+  /* Themes.teintes: the tint of a mode's square icon. The Mac's list less red
+     and pink (no red in the art direction), each a muted system hue. */
+  --color-teinte-gray: #7d8590;
+  --color-teinte-blue: #4a7be0;
+  --color-teinte-indigo: #6b66d4;
+  --color-teinte-orange: #cf8440;
+  --color-teinte-green: #4f9d6c;
+  --color-teinte-purple: #9468cc;
+  --color-teinte-teal: #3f9ba3;
+
   /* Jeton: spacing. `--spacing` makes numeric utilities walk the same 4px
      grid (p-2 = 8px, p-4 = 16px, p-6 = 24px). */
   --spacing: 4px;

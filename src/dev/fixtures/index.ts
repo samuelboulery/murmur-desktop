@@ -2,7 +2,8 @@
 // A screen that calls a command missing here fails loudly, naming it: add the
 // command below (data in the file of its section, invented and neutral).
 import type { commands } from "@/bindings";
-import { history } from "./dictees";
+import * as dictees from "./dictees";
+import * as modes from "./modes";
 import { models } from "./modeles";
 import { settings } from "./reglages";
 import { meetings, meetingsState } from "./reunions";
@@ -72,7 +73,40 @@ export const commandFixtures: CommandFixtures = {
   isLanguageDetectorDownloaded: () => true,
 
   // Dictées
-  getHistoryEntries: () => ({ entries: history, has_more: false }),
+  listDictations: (a) => dictees.listDictations(a.query as never),
+  getDictation: (a) => dictees.getDictation(a.id as number),
+  trashDictations: (a) => dictees.trashDictations(a.ids as number[]),
+  trashAllDictations: () => dictees.trashAllDictations(),
+  restoreDictation: (a) => dictees.restoreDictation(a.id as number),
+  purgeDictation: (a) => dictees.purgeDictation(a.id as number),
+  emptyDictationTrash: () => dictees.emptyDictationTrash(),
+  copyDictation: ok,
+  reprocessDictation: (a) =>
+    dictees.reprocessDictation(a.id as number, a.modeId as string),
+  setDictationText: (a) =>
+    dictees.setDictationText(a.id as number, a.text as string),
+  exportDictations: ok,
+  // Only `dictation` is read by the Dictations screen.
+  getMurmurSettings: () =>
+    ({
+      dictation: {
+        next_mode_shortcut: null,
+        keep_history: true,
+        history_days: 0,
+        trash_days: 30,
+      },
+    }) as never,
+
+  // Modes
+  listModes: () => modes.listModes(),
+  createMode: (a) => modes.createMode(a.draft as never),
+  updateMode: (a) => modes.updateMode(a.mode as never),
+  deleteMode: (a) => modes.deleteMode(a.id as string),
+  reorderModes: (a) => modes.reorderModes(a.ids as string[]),
+  setActiveMode: (a) => modes.setActiveMode(a.id as string),
+  listRunningApps: () => modes.listRunningApps(),
+  suspendAllBindings: ok,
+  resumeAllBindings: ok,
 
   // Réunions
   getMeetingsState: () => meetingsState,

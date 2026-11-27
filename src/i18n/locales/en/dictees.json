@@ -1,1 +1,88 @@
-{}
+{
+  "chargement": "Loading dictations",
+  "reessayer": "Try again",
+  "afficherPlus": "Show more",
+  "chargementPlus": "Loading more",
+  "jours": {
+    "aujourdhui": "Today",
+    "hier": "Yesterday"
+  },
+  "actions": "Actions",
+  "voirCorbeille": "View trash ({{count}})",
+  "voirDictees": "View dictations",
+  "viderCorbeille": "Empty trash…",
+  "exporter_one": "Export {{count}} dictation as .{{format}}…",
+  "exporter_other": "Export {{count}} dictations as .{{format}}…",
+  "toutMettreCorbeille": "Move everything to the trash…",
+  "vide": {
+    "titre": "No dictations",
+    "texte": "Dictated text will appear here."
+  },
+  "aucunResultat": {
+    "titre": "No results for “{{recherche}}”",
+    "texte": "Check the spelling or try another word."
+  },
+  "derniere": {
+    "legende": "Latest dictation",
+    "mots_one": "{{count}} word",
+    "mots_other": "{{count}} words",
+    "copier": "Copy text",
+    "details": "Details…"
+  },
+  "ligne": {
+    "copier": "Copy",
+    "copierAide": "Copy the dictation",
+    "supprimer": "Delete",
+    "supprimerAide": "Move the dictation to the trash",
+    "ouvrir": "Details of the {{heure}} dictation: {{texte}}"
+  },
+  "corbeille": {
+    "groupe": "Trash",
+    "vide": {
+      "titre": "Trash is empty",
+      "texte_one": "A deleted dictation stays here for {{count}} day.",
+      "texte_other": "A deleted dictation stays here for {{count}} days."
+    },
+    "efface_one": "Erased in {{count}} day",
+    "efface_other": "Erased in {{count}} days",
+    "restaurer": "Restore",
+    "restaurerAide": "Put back in the history",
+    "supprimerDefinitivement": "Delete permanently"
+  },
+  "confirmer": {
+    "toutTitre": "Move the whole history to the trash?",
+    "toutTexte_one": "They stay in the trash for {{count}} day.",
+    "toutTexte_other": "They stay in the trash for {{count}} days.",
+    "toutAction_one": "Move {{count}} dictation to the trash",
+    "toutAction_other": "Move {{count}} dictations to the trash",
+    "viderTitre": "Erase the trash for good?",
+    "viderTexte": "These dictations can no longer be recovered.",
+    "viderAction_one": "Erase {{count}} dictation",
+    "viderAction_other": "Erase {{count}} dictations",
+    "annuler": "Cancel"
+  },
+  "detail": {
+    "titreApp": "Dictation in {{app}}",
+    "titre": "Dictation",
+    "mode": "Mode {{mode}}",
+    "brut": "Recognized text, before replacements and translation",
+    "mots_one": "{{count}} word",
+    "mots_other": "{{count}} words",
+    "caracteres_one": "{{count}} character",
+    "caracteres_other": "{{count}} characters",
+    "audio": "{{count}} s of audio",
+    "debit": "{{count}} words per minute",
+    "audioGarde": "Kept audio: {{fichier}}",
+    "supprimer": "Delete",
+    "copier": "Copy",
+    "copierBrut": "Copy raw",
+    "copierBrutAide": "The text as recognized, before replacements and translation",
+    "fermer": "Close",
+    "retraiter": "Process again with…",
+    "retraitementEnCours": "Processing",
+    "modeRetraite": "Mode {{mode}}",
+    "modeRetraiteGarde": "Mode {{mode}}, kept in the history",
+    "remplacer": "Replace in the history",
+    "copierCeTexte": "Copy this text"
+  }
+}
