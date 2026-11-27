@@ -62,6 +62,7 @@ pub fn init_shortcuts(app: &AppHandle) {
         }
     }
     sync_murmur_shortcuts(app);
+    murmur::watch_meeting_recording(app);
 }
 
 /// Kept for `api::settings::set_murmur_settings`, which calls it after every
