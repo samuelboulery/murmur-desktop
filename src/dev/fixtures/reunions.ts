@@ -241,6 +241,9 @@ export const meetingsState: MeetingsState = {
   revision: 1,
 };
 
+/** Whether this id is one of the Meetings screen's projects (index.ts routes on it). */
+export const connait = (id: string) => projets.some((p) => p.id === id);
+
 export const ouvrirProjet = (id: string): ProjectDetail => {
   const p = present().find((x) => x.id === id);
   if (!p) throw { code: "not_found", message: `no project ${id}` };

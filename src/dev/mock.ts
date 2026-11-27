@@ -2,7 +2,11 @@
 // commands answered from src/dev/fixtures. Never part of a production build
 // (src/main.tsx imports it behind the `__MOCK__` constant).
 import { emit } from "@tauri-apps/api/event";
-import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import {
+  mockConvertFileSrc,
+  mockIPC,
+  mockWindows,
+} from "@tauri-apps/api/mocks";
 import { commandFixtures, pluginFixtures, type Args } from "./fixtures";
 
 /** "getAppSettings" -> "get_app_settings": the bindings' own naming rule. */
@@ -53,6 +57,8 @@ export const installMock = () => {
       exe_extension: platform === "windows" ? "exe" : "",
     };
   mockWindows("main");
+  // `convertFileSrc` (media playback) needs the protocol of the platform.
+  mockConvertFileSrc(platform);
   mockIPC(
     (cmd, payload) => {
       const handler = handlers.get(cmd);

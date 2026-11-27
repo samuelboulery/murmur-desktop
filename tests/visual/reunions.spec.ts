@@ -369,8 +369,12 @@ test("renommer, supprimer depuis la fiche, modifier la transcription", async ({
   await dialogue.getByRole("button", { name: "Annuler" }).click();
 
   await page.getByRole("button", { name: "Modifier la transcription" }).click();
+  // The editor of the Transcriptions section opens on this meeting.
   await expect(
-    page.getByRole("heading", { level: 1, name: "Transcriptions" }),
+    page.getByRole("list", { name: "Segments de la transcription" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Annuler la modification" }),
   ).toBeVisible();
 });
 

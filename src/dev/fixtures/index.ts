@@ -4,6 +4,7 @@
 import type { commands } from "@/bindings";
 import * as dictees from "./dictees";
 import * as modes from "./modes";
+import * as transcriptions from "./transcriptions";
 import {
   MODELE_COURANT,
   auxModels,
@@ -167,6 +168,63 @@ export const commandFixtures: CommandFixtures = {
   listKnownPeople: () => knownPeople,
 
   // Dictées
+  listLibrary: (a) => transcriptions.listLibrary(a.query as never),
+  listLibraryTags: () => transcriptions.listLibraryTags(),
+  // A project of the Meetings fixtures answers from them, any other from the
+  // Transcriptions fixtures: one entry per command, two sets of data.
+  openProject: (a) =>
+    reunions.connait(a.id as string)
+      ? reunions.ouvrirProjet(a.id as string)
+      : transcriptions.openProject(a.id as string),
+  closeProject: (a) =>
+    reunions.connait(a.id as string)
+      ? null
+      : transcriptions.closeProject(a.id as string),
+  editProject: (a) => transcriptions.editProject(a.id as string, a.op as never),
+  undoProject: (a) => transcriptions.undoProject(a.id as string),
+  setProjectTags: (a) =>
+    transcriptions.setProjectTags(a.id as string, a.tags as string[]),
+  revealProjectSource: (a) =>
+    reunions.connait(a.id as string)
+      ? null
+      : transcriptions.revealProjectSource(a.id as string),
+  renameMeeting: (a) =>
+    reunions.connait(a.id as string)
+      ? reunions.renommer(a.id as string, a.title as string)
+      : transcriptions.renameMeeting(a.id as string, a.title as string),
+  deleteMeeting: (a) =>
+    reunions.connait(a.id as string)
+      ? reunions.supprimer(a.id as string)
+      : transcriptions.deleteMeeting(a.id as string),
+  queueFiles: (a) =>
+    transcriptions.queueFiles(a.paths as string[], a.asTracks as boolean),
+  listFileJobs: () => transcriptions.listFileJobs(),
+  cancelFileJob: (a) => transcriptions.cancelFileJob(a.id as string),
+  dismissFileJob: (a) => transcriptions.dismissFileJob(a.id as string),
+  exportProjectText: (a) =>
+    reunions.connait(a.id as string)
+      ? reunions.texteExporte(a.id as string)
+      : transcriptions.exportProjectText(
+          a.id as string,
+          a.format as never,
+          a.options as never,
+        ),
+  exportProject: (a) =>
+    reunions.connait(a.id as string)
+      ? (a.path as string)
+      : transcriptions.exportProject(
+          a.id as string,
+          a.format as never,
+          a.path as string,
+        ),
+  exportFileName: (a) =>
+    reunions.connait(a.id as string)
+      ? reunions.nomDeFichier(a.id as string, a.format as string)
+      : transcriptions.exportFileName(
+          a.id as string,
+          a.format as never,
+          a.withWords as boolean,
+        ),
   listDictations: (a) => dictees.listDictations(a.query as never),
   getDictation: (a) => dictees.getDictation(a.id as number),
   trashDictations: (a) => dictees.trashDictations(a.ids as number[]),
@@ -194,10 +252,6 @@ export const commandFixtures: CommandFixtures = {
   // Réunions
   getMeetingsState: () => reunions.meetingsState,
   listMeetings: (a) => reunions.listMeetings(a.query as string),
-  openProject: (a) => reunions.ouvrirProjet(a.id as string),
-  closeProject: ok,
-  renameMeeting: (a) => reunions.renommer(a.id as string, a.title as string),
-  deleteMeeting: (a) => reunions.supprimer(a.id as string),
   setMeetingActionDone: (a) =>
     reunions.cocher(a.id as string, a.index as number, a.done as boolean),
   renameMeetingSpeaker: (a) =>
@@ -208,14 +262,9 @@ export const commandFixtures: CommandFixtures = {
   askMeetings: (a) => reunions.demanderATous(a.question as string),
   listUnnamedVoices: (a) => reunions.voixSansNom(a.id as string),
   separateVoices: ok,
-  revealProjectSource: ok,
   openMeetingRecordingsFolder: ok,
   retryMeetingJob: ok,
   dismissMeetingJob: () => undefined,
-  exportFileName: (a) =>
-    reunions.nomDeFichier(a.id as string, a.format as string),
-  exportProjectText: (a) => reunions.texteExporte(a.id as string),
-  exportProject: (a) => a.path as string,
 
   // Fenêtres (HUD, pastille, carnet, panneau)
   getHudState: hudState,
@@ -248,7 +297,20 @@ export const pluginFixtures: Record<string, (args: Args) => unknown> = {
   "plugin:window|minimize": ok,
   "plugin:window|toggle_maximize": ok,
   "plugin:window|close": ok,
-  "plugin:dialog|save": () => "C:\\Exports\\export-reunion",
+  // The system pickers: a fixed answer, `?dialogue=annule` for a cancelled one.
+  "plugin:dialog|open": () =>
+    location.search.includes("dialogue=annule")
+      ? null
+      : ["/media/essai-un.m4a", "/media/essai-deux.wav"],
+  "plugin:dialog|save": (a) =>
+    location.search.includes("dialogue=annule")
+      ? null
+      : `/exports/${String(
+          (a.options && (a.options as { defaultPath?: string }).defaultPath) ||
+            "export.txt",
+        )
+          .split("/")
+          .pop()}`,
   "plugin:macos-permissions|check_accessibility_permission": () => true,
   "plugin:macos-permissions|check_microphone_permission": () => true,
 };

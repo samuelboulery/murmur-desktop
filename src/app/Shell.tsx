@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FileDropOverlay } from "@/components/FileDropOverlay";
@@ -28,8 +27,6 @@ const Fond = () => (
 export const Shell = ({ outils }: { outils: OutilsDebug }) => {
   const { t } = useTranslation("commun");
   const rubrique = useNavigation((s) => s.rubrique);
-  const aller = useNavigation((s) => s.aller);
-  const montrerDictees = useCallback(() => aller("dictees"), [aller]);
 
   return (
     <div className="relative isolate flex h-screen cursor-default select-none overflow-hidden text-corps text-encre-corps">
@@ -54,7 +51,7 @@ export const Shell = ({ outils }: { outils: OutilsDebug }) => {
           </div>
         </main>
       </div>
-      <FileDropOverlay onDropped={montrerDictees} />
+      <FileDropOverlay />
     </div>
   );
 };
