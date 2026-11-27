@@ -1,0 +1,233 @@
+name: construire
+
+# Construit à la main les installeurs de murmur, sans signature :
+# Windows x64 (NSIS), Windows ARM64 (NSIS), macOS Apple Silicon (dmg).
+# Recette Windows ARM64 : scripts/vm/README.md. Aucun secret n'est lu.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cible:
+        description: Cible à construire
+        type: choice
+        default: toutes
+        options:
+          - toutes
+          - win-x64
+          - win-arm64
+          - macos-arm64
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrice: ${{ steps.m.outputs.matrice }}
+    steps:
+      - id: m
+        env:
+          CIBLE: ${{ inputs.cible }}
+        run: |
+          node -e '
+            const toutes = [
+              { id: "win-x64", runner: "windows-latest" },
+              { id: "win-arm64", runner: "windows-11-arm" },
+              { id: "macos-arm64", runner: "macos-latest" },
+            ];
+            const c = process.env.CIBLE;
+            const include = toutes.filter((t) => c === "toutes" || t.id === c);
+            if (!include.length) { console.error("cible inconnue: " + c); process.exit(1); }
+            console.log("matrice=" + JSON.stringify({ include }));
+          ' >> "$GITHUB_OUTPUT"
+
+  construire:
+    needs: plan
+    name: ${{ matrix.id }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrice) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # win-arm64 prépare aussi murmur-voix en x64 (le lien statique ARM64 échoue)
+          targets: ${{ matrix.id == 'win-arm64' && 'aarch64-pc-windows-msvc,x86_64-pc-windows-msvc' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            crates/murmur-voix
+            crates/murmur-core
+          key: ${{ matrix.id }}
+
+      - name: Dépendances du front
+        run: pnpm install --frozen-lockfile
+
+      # ---------- Ressources embarquées (resources/**/*) ----------
+      - name: llama-server
+        shell: bash
+        env:
+          CIBLE: ${{ matrix.id }}
+        run: |
+          set -euo pipefail
+          node scripts/fetch-sidecars.mjs --target "$CIBLE"
+          # ARM64 : l'app se replie sur le x64 émulé quand le llama ARM64 plante
+          if [ "$CIBLE" = win-arm64 ]; then node scripts/fetch-sidecars.mjs --target win-x64; fi
+
+      # ---------- Windows ----------
+      - name: Redistribuable VC++ (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CIBLE: ${{ matrix.id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          if (-not $vs) { throw "vswhere : aucun Visual Studio" }
+          $ver = (Get-Content (Join-Path $vs "VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt")).Trim()
+          $arch = if ($env:CIBLE -eq 'win-arm64') { 'arm64' } else { 'x64' }
+          $dir = Join-Path $vs "VC\Redist\MSVC\$ver\$arch"
+          $crt = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.CRT" | Sort-Object Name | Select-Object -Last 1
+          if (-not $crt) { throw "CRT introuvable sous $dir" }
+          $dirs = $crt.FullName
+          if ($arch -eq 'x64') {
+            $omp = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.OpenMP" | Sort-Object Name | Select-Object -Last 1
+            if (-not $omp) { throw "OpenMP introuvable sous $dir" }
+            $dirs = "$($crt.FullName);$($omp.FullName)"
+          }
+          Add-Content $env:GITHUB_ENV "MURMUR_VC_REDIST_DIRS=$dirs"
+          Add-Content $env:GITHUB_ENV "MURMUR_VS_ROOT=$vs"
+
+      - name: Vulkan SDK et SPIRV-Headers (Windows x64)
+        if: matrix.id == 'win-x64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install vulkan-sdk -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "choco install vulkan-sdk a échoué" }
+          $sdk = (Get-ChildItem C:\VulkanSDK -Directory | Sort-Object Name | Select-Object -Last 1).FullName
+          Add-Content $env:GITHUB_ENV "VULKAN_SDK=$sdk"
+          Add-Content $env:GITHUB_PATH "$sdk\Bin"
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers a échoué" }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$prefix"
+
+      - name: murmur-voix x64 (Windows x64)
+        if: matrix.id == 'win-x64'
+        shell: bash
+        working-directory: crates/murmur-voix
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+          mkdir -p ../../src-tauri/resources/voix
+          cp target/release/murmur-voix.exe ../../src-tauri/resources/voix/
+
+      # Hôte ARM64, cible x64 : même recette que scripts/vm/voix-x64-user.cmd
+      - name: murmur-voix x64 émulé (Windows ARM64)
+        if: matrix.id == 'win-arm64'
+        shell: pwsh
+        working-directory: crates/murmur-voix
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = $env:MURMUR_VS_ROOT
+          $bat = Join-Path $vs "VC\Auxiliary\Build\vcvarsarm64_amd64.bat"
+          $llvm = Join-Path $vs "VC\Tools\Llvm\ARM64\bin"
+          cmd /c "`"$bat`" >nul && set PATH=$llvm;%PATH% && set CC=clang-cl && set CXX=clang-cl && set CL=/EHsc && cargo build --release --locked --target x86_64-pc-windows-msvc"
+          if ($LASTEXITCODE -ne 0) { throw "cargo build murmur-voix x64 a échoué" }
+          New-Item -ItemType Directory -Force ..\..\src-tauri\resources\voix | Out-Null
+          Copy-Item target\x86_64-pc-windows-msvc\release\murmur-voix.exe ..\..\src-tauri\resources\voix\
+
+      # Recette de scripts/vm/env.cmd : clang-cl + Ninja, ggml refuse MSVC en ARM
+      - name: Environnement clang-cl (Windows ARM64)
+        if: matrix.id == 'win-arm64'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vs = $env:MURMUR_VS_ROOT
+          # importe l'environnement de vcvarsarm64 dans les étapes suivantes
+          $bat = Join-Path $vs "VC\Auxiliary\Build\vcvarsarm64.bat"
+          cmd /c "`"$bat`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { Add-Content $env:GITHUB_ENV "$($Matches[1])=$($Matches[2])" }
+          }
+          Add-Content $env:GITHUB_PATH (Join-Path $vs "VC\Tools\Llvm\ARM64\bin")
+          Add-Content $env:GITHUB_PATH (Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin")
+          Add-Content $env:GITHUB_PATH (Join-Path $vs "Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja")
+          @(
+            "CMAKE_GENERATOR=Ninja",
+            "CC=clang-cl",
+            "CXX=clang-cl",
+            "CMAKE_C_COMPILER=clang-cl",
+            "CMAKE_CXX_COMPILER=clang-cl",
+            "CMAKE_C_COMPILER_TARGET=aarch64-pc-windows-msvc",
+            "CMAKE_CXX_COMPILER_TARGET=aarch64-pc-windows-msvc",
+            "CL=/EHsc",
+            "RC=llvm-rc",
+            "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16"
+          ) | ForEach-Object { Add-Content $env:GITHUB_ENV $_ }
+          # le bundler ne sait pas retrouver signtool.exe sur un hôte ARM64
+          $bin = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+          $st = @(
+            Get-ChildItem "$bin\10.0.*\arm64\signtool.exe" -ErrorAction SilentlyContinue
+            Get-ChildItem "$bin\10.0.*\x64\signtool.exe" -ErrorAction SilentlyContinue
+          ) | Where-Object { $_ } | Sort-Object { $_.FullName -match '\\arm64\\' }, FullName | Select-Object -Last 1
+          if (-not $st) { throw "signtool.exe introuvable sous $bin" }
+          Add-Content $env:GITHUB_ENV "TAURI_WINDOWS_SIGNTOOL_PATH=$($st.FullName)"
+
+      - name: Installeur NSIS (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: pnpm tauri build --bundles nsis
+
+      # ---------- macOS ----------
+      - name: murmur-voix (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: crates/murmur-voix
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+          mkdir -p ../../src-tauri/resources/voix
+          cp target/release/murmur-voix ../../src-tauri/resources/voix/
+          chmod +x ../../src-tauri/resources/voix/murmur-voix
+
+      # productName distinct : l'app Swift murmur.app (fr.murmur) reste intacte dans /Applications.
+      # mainBinaryName garde l'exécutable "murmur", l'identifiant fr.murmur.desktop ne change pas.
+      - name: Image disque (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          pnpm tauri build --bundles dmg \
+            --config '{"productName":"murmur Tauri","mainBinaryName":"murmur"}'
+
+      # ---------- Artefacts ----------
+      - name: Artefact (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: murmur-${{ matrix.id }}
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Artefact (macOS)
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: murmur-${{ matrix.id }}
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
