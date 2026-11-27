@@ -34,14 +34,15 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use chrono::{DateTime, SubsecRound, Utc};
+use murmur_core::editing;
 use murmur_core::library::{Library, LibraryError, Sort};
 use murmur_core::{Action, Project, Segment};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::State;
+use tauri::{AppHandle, State};
 use uuid::Uuid;
 
-use super::{not_implemented, ApiError, ApiErrorCode, ApiResult};
+use super::{not_implemented, voices, ApiError, ApiErrorCode, ApiResult};
 use crate::meetings::commands::{MeetingActionView, MeetingTrackFile};
 use crate::meetings::recorder::{ME, OTHERS};
 use crate::meetings::MeetingManager;
@@ -251,7 +252,10 @@ fn invalid(message: impl Into<String>) -> ApiError {
 }
 
 fn not_found(id: Uuid) -> ApiError {
-    ApiError::new(ApiErrorCode::NotFound, format!("No project {id} in the library"))
+    ApiError::new(
+        ApiErrorCode::NotFound,
+        format!("No project {id} in the library"),
+    )
 }
 
 fn not_open(id: Uuid) -> ApiError {
@@ -323,9 +327,11 @@ fn item(project: &Project) -> LibraryItem {
                 .sum::<usize>(),
         )
         .unwrap_or(u32::MAX),
-        has_summary: project.summary.as_deref().is_some_and(|s| !s.trim().is_empty()),
-        actions_left: u32::try_from(actions.iter().filter(|a| !a.done).count())
-            .unwrap_or(u32::MAX),
+        has_summary: project
+            .summary
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty()),
+        actions_left: u32::try_from(actions.iter().filter(|a| !a.done).count()).unwrap_or(u32::MAX),
         source_name: match project.meeting {
             Some(_) => None,
             None => project
@@ -447,6 +453,7 @@ fn detail(project: &Project, can_undo: bool) -> ProjectDetail {
 // MARK: Undo stacks
 
 /// What an edit can change and an undo gives back.
+#[derive(Clone)]
 struct Snapshot {
     segments: Vec<Segment>,
     summary: Option<String>,
@@ -537,6 +544,175 @@ fn open(library: &Library, id: Uuid) -> ApiResult<ProjectDetail> {
     Ok(detail(project, !stack.levels.is_empty()))
 }
 
+fn edit_error(error: editing::EditError) -> ApiError {
+    invalid(error.to_string())
+}
+
+fn out_of_range(index: usize, len: usize) -> ApiError {
+    edit_error(editing::EditError::SegmentOutOfRange { index, len })
+}
+
+/// The contract's edit as steps of the core's: one or several `apply`, one
+/// undo level. Nothing is reimplemented here.
+fn steps(project: &Project, op: &EditOp) -> ApiResult<Vec<editing::EditOp>> {
+    use editing::{Edge, EditOp as Core};
+    let segments = &project.segments;
+    let at = |index: u32| -> ApiResult<(usize, &Segment)> {
+        let index = index as usize;
+        segments
+            .get(index)
+            .map(|s| (index, s))
+            .ok_or_else(|| out_of_range(index, segments.len()))
+    };
+    Ok(match op {
+        EditOp::SetText { index, text } => {
+            if text.trim().is_empty() {
+                return Err(invalid(
+                    "A segment's text cannot be empty: delete it instead",
+                ));
+            }
+            vec![Core::SetText {
+                index: *index as usize,
+                text: text.clone(),
+            }]
+        }
+        EditOp::MergeWithNext { index } => vec![Core::Merge {
+            index: *index as usize,
+        }],
+        EditOp::Split { index, at_char } => vec![Core::Split {
+            index: *index as usize,
+            at: *at_char as usize,
+        }],
+        EditOp::SetSpeaker { index, speaker } => vec![Core::SetSpeaker {
+            index: *index as usize,
+            speaker: speaker.clone(),
+        }],
+        EditOp::RenameSpeaker { from, to } => vec![Core::RenameSpeaker {
+            old: from.clone(),
+            new: to.clone(),
+        }],
+        EditOp::DeleteSegment { index } => vec![Core::Delete {
+            index: *index as usize,
+        }],
+        EditOp::DeleteMatching { index } => vec![Core::DeleteOccurrences {
+            index: *index as usize,
+        }],
+        EditOp::SetFavorite { index, favorite } => {
+            let (index, segment) = at(*index)?;
+            if segment.favorite == *favorite {
+                Vec::new()
+            } else {
+                vec![Core::ToggleFavorite { index }]
+            }
+        }
+        EditOp::InsertAfter { index } => vec![Core::InsertAfter {
+            index: *index as usize,
+        }],
+        EditOp::SetBounds {
+            index,
+            start_ms,
+            end_ms,
+        } => {
+            let (index, segment) = at(*index)?;
+            let end = (*end_ms).max(0);
+            let start = (*start_ms).clamp(0, end);
+            let start_op = Core::Adjust {
+                index,
+                edge: Edge::Start,
+                ms: start.saturating_sub(segment.start),
+            };
+            let end_op = Core::Adjust {
+                index,
+                edge: Edge::End,
+                ms: end.saturating_sub(segment.end),
+            };
+            // `Adjust` holds the start below the end: move the end first
+            // when the new start lies beyond the old end.
+            if start > segment.end {
+                vec![end_op, start_op]
+            } else {
+                vec![start_op, end_op]
+            }
+        }
+        EditOp::ShiftAll { delta_ms } => vec![Core::Shift { ms: *delta_ms }],
+        EditOp::ReplaceAll { find, replace } => {
+            let found: usize = segments
+                .iter()
+                .map(|s| editing::occurrences(find, &s.text))
+                .sum();
+            if found == 0 {
+                return Err(invalid(format!(
+                    "Nothing to replace: \"{find}\" is not found"
+                )));
+            }
+            vec![Core::ReplaceAll {
+                find: find.clone(),
+                replace: replace.clone(),
+            }]
+        }
+        EditOp::MergeIntoSentences => vec![Core::MergeSentences],
+        EditOp::Clean => vec![Core::Clean],
+    })
+}
+
+/// One edit: applied, saved, then (only then) put on the stack.
+fn edit_in(
+    library: &mut Library,
+    id: Uuid,
+    op: &EditOp,
+    now: DateTime<Utc>,
+) -> ApiResult<(Project, ProjectDetail)> {
+    let mut stacks = stacks();
+    let stack = stacks.get_mut(&id).ok_or_else(|| not_open(id))?;
+    let before = library.get(id).cloned().ok_or_else(|| not_found(id))?;
+    let mut after = before.clone();
+    for step in steps(&before, op)? {
+        after = editing::apply(&after, &step).map_err(edit_error)?;
+    }
+    // Keystrokes in one segment are one level, as the core's `History`.
+    let typed = match op {
+        EditOp::SetText { index, text } if !text.contains(['\n', '\r']) => Some(*index as usize),
+        _ => None,
+    };
+    if !differs(&before, &after) {
+        if typed.is_none() {
+            stack.typing = None;
+        }
+        return Ok((before.clone(), detail(&before, !stack.levels.is_empty())));
+    }
+    after.modified = now;
+    library.save(after.clone()).map_err(io_error)?;
+    if typed.is_none() || typed != stack.typing {
+        stack.push(&before);
+    }
+    stack.typing = typed;
+    let view = detail(&after, true);
+    Ok((after, view))
+}
+
+fn undo_in(
+    library: &mut Library,
+    id: Uuid,
+    now: DateTime<Utc>,
+) -> ApiResult<(Project, ProjectDetail)> {
+    let mut stacks = stacks();
+    let stack = stacks.get_mut(&id).ok_or_else(|| not_open(id))?;
+    let mut project = library.get(id).cloned().ok_or_else(|| not_found(id))?;
+    let snapshot = stack
+        .levels
+        .pop_back()
+        .ok_or_else(|| invalid("Nothing to undo"))?;
+    snapshot.clone().restore(&mut project);
+    project.modified = now;
+    if let Err(error) = library.save(project.clone()) {
+        stack.levels.push_back(snapshot);
+        return Err(io_error(error));
+    }
+    stack.typing = None;
+    let view = detail(&project, !stack.levels.is_empty());
+    Ok((project, view))
+}
+
 // MARK: Commands
 
 /// The projects that match, in the query's order.
@@ -571,16 +747,35 @@ pub fn close_project(id: String) -> ApiResult<()> {
 /// summarized; `Io` when the save fails (the edit is then not applied).
 #[tauri::command]
 #[specta::specta]
-pub fn edit_project(id: String, op: EditOp) -> ApiResult<ProjectDetail> {
-    Err(not_implemented("edit_project"))
+pub fn edit_project(
+    app: AppHandle,
+    meetings: Meetings<'_>,
+    id: String,
+    op: EditOp,
+) -> ApiResult<ProjectDetail> {
+    let id = parse_id(&id)?;
+    ensure_idle(&meetings, id)?;
+    let (saved, view) = edit_in(&mut meetings.library(), id, &op, now())?;
+    meetings.touch_library();
+    voices::learn_from_project(&app, &saved);
+    Ok(view)
 }
 
 /// Takes back the last edit, saves and returns the project. `NotFound` when
 /// the project is not open; `InvalidInput` when there is nothing to undo.
 #[tauri::command]
 #[specta::specta]
-pub fn undo_project(id: String) -> ApiResult<ProjectDetail> {
-    Err(not_implemented("undo_project"))
+pub fn undo_project(
+    app: AppHandle,
+    meetings: Meetings<'_>,
+    id: String,
+) -> ApiResult<ProjectDetail> {
+    let id = parse_id(&id)?;
+    ensure_idle(&meetings, id)?;
+    let (saved, view) = undo_in(&mut meetings.library(), id, now())?;
+    meetings.touch_library();
+    voices::learn_from_project(&app, &saved);
+    Ok(view)
 }
 
 /// Replaces the project's tags and returns them as kept: trimmed, without
@@ -688,7 +883,12 @@ mod tests {
         let (_dir, mut lib) = library_with(vec![meeting.clone(), file.clone()]);
         lib.set_tags(file.id, &["Budget"]).unwrap();
 
-        let ids = |q: &LibraryQuery| list(&lib, q).into_iter().map(|i| i.title).collect::<Vec<_>>();
+        let ids = |q: &LibraryQuery| {
+            list(&lib, q)
+                .into_iter()
+                .map(|i| i.title)
+                .collect::<Vec<_>>()
+        };
         assert_eq!(ids(&query("CAFE")), ["Interview"]);
         assert_eq!(ids(&query("budget")), ["Interview", "Revue"]);
         assert_eq!(ids(&query("")), ["Interview", "Revue"]);
@@ -731,7 +931,10 @@ mod tests {
         let (_dir, lib) = library_with(vec![p]);
         let opened = open(&lib, id).unwrap();
         assert!(!opened.can_undo);
-        stacks().get_mut(&id).unwrap().push(&project("x", &["z"], 1));
+        stacks()
+            .get_mut(&id)
+            .unwrap()
+            .push(&project("x", &["z"], 1));
         assert!(open(&lib, id).unwrap().can_undo);
         close_project(id.to_string()).unwrap();
         close_project(id.to_string()).unwrap();
@@ -740,6 +943,159 @@ mod tests {
             open(&lib, Uuid::new_v4()).unwrap_err().code,
             ApiErrorCode::NotFound
         );
+        close_project(id.to_string()).unwrap();
+    }
+
+    // MARK: Editing
+
+    fn opened(texts: &[&str]) -> (tempfile::TempDir, Library, Uuid) {
+        let p = project("Note", texts, 1);
+        let id = p.id;
+        let (dir, lib) = library_with(vec![p]);
+        open(&lib, id).unwrap();
+        (dir, lib, id)
+    }
+
+    fn set_text(index: u32, text: &str) -> EditOp {
+        EditOp::SetText {
+            index,
+            text: text.into(),
+        }
+    }
+
+    #[test]
+    fn an_edit_then_an_undo_give_back_the_original_file() {
+        let (_dir, mut lib, id) = opened(&["un", "deux"]);
+        let file = lib.file(id);
+        let original = std::fs::read(&file).unwrap();
+        let modified = lib.get(id).unwrap().modified;
+        let (_, view) = edit_in(&mut lib, id, &EditOp::DeleteSegment { index: 0 }, at(9)).unwrap();
+        assert_eq!(view.segments.len(), 1);
+        assert!(view.can_undo);
+        assert_ne!(std::fs::read(&file).unwrap(), original);
+        let (_, view) = undo_in(&mut lib, id, modified).unwrap();
+        assert_eq!(view.segments.len(), 2);
+        assert!(!view.can_undo);
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+        assert_eq!(
+            undo_in(&mut lib, id, at(9)).unwrap_err().code,
+            ApiErrorCode::InvalidInput
+        );
+        close_project(id.to_string()).unwrap();
+    }
+
+    #[test]
+    fn the_stack_keeps_a_hundred_levels() {
+        let (_dir, mut lib, id) = opened(&["0"]);
+        for n in 1..=101 {
+            edit_in(&mut lib, id, &EditOp::InsertAfter { index: 0 }, at(2)).unwrap();
+            assert_eq!(lib.get(id).unwrap().segments.len(), n + 1);
+        }
+        for _ in 0..100 {
+            undo_in(&mut lib, id, at(3)).unwrap();
+        }
+        assert_eq!(lib.get(id).unwrap().segments.len(), 2);
+        assert!(undo_in(&mut lib, id, at(3)).is_err());
+        close_project(id.to_string()).unwrap();
+    }
+
+    #[test]
+    fn a_failed_edit_writes_nothing_and_stacks_nothing() {
+        let (_dir, mut lib, id) = opened(&["un", "deux"]);
+        let file = lib.file(id);
+        let original = std::fs::read(&file).unwrap();
+        for op in [
+            EditOp::DeleteSegment { index: 5 },
+            EditOp::MergeWithNext { index: 1 },
+            EditOp::Split {
+                index: 0,
+                at_char: 99,
+            },
+            EditOp::SetBounds {
+                index: 7,
+                start_ms: 0,
+                end_ms: 1,
+            },
+            EditOp::SetFavorite {
+                index: 7,
+                favorite: true,
+            },
+            EditOp::ReplaceAll {
+                find: "absent".into(),
+                replace: "x".into(),
+            },
+            set_text(0, "  "),
+        ] {
+            let error = edit_in(&mut lib, id, &op, at(9)).unwrap_err();
+            assert_eq!(error.code, ApiErrorCode::InvalidInput, "{op:?}");
+        }
+        assert_eq!(std::fs::read(&file).unwrap(), original);
+        assert!(!open(&lib, id).unwrap().can_undo);
+        let unopened = Uuid::new_v4();
+        assert_eq!(
+            edit_in(&mut lib, unopened, &EditOp::Clean, at(9))
+                .unwrap_err()
+                .code,
+            ApiErrorCode::NotFound
+        );
+        close_project(id.to_string()).unwrap();
+    }
+
+    #[test]
+    fn keystrokes_in_one_segment_are_one_undo_step() {
+        let (_dir, mut lib, id) = opened(&["un", "deux"]);
+        for text in ["u", "un ", "un x"] {
+            edit_in(&mut lib, id, &set_text(0, text), at(2)).unwrap();
+        }
+        edit_in(&mut lib, id, &set_text(1, "d"), at(2)).unwrap();
+        undo_in(&mut lib, id, at(3)).unwrap();
+        undo_in(&mut lib, id, at(3)).unwrap();
+        assert_eq!(lib.get(id).unwrap().segments[0].text, "un");
+        assert!(undo_in(&mut lib, id, at(3)).is_err());
+        close_project(id.to_string()).unwrap();
+    }
+
+    #[test]
+    fn bounds_and_favorite_map_onto_the_core_edits() {
+        let (_dir, mut lib, id) = opened(&["un"]);
+        let bounds = |start_ms, end_ms| EditOp::SetBounds {
+            index: 0,
+            start_ms,
+            end_ms,
+        };
+        // Start beyond the old end (900): the end must move first.
+        let (_, v) = edit_in(&mut lib, id, &bounds(2000, 3000), at(2)).unwrap();
+        assert_eq!((v.segments[0].start_ms, v.segments[0].end_ms), (2000, 3000));
+        let (_, v) = edit_in(&mut lib, id, &bounds(-5, 100), at(2)).unwrap();
+        assert_eq!((v.segments[0].start_ms, v.segments[0].end_ms), (0, 100));
+        let fav = EditOp::SetFavorite {
+            index: 0,
+            favorite: true,
+        };
+        assert!(edit_in(&mut lib, id, &fav, at(2)).unwrap().1.segments[0].favorite);
+        let levels = stacks().get(&id).unwrap().levels.len();
+        edit_in(&mut lib, id, &fav, at(2)).unwrap();
+        assert_eq!(stacks().get(&id).unwrap().levels.len(), levels);
+        close_project(id.to_string()).unwrap();
+    }
+
+    #[test]
+    fn renaming_a_numbered_voice_undoes_with_its_summary() {
+        let mut p = project("Revue", &["bonjour"], 1);
+        p.segments[0].speaker = Some("Intervenant 1".into());
+        p.summary = Some("Intervenant 1 propose un plan".into());
+        let id = p.id;
+        let (_dir, mut lib) = library_with(vec![p]);
+        open(&lib, id).unwrap();
+        let rename = EditOp::RenameSpeaker {
+            from: "Intervenant 1".into(),
+            to: "Lea".into(),
+        };
+        let (_, v) = edit_in(&mut lib, id, &rename, at(2)).unwrap();
+        assert_eq!(v.summary.as_deref(), Some("Lea propose un plan"));
+        let (_, v) = undo_in(&mut lib, id, at(3)).unwrap();
+        assert_eq!(v.summary.as_deref(), Some("Intervenant 1 propose un plan"));
+        assert_eq!(v.speakers, ["Intervenant 1"]);
         close_project(id.to_string()).unwrap();
     }
 }
