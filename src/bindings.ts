@@ -2101,7 +2101,8 @@ async exportProjectText(id: string, format: ExportFormat, options: ExportOptions
 /**
  * Writes the project to `path`, which the user picked in a save dialog, and
  * returns the path written. Also what `FileSettings::auto_export` runs. An existing file is replaced: the dialog asked.
- * `NotFound`; `InvalidInput` as above; `Io`.
+ * `NotFound`; `InvalidInput` as above (and for a relative path or a folder);
+ * `Io`.
  */
 async exportProject(id: string, format: ExportFormat, path: string, options: ExportOptions) : Promise<Result<string, ApiError>> {
     try {
