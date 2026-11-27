@@ -1,0 +1,5 @@
+# sherpa-onnx ships its Windows static libraries built with /MT (static CRT).
+# Rust must link the same CRT, see README.md, "Building". This file only
+# applies when cargo runs from this folder.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
