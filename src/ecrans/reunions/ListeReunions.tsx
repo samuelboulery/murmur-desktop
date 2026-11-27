@@ -45,6 +45,10 @@ export const ListeReunions = () => {
   const [saisie, setSaisie] = useState("");
   const [recherche, setRecherche] = useState("");
   const [reunions, setReunions] = useState<MeetingListItem[] | null>(null);
+  // The library holds meetings, whatever the search shows: the search field
+  // and the question stay mounted (and keep their text) while a search that
+  // found nothing is cleared.
+  const [peuplee, setPeuplee] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurAction, setErreurAction] = useState<string | null>(null);
   const [reglages, setReglages] = useState<MurmurSettings | null>(null);
@@ -65,6 +69,8 @@ export const ListeReunions = () => {
     const r = await lire(commands.listMeetings(recherche));
     if (r.ok) {
       setReunions(r.data);
+      if (r.data.length > 0) setPeuplee(true);
+      else if (recherche === "") setPeuplee(false);
       setErreur(null);
     } else setErreur(libelleErreur(t, r));
   }, [recherche, t]);
@@ -160,7 +166,7 @@ export const ListeReunions = () => {
         <Traitements jobs={etat.jobs} surErreur={setErreurAction} />
       )}
 
-      {(reunions?.length ?? 0) > 0 || recherche !== "" ? (
+      {peuplee || recherche !== "" ? (
         <>
           <div className="flex items-center justify-between gap-petit">
             <ChampRecherche
@@ -212,7 +218,7 @@ export const ListeReunions = () => {
           texte={t("aucunResultat.texte")}
           icone={<Search size={28} aria-hidden="true" />}
         />
-      ) : sansReunion ? (
+      ) : sansReunion && !peuplee ? (
         !erreur && (
           <EtatVide
             titre={t("vide.titre")}
