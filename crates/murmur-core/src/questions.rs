@@ -8,6 +8,8 @@
 //! by the caller, and lengths are counted in `char`s.
 
 use chrono::{DateTime, TimeZone, Utc};
+use once_cell::sync::Lazy;
+use regex::Regex;
 use uuid::Uuid;
 
 use crate::export::{self, french_long_date, ExportOptions, Format};
@@ -81,10 +83,10 @@ pub fn chunk_instructions(question: &str, language: &str, rank: usize, total: us
 /// True for "RIEN", "Rien.", "rien": an empty finding, whatever the case
 /// and the punctuation (`estRien`).
 pub fn is_nothing(finding: &str) -> bool {
-    finding
-        .trim_matches(|c: char| !c.is_alphanumeric())
-        .to_uppercase()
-        == NOTHING
+    // Blanks and punctuation only, as on the Mac: a symbol or a letter stays.
+    static EDGES: Lazy<Regex> =
+        Lazy::new(|| Regex::new(r"^[\s\p{P}]+|[\s\p{P}]+$").expect("literal pattern is valid"));
+    EDGES.replace_all(finding, "").to_uppercase() == NOTHING
 }
 
 /// A question on one transcription (`Resume.reponseParEtapes`): the model
@@ -417,6 +419,8 @@ mod tests {
             assert!(is_nothing(nothing), "{nothing}");
         }
         assert!(!is_nothing("Rien de neuf sur le budget."));
+        // Only blanks and punctuation are trimmed: a symbol is not.
+        assert!(!is_nothing("+RIEN"));
         assert!(!is_nothing(""));
     }
 
