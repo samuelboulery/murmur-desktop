@@ -86,7 +86,7 @@
     "copierCeTexte": "Copier ce texte"
   },
   "sansModele": {
-    "message": "Aucun modèle de transcription n'est installé : rien ne peut être dicté.",
+    "message": "Aucun modèle de transcription n'est choisi : rien ne peut être dicté.",
     "action": "Ouvrir Modèles"
   },
   "echecModele": {

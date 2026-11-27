@@ -239,7 +239,7 @@ test("premier lancement sans modèle : la bannière mène à Modèles", async ({
 
   await page.goto("/?accueil");
   await expect(
-    page.getByText("Aucun modèle de transcription n'est installé"),
+    page.getByText("Aucun modèle de transcription n'est choisi"),
   ).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/dictees-sans-modele.png` });
   await reglesDA(page);

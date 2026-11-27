@@ -86,7 +86,7 @@
     "copierCeTexte": "Copy this text"
   },
   "sansModele": {
-    "message": "No transcription model is installed: nothing can be dictated.",
+    "message": "No transcription model is chosen: nothing can be dictated.",
     "action": "Open Models"
   },
   "echecModele": {

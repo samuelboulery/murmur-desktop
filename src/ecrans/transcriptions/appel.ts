@@ -8,6 +8,14 @@ export type Reponse<T> =
   | { ok: true; data: T }
   | { ok: false; code: ApiError["code"] | "ipc"; message: string };
 
+/** Codes whose translation says it all: Rust's English detail adds nothing. */
+const SANS_DETAIL: readonly string[] = [
+  "not_found",
+  "busy",
+  "no_transcription_model",
+  "missing_model",
+];
+
 /** Codes the screen words itself; the others show Rust's message as it is. */
 const CODES_TRADUITS = [
   "not_found",
@@ -38,7 +46,9 @@ export const appeler = async <T>(
     return {
       ok: false,
       code: r.error.code,
-      message: [base, r.error.message].filter(Boolean).join(" "),
+      message: SANS_DETAIL.includes(r.error.code)
+        ? base
+        : [base, r.error.message].filter(Boolean).join(" "),
     };
   } catch (e) {
     console.error("command rejected:", e);
