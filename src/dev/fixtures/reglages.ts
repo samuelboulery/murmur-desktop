@@ -1,0 +1,55 @@
+import type { AppSettings, ShortcutBinding } from "@/bindings";
+
+const binding = (
+  id: string,
+  name: string,
+  current: string,
+): ShortcutBinding => ({
+  id,
+  name,
+  description: "",
+  default_binding: current,
+  current_binding: current,
+});
+
+/** A user who finished onboarding, on Windows, with a downloaded model. */
+export const settings: AppSettings = {
+  onboarding_completed: true,
+  selected_model: "parakeet-tdt-0.6b-v3",
+  selected_language: "fr",
+  spoken_languages: ["fr", "en"],
+  app_language: "fr",
+  bindings: {
+    transcribe: binding("transcribe", "Transcribe", "ctrl+space"),
+    cancel: binding("cancel", "Cancel", "escape"),
+  },
+  shortcut_activation: "push_to_talk",
+  audio_feedback: true,
+  audio_feedback_volume: 0.5,
+  sound_theme: "marimba",
+  start_hidden: false,
+  autostart_enabled: false,
+  always_on_microphone: false,
+  selected_microphone: null,
+  selected_output_device: null,
+  translate_to_english: false,
+  overlay_position: "bottom",
+  debug_mode: false,
+  log_level: "info",
+  custom_words: [],
+  text_replacements: [],
+  meeting_auto_summary: true,
+  model_unload_timeout: "min_5",
+  history_limit: 500,
+  recording_retention_period: "preserve_limit",
+  paste_method: "ctrl_v",
+  clipboard_handling: "dont_modify",
+  auto_submit: false,
+  post_process_enabled: false,
+  post_process_providers: [],
+  post_process_prompts: [],
+  post_process_selected_prompt_id: null,
+  mute_while_recording: false,
+  append_trailing_space: true,
+  experimental_enabled: false,
+};
