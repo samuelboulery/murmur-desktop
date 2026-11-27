@@ -77,7 +77,7 @@ impl TranscriptionManager {
             active_model,
             setup,
             ..
-        } = self.batch_context(&audio)?;
+        } = self.batch_context(&audio, None)?;
 
         let backend = settings.vad_backend;
         let app_handle = self.app_handle.clone();
@@ -166,6 +166,16 @@ impl TranscriptionManager {
         audio: &[f32],
         control: &dyn ChunkControl,
     ) -> Result<Option<SpeechTranscription>> {
+        self.transcribe_speech_in(audio, None, control)
+    }
+
+    /// `transcribe_speech` in `language` (`None` or "auto": the dictation's).
+    pub fn transcribe_speech_in(
+        &self,
+        audio: &[f32],
+        language: Option<&str>,
+        control: &dyn ChunkControl,
+    ) -> Result<Option<SpeechTranscription>> {
         let started = Instant::now();
         let total = audio.len();
         self.touch_activity();
@@ -175,7 +185,7 @@ impl TranscriptionManager {
             active_model,
             setup,
             ..
-        } = self.batch_context(audio)?;
+        } = self.batch_context(audio, language)?;
 
         // Where the speech is.
         let mut scorer = create_detector(settings.vad_backend, &self.app_handle)?;

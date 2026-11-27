@@ -194,12 +194,15 @@
       "trop": "{{n}} rules after adding, {{max}} at most: nothing is added.",
       "ajoutees_one": "{{count}} rule added, {{ecartees}} already present skipped.",
       "ajoutees_other": "{{count}} rules added, {{ecartees}} already present skipped.",
+      "importees_one": "{{count}} rule added, {{ignorees}} skipped.",
+      "importees_other": "{{count}} rules added, {{ignorees}} skipped.",
       "exportees_one": "{{count}} rule exported.",
       "exportees_other": "{{count}} rules exported.",
       "import": {
-        "json": "{{nom}} is not a valid dictionary.",
-        "vide": "No rule in {{nom}}.",
-        "illisible": "Unreadable file ({{nom}})."
+        "echec": "Import of {{nom}} failed: {{detail}}"
+      },
+      "export": {
+        "echec": "Export failed: {{detail}}"
       }
     }
   },

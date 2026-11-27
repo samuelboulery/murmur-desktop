@@ -30,6 +30,7 @@ pub mod library;
 pub mod modes;
 mod questions;
 pub mod recording;
+pub mod replacements;
 pub mod settings;
 pub mod text_model;
 #[allow(dead_code, unused_variables)]

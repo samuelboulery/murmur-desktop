@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { Download } from "lucide-react";
+import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { Bouton, ChampTexte, Groupe, Icone, Rangee, ZoneTexte } from "@/ui";
 import { ChampNombre, usePlage } from "../controles";
+import { libelleErreur } from "../erreur";
 import {
   MAX_REMPLACEMENTS,
   MAX_VOCABULAIRE,
   PONCTUATION_FR,
   fusionner,
-  lireRemplacements,
   termesVocabulaire,
   type Remplacement,
 } from "../dictionnaire";
@@ -186,10 +188,9 @@ const Vocabulaire = () => {
 
 const Remplacements = () => {
   const { t } = useTranslation("reglages");
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, refreshSettings } = useSettings();
   const [lignes, setLignes] = useState<Remplacement[]>([]);
   const [bilan, setBilan] = useState<Bilan | null>(null);
-  const fichier = useRef<HTMLInputElement>(null);
   const reglees = settings?.text_replacements ?? [];
   const cle = JSON.stringify(reglees);
 
@@ -231,50 +232,78 @@ const Remplacements = () => {
     });
   };
 
-  const importer = async (e: ChangeEvent<HTMLInputElement>) => {
-    const choisi = e.target.files?.[0];
-    e.target.value = "";
-    if (!choisi) return;
+  // The system pickers, and the file itself is read and written by the
+  // backend (`import_replacements`, `export_replacements`).
+  const importer = async () => {
     try {
-      ajouter(lireRemplacements(await lireFichier(choisi), choisi.name));
-    } catch (err) {
-      const code = err instanceof Error ? err.message : "";
-      console.error("replacements import failed:", err);
+      const choisi = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: "JSON, CSV", extensions: ["json", "csv", "txt"] }],
+      });
+      if (typeof choisi !== "string") return;
+      const nom = choisi.split(/[\\/]/).pop() ?? choisi;
+      const r = await commands.importReplacements(choisi);
+      if (r.status === "error") {
+        console.error("replacements import refused:", r.error);
+        setBilan({
+          message: t("texte.remplacements.import.echec", {
+            nom,
+            detail: libelleErreur(t, r.error),
+          }),
+          erreur: true,
+        });
+        return;
+      }
+      await refreshSettings();
       setBilan({
-        message: t(
-          code === "json" || code === "vide"
-            ? `texte.remplacements.import.${code}`
-            : "texte.remplacements.import.illisible",
-          { nom: choisi.name },
-        ),
+        message: t("texte.remplacements.importees", {
+          count: r.data.added,
+          ignorees: r.data.ignored,
+        }),
+        erreur: false,
+      });
+    } catch (e) {
+      console.error("replacements import failed:", e);
+      setBilan({
+        message: t("texte.remplacements.import.echec", {
+          nom: "",
+          detail: String(e),
+        }),
         erreur: true,
       });
     }
   };
 
-  // The browser's own download: no file permission to grant to the window.
-  const exporter = () => {
-    const blob = new Blob(
-      [
-        JSON.stringify(
-          lignes.filter((r) => r.from.trim()),
-          null,
-          2,
-        ),
-      ],
-      {
-        type: "application/json",
-      },
-    );
-    const lien = document.createElement("a");
-    lien.href = URL.createObjectURL(blob);
-    lien.download = "murmur-dictionnaire.json";
-    lien.click();
-    URL.revokeObjectURL(lien.href);
-    setBilan({
-      message: t("texte.remplacements.exportees", { count: lignes.length }),
-      erreur: false,
-    });
+  const exporter = async () => {
+    try {
+      const chemin = await save({
+        defaultPath: "murmur-dictionnaire.json",
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (!chemin) return;
+      const r = await commands.exportReplacements(chemin);
+      if (r.status === "error") {
+        console.error("replacements export refused:", r.error);
+        setBilan({
+          message: t("texte.remplacements.export.echec", {
+            detail: libelleErreur(t, r.error),
+          }),
+          erreur: true,
+        });
+        return;
+      }
+      setBilan({
+        message: t("texte.remplacements.exportees", { count: r.data }),
+        erreur: false,
+      });
+    } catch (e) {
+      console.error("replacements export failed:", e);
+      setBilan({
+        message: t("texte.remplacements.export.echec", { detail: String(e) }),
+        erreur: true,
+      });
+    }
   };
 
   const modifier = (i: number, champ: keyof Remplacement, valeur: string) =>
@@ -336,21 +365,15 @@ const Remplacements = () => {
           >
             {t("texte.remplacements.ponctuation")}
           </Bouton>
-          <Bouton onClick={() => fichier.current?.click()}>
+          <Bouton onClick={() => void importer()}>
             {t("texte.remplacements.importer")}
           </Bouton>
-          <Bouton disabled={lignes.length === 0} onClick={exporter}>
+          <Bouton
+            disabled={lignes.length === 0}
+            onClick={() => void exporter()}
+          >
             {t("texte.remplacements.exporter")}
           </Bouton>
-          <input
-            ref={fichier}
-            type="file"
-            accept=".json,.csv,.txt,application/json,text/csv,text/plain"
-            hidden
-            aria-hidden="true"
-            tabIndex={-1}
-            onChange={(e) => void importer(e)}
-          />
         </div>
         <Resultat bilan={bilan} />
       </div>

@@ -367,6 +367,13 @@ Speakers always prefix their segments, as on the Mac.
 
 To retire: `meeting_text`, `export_meeting`, `meeting_file_name`.
 
+## Replacements file (`replacements.rs`, K1)
+
+| Command | Does | Errors | Called from |
+| --- | --- | --- | --- |
+| `import_replacements(path) -> { added, ignored }` | adds the rules of a JSON or CSV file to `text_replacements` and saves; `ignored` counts duplicates and lines that are not a rule | `invalid_input` (relative path, folder, over 1 MiB, not UTF-8, bad JSON, past 200 rules: nothing changes), `io` | settings, Text |
+| `export_replacements(path) -> number` | writes the list as the Mac's JSON, returns the count | `invalid_input`, `io` | settings, Text |
+
 ## Windows (`windows.rs`)
 
 Labels: `main`, `recording_overlay` (HUD), `pastille`, `carnet`, `panneau`.

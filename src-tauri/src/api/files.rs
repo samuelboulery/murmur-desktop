@@ -110,8 +110,11 @@ trait Backend: Send + Sync {
     fn transcribe(
         &self,
         samples: &[f32],
+        language: Option<&str>,
         control: &dyn ChunkControl,
     ) -> Result<Option<(Vec<SpokenSpan>, String)>>;
+    /// Holds (or frees) the model: it can't change or unload while held.
+    fn hold_model(&self, held: bool);
     fn settings(&self) -> FileSettings;
     /// Saves the project to the library and tells the screens.
     fn save(&self, project: &Project) -> Result<()>;
@@ -281,6 +284,7 @@ impl Queue {
         let Some((id, paths, cancel)) = self.next_waiting() else {
             return false;
         };
+        backend.hold_model(true);
         self.set_state(backend, &id, FileJobState::Transcribing { percent: 0 });
         let state = match self.transcribe(backend, &id, &paths, &cancel) {
             Ok(Outcome::Saved(project_id)) => FileJobState::Done { project_id },
@@ -292,6 +296,8 @@ impl Queue {
                 }
             }
         };
+        // Kept for the next waiting job, freed when the queue runs dry.
+        backend.hold_model(self.next_waiting().is_some());
         self.set_state(backend, &id, state);
         true
     }
@@ -306,6 +312,7 @@ impl Queue {
         let started = Instant::now();
         let mut tracks = Vec::new();
         let mut language = String::new();
+        let settings = backend.settings();
         let mut audio_secs: f64 = 0.0;
         for (index, path) in paths.iter().enumerate() {
             if cancel.load(Ordering::Acquire) {
@@ -326,7 +333,7 @@ impl Queue {
                 count: paths.len(),
             };
             let Some((spans, spoken)) = backend
-                .transcribe(&samples, &control)
+                .transcribe(&samples, settings.language.as_deref(), &control)
                 .map_err(|e| anyhow!("Transcription impossible pour {name} : {e:#}"))?
             else {
                 return Ok(Outcome::Cancelled);
@@ -340,7 +347,6 @@ impl Queue {
             };
             tracks.push(pipeline::track_from_spans(&label, &spans));
         }
-        let settings = backend.settings();
         let names: Vec<String> = paths.iter().map(|p| file_name(p)).collect();
         let project = build_project(
             &names,
@@ -562,6 +568,7 @@ impl Backend for AppBackend {
     fn transcribe(
         &self,
         samples: &[f32],
+        language: Option<&str>,
         control: &dyn ChunkControl,
     ) -> Result<Option<(Vec<SpokenSpan>, String)>> {
         let tm = self
@@ -569,8 +576,14 @@ impl Backend for AppBackend {
             .try_state::<Arc<TranscriptionManager>>()
             .ok_or_else(|| anyhow!("The transcription engine is not ready"))?;
         Ok(tm
-            .transcribe_speech(samples, control)?
+            .transcribe_speech_in(samples, language, control)?
             .map(|speech| (speech.spans, speech.language)))
+    }
+
+    fn hold_model(&self, held: bool) {
+        if let Some(tm) = self.app.try_state::<Arc<TranscriptionManager>>() {
+            tm.set_file_job_active(held);
+        }
     }
 
     fn settings(&self) -> FileSettings {
@@ -677,6 +690,12 @@ mod tests {
         settings: Mutex<Option<FileSettings>>,
         /// Cancels this job from inside its transcription.
         cancel_inside: Mutex<Option<(Arc<Queue>, String)>>,
+        /// The language each transcription was asked for.
+        languages: Mutex<Vec<Option<String>>>,
+        /// Every hold and release of the model, in order.
+        holds: Mutex<Vec<bool>>,
+        /// Fails each transcription.
+        fail: bool,
     }
 
     impl Backend for Fake {
@@ -692,8 +711,16 @@ mod tests {
         fn transcribe(
             &self,
             samples: &[f32],
+            language: Option<&str>,
             control: &dyn ChunkControl,
         ) -> Result<Option<(Vec<SpokenSpan>, String)>> {
+            self.languages
+                .lock()
+                .unwrap()
+                .push(language.map(str::to_string));
+            if self.fail {
+                return Err(anyhow!("engine down"));
+            }
             if let Some((queue, id)) = self.cancel_inside.lock().unwrap().take() {
                 queue.cancel(self, &id).unwrap();
             }
@@ -707,6 +734,9 @@ mod tests {
                 text: "Phrase de synthèse.".into(),
             };
             Ok(Some((vec![span], "fr".into())))
+        }
+        fn hold_model(&self, held: bool) {
+            self.holds.lock().unwrap().push(held);
         }
         fn settings(&self) -> FileSettings {
             self.settings.lock().unwrap().clone().unwrap_or_default()
@@ -863,6 +893,52 @@ mod tests {
             queue.cancel(&backend, "unknown").unwrap_err().code,
             ApiErrorCode::NotFound
         );
+    }
+
+    #[test]
+    fn the_files_language_reaches_the_engine() {
+        let dir = tempfile::tempdir().unwrap();
+        write_wav(&dir.path().join("a.wav"));
+        let (queue, backend) = (Queue::default(), Fake::default());
+        *backend.settings.lock().unwrap() = Some(FileSettings {
+            language: Some("es".into()),
+            ..FileSettings::default()
+        });
+        queue
+            .add(&backend, vec![path(&dir, "a.wav")], false)
+            .unwrap();
+        while queue.run_next(&backend) {}
+        assert_eq!(*backend.languages.lock().unwrap(), [Some("es".to_string())]);
+    }
+
+    #[test]
+    fn the_model_is_held_during_jobs_and_freed_on_error_and_cancel() {
+        let dir = tempfile::tempdir().unwrap();
+        write_wav(&dir.path().join("a.wav"));
+        write_wav(&dir.path().join("b.wav"));
+        let queue = Arc::new(Queue::default());
+        let backend = Fake::default();
+        let jobs = queue
+            .add(
+                &backend,
+                vec![path(&dir, "a.wav"), path(&dir, "b.wav")],
+                false,
+            )
+            .unwrap();
+        *backend.cancel_inside.lock().unwrap() = Some((Arc::clone(&queue), jobs[0].id.clone()));
+        while queue.run_next(&backend) {}
+        // a is cancelled with b waiting: still held; b ends the queue: freed.
+        assert_eq!(*backend.holds.lock().unwrap(), [true, true, true, false]);
+
+        let failing = Fake {
+            fail: true,
+            ..Fake::default()
+        };
+        queue
+            .add(&failing, vec![path(&dir, "a.wav")], false)
+            .unwrap();
+        while queue.run_next(&failing) {}
+        assert_eq!(*failing.holds.lock().unwrap(), [true, false]);
     }
 
     #[test]
