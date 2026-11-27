@@ -1,1 +1,388 @@
-{}
+{
+  "erreurs": {
+    "not_implemented": "This feature is not available yet.",
+    "not_found": "Item not found.",
+    "invalid_input": "Value refused.",
+    "busy": "Another operation is running. Try again in a moment.",
+    "no_text_model": "No text model is ready.",
+    "no_transcription_model": "No transcription model is ready.",
+    "missing_model": "A model is missing. Download it in the Models section.",
+    "missing_tool": "A tool of the engine is missing from the installation.",
+    "permission_denied": "Permission denied.",
+    "unsupported": "Not available on this system.",
+    "cancelled": "Operation cancelled.",
+    "io": "Could not read or write.",
+    "network": "The network does not answer.",
+    "internal": "Something went wrong."
+  },
+  "sommaire": {
+    "nom": "Settings sections",
+    "chercher": "Search settings",
+    "aucun": "No setting found."
+  },
+  "sections": {
+    "dictee": {
+      "nom": "Dictation",
+      "detail": "Language, microphone, permissions"
+    },
+    "raccourcis": {
+      "nom": "Shortcuts",
+      "detail": "Keyboard"
+    },
+    "texte": {
+      "nom": "Text",
+      "detail": "Pasting, vocabulary"
+    },
+    "fichiers": {
+      "nom": "Files",
+      "detail": "Language, export"
+    },
+    "reunions": {
+      "nom": "Meetings",
+      "detail": "Detection, summary"
+    },
+    "historique": {
+      "nom": "History",
+      "detail": "Duration, trash"
+    },
+    "avance": {
+      "nom": "Advanced",
+      "detail": "Pasting, acceleration"
+    },
+    "apropos": {
+      "nom": "About",
+      "detail": "Version, licenses"
+    },
+    "debug": {
+      "nom": "Debug",
+      "detail": "Developer tools"
+    }
+  },
+  "nombre": {
+    "plage": "From {{min}} to {{max}}{{unite}}",
+    "jours": "days"
+  },
+  "raccourci": {
+    "definir": "Set",
+    "invite": "Type the shortcut…",
+    "aucun": "no shortcut",
+    "saisie": "{{titre}}: listening, click to cancel",
+    "modifier": "{{titre}}: {{raccourci}}, change",
+    "effacer": "Clear",
+    "parDefaut": "Default"
+  },
+  "dictee": {
+    "langue": {
+      "titre": "Language",
+      "langue": "Language",
+      "auto": "Automatic detection"
+    },
+    "pendant": {
+      "titre": "During dictation",
+      "hesitations": "Remove hesitations (\"uh\", \"um\")",
+      "hesitationsAide": "Applied to the final text before the dictionary, without going through the text model.",
+      "sons": "Sound at the start and end of dictation",
+      "couperSon": "Mute other apps during dictation",
+      "couperSonAide": "The audio output is muted while listening, then restored. An output that is already muted is left alone."
+    },
+    "micro": {
+      "titre": "Microphone",
+      "micro": "Microphone",
+      "parDefaut": "System default microphone",
+      "debranche": "Chosen microphone, unplugged",
+      "aideParDefaut": "The system default microphone follows Windows changes.",
+      "aideChoisi": "Unplugged when you dictate: the system default microphone takes over.",
+      "sortie": "Sound output",
+      "sortieAide": "Where the start and end sounds play."
+    },
+    "fenetre": {
+      "titre": "Dictation window",
+      "fenetre": "Dictation window",
+      "fenetreAide": "Pill: microphone and gauge only. None: nothing on screen, errors stay shown.",
+      "styles": {
+        "live": "Pill with live text",
+        "minimal": "Pill",
+        "none": "None"
+      },
+      "position": "Window position",
+      "positionAide": "At the edge of the screen, above or below the text being typed.",
+      "positions": {
+        "bottom": "Bottom of the screen",
+        "top": "Top of the screen"
+      }
+    },
+    "audio": {
+      "titre": "Dictation audio",
+      "garder": "Keep the audio of each pasted dictation",
+      "efface": "Erased after",
+      "durees": {
+        "preserve_limit": "Following the history limit",
+        "days_3": "3 days",
+        "weeks_2": "2 weeks",
+        "months_3": "3 months"
+      },
+      "dossier": "Recordings folder",
+      "afficher": "Show folder",
+      "note": "One file per dictation, on this computer only. Transcribing a file transcribes it again."
+    },
+    "session": {
+      "titre": "Login",
+      "ouvrir": "Open murmur when you sign in"
+    },
+    "permissions": {
+      "titre": "Permissions",
+      "micro": "Microphone",
+      "microAide": "Windows must let murmur listen to the microphone.",
+      "verifier": "Check permissions…",
+      "accordee": "The microphone is allowed.",
+      "refusee": "The microphone is denied: the Windows privacy settings open.",
+      "echec": "The microphone permission could not be read."
+    }
+  },
+  "raccourcis": {
+    "titre": "Keyboard",
+    "note": "Click a shortcut, then type the key or combination. Escape cancels.",
+    "dicter": "Dictate",
+    "dicterAide": "A combination is swallowed: the app in front does not receive it.",
+    "declenchement": "Trigger",
+    "declenchementAide": "Escape cancels a dictation in progress, in every mode.",
+    "modes": {
+      "push_to_talk": "Hold the key",
+      "toggle": "Short press, next press to paste",
+      "hold_or_toggle": "Hold, or short press then next press"
+    },
+    "suivant": "Next mode",
+    "suivantAide": "Switches to the next dictation mode, from any app. Its name shows next to the icon.",
+    "repere": "Meeting marker",
+    "repereAide": "Drops a marker in the current recording. Active during a recording only.",
+    "carnet": "Meeting notebook",
+    "carnetAide": "Opens or closes the notebook. Active during a recording only."
+  },
+  "texte": {
+    "collage": {
+      "titre": "Pasting",
+      "avant": "Wait before {{touche}}",
+      "apres": "Clipboard restored after",
+      "note": "Only lengthen it if an app pastes the old clipboard content."
+    },
+    "vocabulaire": {
+      "titre": "Vocabulary",
+      "libelle": "Vocabulary, one term per line or separated by commas",
+      "exemple": "ACME, Kubernetes, Ms. Smith",
+      "importer": "Import a CSV…",
+      "note": "One term per line, or separated by commas: proper nouns, acronyms, jargon. {{n}} of {{max}}.",
+      "trop": "{{n}} terms after adding, {{max}} at most: nothing is added.",
+      "aucunTerme": "No term in {{nom}}.",
+      "illisible": "Unreadable file ({{nom}}).",
+      "importe_one": "{{count}} term added, {{ecartes}} already present skipped.",
+      "importe_other": "{{count}} terms added, {{ecartes}} already present skipped."
+    },
+    "remplacements": {
+      "titre": "Replacements",
+      "aucun": "No replacement.",
+      "dicte": "Dictated word",
+      "remplace": "Replaced by",
+      "dicteRegle": "Dictated word, rule {{n}}",
+      "remplaceRegle": "Replaced by, rule {{n}}",
+      "supprimer": "Delete rule {{n}}",
+      "ajouter": "Add",
+      "ponctuation": "Dictated punctuation",
+      "ponctuationAide": "Adds \"virgule\", \"à la ligne\", \"point d'interrogation\"… in French",
+      "importer": "Import…",
+      "exporter": "Export…",
+      "note": "A whole word or phrase, ignoring case and accents. The first matching rule wins. {{max}} rules at most.",
+      "trop": "{{n}} rules after adding, {{max}} at most: nothing is added.",
+      "ajoutees_one": "{{count}} rule added, {{ecartees}} already present skipped.",
+      "ajoutees_other": "{{count}} rules added, {{ecartees}} already present skipped.",
+      "exportees_one": "{{count}} rule exported.",
+      "exportees_other": "{{count}} rules exported.",
+      "import": {
+        "json": "{{nom}} is not a valid dictionary.",
+        "vide": "No rule in {{nom}}.",
+        "illisible": "Unreadable file ({{nom}})."
+      }
+    }
+  },
+  "fichiers": {
+    "transcription": {
+      "titre": "File transcription",
+      "langue": "Language of files",
+      "dictee": "The dictation's",
+      "note": "For file transcription and meeting recordings."
+    },
+    "export": {
+      "titre": "Export options",
+      "horodatage": "Timestamp each segment",
+      "horodatageAide": "txt, md, html and docx documents: one line per segment, preceded by its start.",
+      "fin": "With the end time",
+      "millisecondes": "With milliseconds",
+      "caracteres": "Subtitles, characters per line",
+      "caracteresAide": "0: no line break.",
+      "lignes": "Several lines per subtitle",
+      "format": "Custom format",
+      "formatAide": "One line per segment, fields {début}, {fin}, {texte}, {locuteur}."
+    },
+    "fin": {
+      "titre": "End of a transcription",
+      "nettoyer": "Clean the text after each transcription",
+      "nettoyerAide": "Repeated segments are merged.",
+      "exporter": "Export after each transcription",
+      "dossier": "Folder",
+      "aCote": "Next to the file",
+      "choisir": "Choose…",
+      "retirer": "Remove",
+      "dossierEchec": "The folder picker could not open."
+    },
+    "formats": {
+      "txt": "Text (txt)",
+      "md": "Markdown (md)",
+      "srt": "Subtitles (srt)",
+      "vtt": "Web subtitles (vtt)",
+      "docx": "Word (docx)",
+      "json": "JSON",
+      "csv": "CSV",
+      "html": "HTML"
+    }
+  },
+  "reunions": {
+    "titre": "Recording and summary",
+    "detecter": "Offer to record when a meeting starts",
+    "detecterAide": "The pill offers it when Zoom, Teams, Meet in a browser… takes the microphone.",
+    "enchainer": "Transcribe and write the summary at once when it stops",
+    "enchainerAide": "Tracks, voices, title and summary follow one another without a click.",
+    "gabarit": "Summary template",
+    "gabaritAide": "What the summary of a meeting recorded with the microphone contains.",
+    "consigne": "Summary instructions",
+    "consigneExemple": "For example: three parts, Context, Open points, Next steps; short sentences",
+    "consigneVide": "Without instructions, the summary is a short recap.",
+    "consigneCompte": "{{n}} characters of {{max}} at most",
+    "markdown": "Write the summary as Markdown",
+    "markdownAide": "In a chosen folder, for example an Obsidian vault",
+    "choisir": "Choose…",
+    "retirer": "Remove",
+    "dossierEchec": "The folder picker could not open.",
+    "position": "Meeting bar position",
+    "positionAide": "You can also drag it with the mouse, and it snaps to the nearest edge.",
+    "ancres": {
+      "auto": "On the call window",
+      "top_left": "Top left",
+      "top_center": "Top center",
+      "top_right": "Top right",
+      "bottom_left": "Bottom left",
+      "bottom_center": "Bottom center",
+      "bottom_right": "Bottom right"
+    }
+  },
+  "historique": {
+    "titre": "Kept dictations",
+    "garder": "Keep dictations in the history",
+    "limite": "Dictations kept at most",
+    "duree": "Dictations kept for",
+    "dureeAide": "0: no limit.",
+    "corbeille": "Trash emptied after",
+    "vider": "Move the history to the trash",
+    "viderBouton": "Move the history to the trash…",
+    "confirmer": {
+      "titre": "Move the whole history to the trash?",
+      "texte": "They stay in the trash for {{jours}} days.",
+      "action": "Move to trash",
+      "annuler": "Cancel"
+    }
+  },
+  "avance": {
+    "titre": "Windows",
+    "note": "What the Mac does not have: how text is pasted, the engine's acceleration, the tray icon.",
+    "collage": "Paste method",
+    "collageAide": "Ctrl+V works nearly everywhere. Change it if an app does not get the text.",
+    "methodes": {
+      "ctrl_v": "Ctrl+V",
+      "direct": "Direct typing",
+      "shift_insert": "Shift+Insert",
+      "ctrl_shift_v": "Ctrl+Shift+V"
+    },
+    "acceleration": {
+      "titre": "Transcription acceleration",
+      "aide": "Graphics card or processor. Automatic picks the fastest.",
+      "auto": "Automatic",
+      "cpu": "Processor"
+    },
+    "icone": "Icon in the system tray",
+    "iconeAide": "Without it, closing the window quits murmur."
+  },
+  "apropos": {
+    "titre": "murmur",
+    "version": "Version",
+    "versionEchec": "The version could not be read.",
+    "credit": "Built from Handy",
+    "creditAide": "murmur is an adaptation of Handy, a free local dictation project.",
+    "projet": "View the project",
+    "licences": "Licenses",
+    "licencesAide": "Handy is under the MIT license. Models keep their own license.",
+    "voir": "View the license",
+    "lienEchec": "The link could not open: {{url}}"
+  },
+  "accueil": {
+    "permissions": {
+      "titre": "Allow the microphone",
+      "texte": "Windows must let murmur listen to your voice. Nothing leaves this computer.",
+      "micro": "Microphone",
+      "microAide": "To hear your voice.",
+      "accordee": "Allowed",
+      "ouvrir": "Open settings",
+      "attente": "Waiting for the permission…",
+      "bilan": "The microphone is required.",
+      "continuer": "Continue",
+      "verification": "The microphone permission could not be read.",
+      "accessibilite": "Accessibility",
+      "accessibiliteAide": "To read the shortcut and write the text for you."
+    },
+    "modele": {
+      "titre": "Choose the transcription model",
+      "texte": "It hears your voice and runs on this computer. You can change it in the Models section.",
+      "recommande": "Recommended",
+      "telecharger": "Download ({{taille}})",
+      "telechargement": "Downloading {{nom}}…",
+      "pret": "Ready",
+      "annuler": "Cancel",
+      "reessayer": "Try again",
+      "echec": "The download of {{nom}} stopped.",
+      "verification": "Checking the file…",
+      "moins": "Show fewer",
+      "aucun": "No model is offered.",
+      "roles": {
+        "pick": "Recommended",
+        "faster": "Faster",
+        "accurate": "More accurate"
+      },
+      "plus_one": "Show the other model",
+      "plus_other": "Show the {{count}} others"
+    },
+    "raccourci": {
+      "titre": "Your shortcut",
+      "texte": "{{geste}}: the text is written in the app in front. Everything stays on this computer.",
+      "geste": {
+        "push_to_talk": "Hold {{touche}}, speak, then release",
+        "toggle": "Press {{touche}}, speak, then press again",
+        "hold_or_toggle": "Hold {{touche}} while speaking, or press once then again"
+      },
+      "changer": "Change the key",
+      "modeleOk": "Model ready, on this computer.",
+      "modeleAttente": "The model is still downloading. Dictation works as soon as it is ready."
+    },
+    "retour": "Back",
+    "plusTard": "Later",
+    "ouvrir": "Open murmur",
+    "remplacer": {
+      "titre": "Choose another model",
+      "texte": "The model in use is no longer supported. Pick one: it will be downloaded, then used."
+    },
+    "etape": {
+      "permissions": "Permissions",
+      "model": "Model",
+      "shortcut": "Shortcut"
+    },
+    "bienvenue": "Welcome to murmur",
+    "etapeSur": "Step {{n}} of {{total}}: {{nom}}",
+    "terminerEchec": "The first launch could not finish: {{message}}"
+  }
+}

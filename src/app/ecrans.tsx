@@ -1,19 +1,11 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  AboutSettings,
-  AdvancedSettings,
-  DebugSettings,
-  GeneralSettings,
-  HistorySettings,
-  MeetingsSettings,
-  ModelsSettings,
-  PostProcessingSettings,
-} from "@/components/settings";
+import { HistorySettings, MeetingsSettings } from "@/components/settings";
+import { EcranModeles } from "@/ecrans/modeles";
+import { EcranReglages } from "@/ecrans/reglages";
 import type { OnboardingStep } from "@/components/onboarding/onboardingStore";
-import { useSettings } from "@/hooks/useSettings";
-import { EtatVide, Icone, Onglets, Page } from "@/ui";
-import { SYMBOLES_RUBRIQUES, useNavigation, type Rubrique } from "./navigation";
+import { EtatVide, Icone, Page } from "@/ui";
+import { SYMBOLES_RUBRIQUES, type Rubrique } from "./navigation";
 
 /** What the Debug page needs from the app: replaying onboarding and migration. */
 export interface OutilsDebug {
@@ -26,45 +18,6 @@ export interface OutilsDebug {
 // rewritten screen lives under src/ecrans/<rubrique>/ and replaces its entry
 // in ECRANS below; when the last one is replaced this file only maps
 // sections to screens.
-
-type SectionReglages =
-  "general" | "advanced" | "postprocessing" | "about" | "debug";
-
-const Reglages = ({ outils }: { outils: OutilsDebug }) => {
-  const { t } = useTranslation("commun");
-  const { settings } = useSettings();
-  const element = useNavigation((s) => s.element);
-  const ouvrir = useNavigation((s) => s.ouvrir);
-  const sections: SectionReglages[] = [
-    "general",
-    "advanced",
-    ...(settings?.post_process_enabled ? (["postprocessing"] as const) : []),
-    "about",
-    ...(settings?.debug_mode ? (["debug"] as const) : []),
-  ];
-  const section = sections.find((s) => s === element) ?? "general";
-  return (
-    <Page
-      titre={t("rubriques.reglages.titre")}
-      sousTitre={t("rubriques.reglages.sousTitre")}
-    >
-      <Onglets
-        aria-label={t("rubriques.reglages.titre")}
-        options={sections.map((s) => ({
-          valeur: s,
-          libelle: t(`sectionsReglages.${s}`),
-        }))}
-        valeur={section}
-        onChange={ouvrir}
-      />
-      {section === "general" && <GeneralSettings />}
-      {section === "advanced" && <AdvancedSettings />}
-      {section === "postprocessing" && <PostProcessingSettings />}
-      {section === "about" && <AboutSettings />}
-      {section === "debug" && <DebugSettings {...outils} />}
-    </Page>
-  );
-};
 
 const AVenir = ({ rubrique }: { rubrique: Rubrique }) => {
   const { t } = useTranslation("commun");
@@ -117,18 +70,8 @@ const ECRANS: Record<Rubrique, (outils: OutilsDebug) => ReactNode> = {
       <MeetingsSettings />
     </Existant>
   ),
-  reglages: (outils) => <Reglages outils={outils} />,
-  modeles: () => <Modeles />,
-};
-
-const Modeles = () => {
-  const aller = useNavigation((s) => s.aller);
-  // The models table scrolls by itself: the page does not.
-  return (
-    <Existant rubrique="modeles" fixe>
-      <ModelsSettings onChangeLanguages={() => aller("reglages", "general")} />
-    </Existant>
-  );
+  reglages: (outils) => <EcranReglages outils={outils} />,
+  modeles: () => <EcranModeles />,
 };
 
 export const Ecran = ({

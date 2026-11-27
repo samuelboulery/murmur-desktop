@@ -1,4 +1,9 @@
-import type { AppSettings, ShortcutBinding } from "@/bindings";
+import type {
+  AppSettings,
+  MurmurSettings,
+  ShortcutBinding,
+  SummaryTemplate,
+} from "@/bindings";
 
 const binding = (
   id: string,
@@ -15,7 +20,7 @@ const binding = (
 /** A user who finished onboarding, on Windows, with a downloaded model. */
 export const settings: AppSettings = {
   onboarding_completed: true,
-  selected_model: "parakeet-tdt-0.6b-v3",
+  selected_model: "canary-1b-v2",
   selected_language: "fr",
   spoken_languages: ["fr", "en"],
   app_language: "fr",
@@ -46,10 +51,83 @@ export const settings: AppSettings = {
   clipboard_handling: "dont_modify",
   auto_submit: false,
   post_process_enabled: false,
-  post_process_providers: [],
+  post_process_provider_id: "openai",
+  post_process_providers: [
+    {
+      id: "openai",
+      label: "OpenAI",
+      base_url: "https://api.openai.com/v1",
+    },
+    {
+      id: "custom",
+      label: "Personnalisé",
+      base_url: "http://localhost:8080/v1",
+      allow_base_url_edit: true,
+    },
+  ],
   post_process_prompts: [],
   post_process_selected_prompt_id: null,
   mute_while_recording: false,
   append_trailing_space: true,
   experimental_enabled: false,
 };
+
+/** murmur's own settings, as a Windows user who changed nothing. */
+export const murmurSettings: MurmurSettings = {
+  modes: [],
+  active_mode_id: null,
+  dictation: {
+    next_mode_shortcut: null,
+    keep_history: true,
+    history_days: 0,
+    trash_days: 30,
+  },
+  meeting: {
+    detect_calls: false,
+    process_after_stop: true,
+    pastille_anchor: "auto",
+    recognize_voices: true,
+    summary_instructions: "",
+    always_record_apps: [],
+    never_record_apps: [],
+    marker_shortcut: null,
+    notebook_shortcut: null,
+    carnet_frame: null,
+  },
+  text_model: {
+    source: "local",
+    local_model: "gemma-4-E2B-it-Q4_0.gguf",
+    ollama_url: "http://127.0.0.1:11434",
+    ollama_model: "",
+  },
+  files: {
+    language: null,
+    auto_cleanup: false,
+    auto_export: false,
+    auto_export_formats: ["txt"],
+    auto_export_dir: null,
+    export_options: {
+      timestamps: false,
+      end_time: false,
+      milliseconds: false,
+      chars_per_line: 0,
+      multiple_lines: true,
+      template: "[{debut}] {texte}",
+      favorites_only: false,
+      with_words: false,
+    },
+  },
+};
+
+export const summaryTemplates: SummaryTemplate[] = [
+  { id: "decisions", name: "Décisions et actions", parts: [] },
+  { id: "general", name: "Résumé général", parts: [] },
+  { id: "equipe", name: "Point d'équipe", parts: [] },
+  { id: "perso", name: "Personnalisé", parts: [] },
+];
+
+/** The settings, or those of a first launch with `?accueil`. */
+export const reglagesSimules = (): AppSettings =>
+  typeof location !== "undefined" && location.search.includes("accueil")
+    ? { ...settings, onboarding_completed: false }
+    : settings;

@@ -1,1 +1,123 @@
-{}
+{
+  "erreurs": {
+    "not_implemented": "This feature is not available yet.",
+    "not_found": "Item not found.",
+    "invalid_input": "Value refused.",
+    "busy": "Another operation is running. Try again in a moment.",
+    "no_text_model": "No text model is ready.",
+    "no_transcription_model": "No transcription model is ready.",
+    "missing_model": "A model is missing. Download it here.",
+    "missing_tool": "The bundled engine is missing from the installation.",
+    "permission_denied": "Permission denied.",
+    "unsupported": "Not available on this system.",
+    "cancelled": "Operation cancelled.",
+    "io": "Could not read or write.",
+    "network": "The server does not answer. Check that it runs and that the address is right.",
+    "internal": "Something went wrong."
+  },
+  "transcription": {
+    "titre": "Voice transcription",
+    "note": "The model that hears your voice. It runs on this computer, nothing is sent.",
+    "disponibles": "Available to download",
+    "aucun": "No model on this computer. Download one below.",
+    "utilise": "In use",
+    "recommande": "Recommended",
+    "choisir": "Use",
+    "supprimer": "Delete",
+    "supprimerUtilise": "Pick another model before deleting this one.",
+    "telecharger": "Download ({{taille}})",
+    "annuler": "Cancel",
+    "telechargement": "Downloading {{nom}}…",
+    "verification": "Checking the file…",
+    "moins": "Show fewer",
+    "plus_one": "Show the other model",
+    "plus_other": "Show the {{count}} others"
+  },
+  "texte": {
+    "titre": "Summary, title and question",
+    "note": "This setting only changes the summary, the automatic title, the questions and the dictation modes. The bundled engine runs inside murmur, on this computer: nothing to install, the model downloads once here and the server stops after five minutes of no use. Ollama has to run alongside with its model installed.",
+    "source": "Text model",
+    "sources": {
+      "local": "Bundled model (Gemma, Qwen…)",
+      "ollama": "Ollama (on this computer)",
+      "remote": "Online service (API key)"
+    },
+    "local": {
+      "modele": "Model",
+      "aucun": "None",
+      "fichier": "File",
+      "telecharge": "Downloaded ({{taille}})",
+      "telecharger": "Download ({{taille}})",
+      "telechargement": "Downloading {{nom}}…",
+      "annuler": "Cancel",
+      "supprimer": "Delete",
+      "autre": "Another file",
+      "choisir": "Choose a .gguf…",
+      "echec": "The download stopped: {{message}}"
+    },
+    "serveur": {
+      "titre": "Local server",
+      "arrete": "Stopped",
+      "demarrage": "Starting…",
+      "enMarche": "Running",
+      "echec": "Failed: {{message}}",
+      "demarrer": "Start",
+      "arreter": "Stop"
+    },
+    "ollama": {
+      "adresse": "Address",
+      "modele": "Model",
+      "rafraichir": "Refresh",
+      "distante": "This address is not on this computer: the transcribed text would be sent there."
+    },
+    "service": {
+      "fournisseur": "Service",
+      "adresse": "Address",
+      "modele": "Model",
+      "cle": "API key",
+      "cleAide": "The key is sent to the chosen service, and nowhere else.",
+      "enregistree": "Key saved",
+      "absente": "No key saved",
+      "saisir": "Enter the key",
+      "remplacer": "Replace",
+      "effacer": "Clear",
+      "enregistrer": "Save",
+      "annuler": "Cancel",
+      "echec": "The setting failed: {{message}}"
+    },
+    "essai": {
+      "titre": "Try the model",
+      "modele": "Sends a short request to {{nom}}.",
+      "aucun": "Pick a model first.",
+      "bouton": "Try",
+      "enCours": "Trying…",
+      "reponse": "{{reponse}} ({{ms}} ms)"
+    },
+    "problemes": {
+      "tool_missing": "The bundled engine is missing from the murmur installation.",
+      "no_local_model": "No bundled model chosen: pick one above.",
+      "not_downloaded": "Bundled model not downloaded yet: download it above.",
+      "no_ollama_model": "No Ollama model chosen: pick one above.",
+      "bad_ollama_url": "Invalid Ollama address. Expected: http://127.0.0.1:11434",
+      "no_remote_model": "No model chosen for this service: enter one above.",
+      "no_api_key": "No API key saved for this service."
+    }
+  },
+  "voix": {
+    "titre": "Meeting voices",
+    "note": "With these models, a meeting's transcription tells the voices of the other side apart: \"Speaker 1\", \"Speaker 2\"…, to rename in the transcript. Everything stays on this computer.",
+    "outilAbsent": "The voice separation tool is missing from the murmur installation.",
+    "modeles": "Models",
+    "telecharges": "Downloaded ({{taille}})",
+    "telecharger": "Download ({{taille}})",
+    "telechargement": "Downloading the voice models…",
+    "annuler": "Cancel",
+    "supprimer": "Delete",
+    "echec": "The download stopped: {{message}}",
+    "reconnaitre": "Recognize voices already named",
+    "reconnaitreAide": "A voice renamed once keeps its name in later transcripts.",
+    "connue": "Voice known to this computer",
+    "oublier": "Forget",
+    "oublierNom": "Forget the voice of {{nom}}"
+  }
+}

@@ -3,8 +3,22 @@
 // command below (data in the file of its section, invented and neutral).
 import type { commands } from "@/bindings";
 import { history } from "./dictees";
-import { models } from "./modeles";
-import { settings } from "./reglages";
+import {
+  MODELE_COURANT,
+  auxModels,
+  knownPeople,
+  localTextModels,
+  marquerTelecharge,
+  modelesSimules,
+  oublierTelecharge,
+  textModelStatus,
+} from "./modeles";
+import {
+  murmurSettings,
+  reglagesSimules,
+  settings,
+  summaryTemplates,
+} from "./reglages";
 import { meetings, meetingsState } from "./reunions";
 
 export type Args = Record<string, unknown>;
@@ -28,16 +42,22 @@ const ok = () => null;
 
 export const commandFixtures: CommandFixtures = {
   // Boot
-  getAppSettings: () => settings,
+  getAppSettings: () => reglagesSimules(),
   getDefaultSettings: () => settings,
   getRetiredModels: () => [],
-  getWindowsMicrophonePermissionStatus: () => ({
-    supported: true,
-    overall_access: "allowed",
-    device_access: "allowed",
-    app_access: "allowed",
-    desktop_app_access: "allowed",
-  }),
+  getWindowsMicrophonePermissionStatus: () => {
+    // `?micro=refuse`: the microphone is denied in the Windows privacy settings.
+    const acces = location.search.includes("micro=refuse")
+      ? "denied"
+      : "allowed";
+    return {
+      supported: true,
+      overall_access: acces,
+      device_access: acces,
+      app_access: acces,
+      desktop_app_access: acces,
+    };
+  },
   initializeEnigo: ok,
   initializeShortcuts: ok,
   isUpdateChecksLocked: () => true,
@@ -66,10 +86,77 @@ export const commandFixtures: CommandFixtures = {
     transcribe: ["auto", "cpu"],
     gpu_devices: [],
   }),
-  getAvailableModels: () => models,
-  getCurrentModel: () => "parakeet-tdt-0.6b-v3",
+  getAvailableModels: () => modelesSimules(),
+  getCurrentModel: () => MODELE_COURANT,
+  downloadModel: (args) => {
+    marquerTelecharge(args.modelId as string);
+    return null;
+  },
+  cancelDownload: (args) => {
+    oublierTelecharge(args.modelId as string);
+    return null;
+  },
+  deleteModel: (args) => {
+    oublierTelecharge(args.modelId as string);
+    return null;
+  },
+  setActiveModel: ok,
+  completeOnboarding: ok,
   getLanguageStatus: () => ({ kind: "selected", language: "fr" }),
   isLanguageDetectorDownloaded: () => true,
+
+  // Réglages et Modèles
+  updateTextReplacements: (args) => {
+    settings.text_replacements =
+      args.replacements as typeof settings.text_replacements;
+    return null;
+  },
+  updateCustomWords: (args) => {
+    settings.custom_words = args.words as string[];
+    return null;
+  },
+  updateHistoryLimit: (args) => {
+    settings.history_limit = args.limit as number;
+    return null;
+  },
+  changeFillerWordRemovalEnabledSetting: (args) => {
+    settings.filler_word_removal_enabled = args.enabled as boolean;
+    return null;
+  },
+  getMurmurSettings: () => murmurSettings,
+  setMurmurSettings: (args) => {
+    Object.assign(murmurSettings, args.settings);
+    return murmurSettings;
+  },
+  listSummaryTemplates: () => summaryTemplates,
+  getTextModelStatus: () => ({
+    ...textModelStatus,
+    source: murmurSettings.text_model.source,
+  }),
+  listLocalTextModels: () => {
+    // `?echec=modeles`: the catalog cannot be read.
+    if (location.search.includes("echec=modeles"))
+      throw { code: "io", message: "cannot read the models folder" };
+    return localTextModels;
+  },
+  downloadTextModel: ok,
+  cancelTextModelDownload: ok,
+  deleteTextModel: ok,
+  startTextServer: ok,
+  stopTextServer: ok,
+  downloadAuxModels: ok,
+  cancelAuxModelsDownload: ok,
+  deleteAuxModels: ok,
+  forgetKnownPerson: ok,
+  testTextModel: () => ({ answer: "Bonjour.", elapsed_ms: 840 }),
+  listOllamaModels: () => ["gemma3:4b", "qwen3:8b"],
+  getVoicesStatus: () => ({
+    enabled: true,
+    tool_found: true,
+    models_ready: false,
+  }),
+  listAuxModels: () => auxModels,
+  listKnownPeople: () => knownPeople,
 
   // Dictées
   getHistoryEntries: () => ({ entries: history, has_more: false }),

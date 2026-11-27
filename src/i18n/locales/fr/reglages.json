@@ -1,1 +1,388 @@
-{}
+{
+  "erreurs": {
+    "not_implemented": "Cette fonction n'est pas encore disponible.",
+    "not_found": "Élément introuvable.",
+    "invalid_input": "Valeur refusée.",
+    "busy": "Une autre opération est en cours. Réessayez dans un instant.",
+    "no_text_model": "Aucun modèle de texte n'est prêt.",
+    "no_transcription_model": "Aucun modèle de transcription n'est prêt.",
+    "missing_model": "Un modèle manque. Téléchargez-le dans la rubrique Modèles.",
+    "missing_tool": "Un outil du moteur est absent de l'installation.",
+    "permission_denied": "Permission refusée.",
+    "unsupported": "Non disponible sur ce système.",
+    "cancelled": "Opération annulée.",
+    "io": "Lecture ou écriture impossible.",
+    "network": "Le réseau ne répond pas.",
+    "internal": "Une erreur est survenue."
+  },
+  "sommaire": {
+    "nom": "Sections des réglages",
+    "chercher": "Chercher un réglage",
+    "aucun": "Aucun réglage trouvé."
+  },
+  "sections": {
+    "dictee": {
+      "nom": "Dictée",
+      "detail": "Langue, micro, permissions"
+    },
+    "raccourcis": {
+      "nom": "Raccourcis",
+      "detail": "Clavier"
+    },
+    "texte": {
+      "nom": "Texte",
+      "detail": "Collage, vocabulaire"
+    },
+    "fichiers": {
+      "nom": "Fichiers",
+      "detail": "Langue, export"
+    },
+    "reunions": {
+      "nom": "Réunions",
+      "detail": "Détection, compte rendu"
+    },
+    "historique": {
+      "nom": "Historique",
+      "detail": "Durée, corbeille"
+    },
+    "avance": {
+      "nom": "Avancé",
+      "detail": "Collage, accélération"
+    },
+    "apropos": {
+      "nom": "À propos",
+      "detail": "Version, licences"
+    },
+    "debug": {
+      "nom": "Débogage",
+      "detail": "Outils de développement"
+    }
+  },
+  "nombre": {
+    "plage": "De {{min}} à {{max}}{{unite}}",
+    "jours": "jours"
+  },
+  "raccourci": {
+    "definir": "Définir",
+    "invite": "Tapez le raccourci…",
+    "aucun": "aucun raccourci",
+    "saisie": "{{titre}} : saisie en cours, cliquer annule",
+    "modifier": "{{titre}} : {{raccourci}}, modifier",
+    "effacer": "Effacer",
+    "parDefaut": "Par défaut"
+  },
+  "dictee": {
+    "langue": {
+      "titre": "Langue",
+      "langue": "Langue",
+      "auto": "Détection automatique"
+    },
+    "pendant": {
+      "titre": "Pendant la dictée",
+      "hesitations": "Retirer les hésitations (« euh », « hum »)",
+      "hesitationsAide": "Appliqué au texte final avant le dictionnaire, sans passer par le modèle de texte.",
+      "sons": "Son au début et à la fin de la dictée",
+      "couperSon": "Couper le son des autres apps pendant la dictée",
+      "couperSonAide": "La sortie audio est coupée pendant l'écoute, puis rétablie. Une sortie déjà muette n'est pas touchée."
+    },
+    "micro": {
+      "titre": "Micro",
+      "micro": "Micro",
+      "parDefaut": "Micro par défaut du système",
+      "debranche": "Micro choisi, débranché",
+      "aideParDefaut": "Le micro par défaut du système suit les changements de Windows.",
+      "aideChoisi": "Débranché au moment de dicter : le micro par défaut du système prend le relais.",
+      "sortie": "Sortie des sons",
+      "sortieAide": "Où jouent le son de début et de fin de dictée."
+    },
+    "fenetre": {
+      "titre": "Fenêtre de dictée",
+      "fenetre": "Fenêtre de dictée",
+      "fenetreAide": "Pilule : micro et jauge seuls. Aucune : rien à l'écran, les erreurs restent affichées.",
+      "styles": {
+        "live": "Pilule avec le texte en direct",
+        "minimal": "Pilule",
+        "none": "Aucune"
+      },
+      "position": "Position de la fenêtre",
+      "positionAide": "Au bord de l'écran, au-dessus ou au-dessous du texte en cours de saisie.",
+      "positions": {
+        "bottom": "En bas de l'écran",
+        "top": "En haut de l'écran"
+      }
+    },
+    "audio": {
+      "titre": "Audio des dictées",
+      "garder": "Garder l'audio de chaque dictée collée",
+      "efface": "Effacé au bout de",
+      "durees": {
+        "preserve_limit": "Selon la limite de l'historique",
+        "days_3": "3 jours",
+        "weeks_2": "2 semaines",
+        "months_3": "3 mois"
+      },
+      "dossier": "Dossier des enregistrements",
+      "afficher": "Afficher le dossier",
+      "note": "Un fichier par dictée, sur cet ordinateur seulement. La transcription d'un fichier le retranscrit."
+    },
+    "session": {
+      "titre": "Ouverture de session",
+      "ouvrir": "Ouvrir murmur à l'ouverture de session"
+    },
+    "permissions": {
+      "titre": "Permissions",
+      "micro": "Micro",
+      "microAide": "Windows doit laisser murmur écouter le micro.",
+      "verifier": "Vérifier les permissions…",
+      "accordee": "Le micro est autorisé.",
+      "refusee": "Le micro est refusé : les réglages de confidentialité de Windows s'ouvrent.",
+      "echec": "La permission du micro n'a pas pu être lue."
+    }
+  },
+  "raccourcis": {
+    "titre": "Clavier",
+    "note": "Cliquez un raccourci, puis tapez la touche ou la combinaison. Échap annule.",
+    "dicter": "Dicter",
+    "dicterAide": "Une combinaison est avalée : l'app au premier plan ne la reçoit pas.",
+    "declenchement": "Déclenchement",
+    "declenchementAide": "Échap annule une dictée en cours, dans tous les modes.",
+    "modes": {
+      "push_to_talk": "Maintenir la touche",
+      "toggle": "Appui bref, appui suivant pour coller",
+      "hold_or_toggle": "Maintenir, ou appui bref puis appui suivant"
+    },
+    "suivant": "Mode suivant",
+    "suivantAide": "Passe au mode de dictée suivant, de n'importe quelle app. Son nom s'affiche à côté de l'icône.",
+    "repere": "Repère de réunion",
+    "repereAide": "Pose un repère dans l'enregistrement en cours. Actif pendant un enregistrement seulement.",
+    "carnet": "Carnet de réunion",
+    "carnetAide": "Ouvre ou ferme le carnet de notes. Actif pendant un enregistrement seulement."
+  },
+  "texte": {
+    "collage": {
+      "titre": "Collage",
+      "avant": "Attente avant {{touche}}",
+      "apres": "Presse-papiers rendu après",
+      "note": "À allonger seulement si une app colle l'ancien contenu du presse-papiers."
+    },
+    "vocabulaire": {
+      "titre": "Vocabulaire",
+      "libelle": "Vocabulaire, un terme par ligne ou séparés par des virgules",
+      "exemple": "SNCF, Kubernetes, Mme Lefèvre",
+      "importer": "Importer un CSV…",
+      "note": "Un terme par ligne, ou séparés par des virgules : noms propres, sigles, jargon. {{n}} sur {{max}}.",
+      "trop": "{{n}} termes après ajout, {{max}} au plus : rien n'est ajouté.",
+      "aucunTerme": "Aucun terme dans {{nom}}.",
+      "illisible": "Fichier illisible ({{nom}}).",
+      "importe_one": "{{count}} terme ajouté, {{ecartes}} déjà présent(s) écarté(s).",
+      "importe_other": "{{count}} termes ajoutés, {{ecartes}} déjà présent(s) écarté(s)."
+    },
+    "remplacements": {
+      "titre": "Remplacements",
+      "aucun": "Aucun remplacement.",
+      "dicte": "Mot dicté",
+      "remplace": "Remplacé par",
+      "dicteRegle": "Mot dicté, règle {{n}}",
+      "remplaceRegle": "Remplacé par, règle {{n}}",
+      "supprimer": "Supprimer la règle {{n}}",
+      "ajouter": "Ajouter",
+      "ponctuation": "Ponctuation dictée",
+      "ponctuationAide": "Ajoute « virgule », « à la ligne », « point d'interrogation »… en français",
+      "importer": "Importer…",
+      "exporter": "Exporter…",
+      "note": "Mot ou expression entière, sans tenir compte de la casse ni des accents. La première règle qui correspond gagne. {{max}} règles au plus.",
+      "trop": "{{n}} règles après ajout, {{max}} au plus : rien n'est ajouté.",
+      "ajoutees_one": "{{count}} règle ajoutée, {{ecartees}} déjà présente(s) écartée(s).",
+      "ajoutees_other": "{{count}} règles ajoutées, {{ecartees}} déjà présente(s) écartée(s).",
+      "exportees_one": "{{count}} règle exportée.",
+      "exportees_other": "{{count}} règles exportées.",
+      "import": {
+        "json": "{{nom}} n'est pas un dictionnaire valide.",
+        "vide": "Aucune règle dans {{nom}}.",
+        "illisible": "Fichier illisible ({{nom}})."
+      }
+    }
+  },
+  "fichiers": {
+    "transcription": {
+      "titre": "Transcription de fichiers",
+      "langue": "Langue des fichiers",
+      "dictee": "Celle de la dictée",
+      "note": "Pour la transcription d'un fichier et des enregistrements de réunion."
+    },
+    "export": {
+      "titre": "Options d'export",
+      "horodatage": "Horodatage de chaque segment",
+      "horodatageAide": "Documents txt, md, html et docx : une ligne par segment, précédée de son début.",
+      "fin": "Avec l'heure de fin",
+      "millisecondes": "Avec les millisecondes",
+      "caracteres": "Sous-titres, caractères par ligne",
+      "caracteresAide": "0 : sans coupure.",
+      "lignes": "Plusieurs lignes par sous-titre",
+      "format": "Format personnalisé",
+      "formatAide": "Une ligne par segment, champs {début}, {fin}, {texte}, {locuteur}."
+    },
+    "fin": {
+      "titre": "Fin d'une transcription",
+      "nettoyer": "Nettoyer le texte à la fin de chaque transcription",
+      "nettoyerAide": "Les segments répétés sont fusionnés.",
+      "exporter": "Exporter à la fin de chaque transcription",
+      "dossier": "Dossier",
+      "aCote": "À côté du fichier",
+      "choisir": "Choisir…",
+      "retirer": "Retirer",
+      "dossierEchec": "Le sélecteur de dossier n'a pas pu s'ouvrir."
+    },
+    "formats": {
+      "txt": "Texte (txt)",
+      "md": "Markdown (md)",
+      "srt": "Sous-titres (srt)",
+      "vtt": "Sous-titres web (vtt)",
+      "docx": "Word (docx)",
+      "json": "JSON",
+      "csv": "CSV",
+      "html": "HTML"
+    }
+  },
+  "reunions": {
+    "titre": "Enregistrement et compte rendu",
+    "detecter": "Proposer d'enregistrer quand une réunion commence",
+    "detecterAide": "La pastille le propose quand Zoom, Teams, Meet dans un navigateur… prend le micro.",
+    "enchainer": "Transcrire et rédiger le compte rendu dès l'arrêt",
+    "enchainerAide": "Pistes, voix, titre et compte rendu s'enchaînent sans clic.",
+    "gabarit": "Gabarit du compte rendu",
+    "gabaritAide": "Ce que contient le compte rendu d'une réunion, enregistrée avec le micro.",
+    "consigne": "Instructions du compte rendu",
+    "consigneExemple": "Par exemple : trois parties, Contexte, Points ouverts, Suite ; des phrases courtes",
+    "consigneVide": "Sans instructions, le compte rendu est un résumé court.",
+    "consigneCompte": "{{n}} caractères sur {{max}} au plus",
+    "markdown": "Écrire le compte rendu en Markdown",
+    "markdownAide": "Dans un dossier choisi, par exemple un coffre Obsidian",
+    "choisir": "Choisir…",
+    "retirer": "Retirer",
+    "dossierEchec": "Le sélecteur de dossier n'a pas pu s'ouvrir.",
+    "position": "Position de la barre de réunion",
+    "positionAide": "Elle se glisse aussi à la souris, et s'aimante au bord le plus proche.",
+    "ancres": {
+      "auto": "Sur la fenêtre de la visio",
+      "top_left": "En haut à gauche",
+      "top_center": "En haut au centre",
+      "top_right": "En haut à droite",
+      "bottom_left": "En bas à gauche",
+      "bottom_center": "En bas au centre",
+      "bottom_right": "En bas à droite"
+    }
+  },
+  "historique": {
+    "titre": "Dictées gardées",
+    "garder": "Garder les dictées dans l'historique",
+    "limite": "Dictées gardées au plus",
+    "duree": "Dictées gardées pendant",
+    "dureeAide": "0 : sans limite.",
+    "corbeille": "Corbeille vidée après",
+    "vider": "Mettre l'historique à la corbeille",
+    "viderBouton": "Mettre l'historique à la corbeille…",
+    "confirmer": {
+      "titre": "Mettre tout l'historique à la corbeille ?",
+      "texte": "Elles restent dans la corbeille pendant {{jours}} jours.",
+      "action": "Mettre à la corbeille",
+      "annuler": "Annuler"
+    }
+  },
+  "avance": {
+    "titre": "Windows",
+    "note": "Ce que le Mac n'a pas : la façon de coller, l'accélération du moteur, l'icône de la barre système.",
+    "collage": "Méthode de collage",
+    "collageAide": "Ctrl+V convient presque partout. Changez-la si une app ne reçoit pas le texte.",
+    "methodes": {
+      "ctrl_v": "Ctrl+V",
+      "direct": "Frappe directe",
+      "shift_insert": "Maj+Inser",
+      "ctrl_shift_v": "Ctrl+Maj+V"
+    },
+    "acceleration": {
+      "titre": "Accélération de la transcription",
+      "aide": "Carte graphique ou processeur. Automatique choisit le plus rapide.",
+      "auto": "Automatique",
+      "cpu": "Processeur"
+    },
+    "icone": "Icône dans la barre système",
+    "iconeAide": "Sans elle, fermer la fenêtre quitte murmur."
+  },
+  "apropos": {
+    "titre": "murmur",
+    "version": "Version",
+    "versionEchec": "La version n'a pas pu être lue.",
+    "credit": "Créé à partir de Handy",
+    "creditAide": "murmur est une adaptation de Handy, un projet libre de dictée locale.",
+    "projet": "Voir le projet",
+    "licences": "Licences",
+    "licencesAide": "Handy est sous licence MIT. Les modèles gardent leur propre licence.",
+    "voir": "Voir la licence",
+    "lienEchec": "Le lien n'a pas pu s'ouvrir : {{url}}"
+  },
+  "accueil": {
+    "permissions": {
+      "titre": "Autoriser le micro",
+      "texte": "Windows doit laisser murmur écouter votre voix. Rien ne quitte cet ordinateur.",
+      "micro": "Micro",
+      "microAide": "Pour entendre votre voix.",
+      "accordee": "Accordée",
+      "ouvrir": "Ouvrir les réglages",
+      "attente": "En attente de l'autorisation…",
+      "bilan": "Le micro est requis.",
+      "continuer": "Continuer",
+      "verification": "La permission du micro n'a pas pu être lue.",
+      "accessibilite": "Accessibilité",
+      "accessibiliteAide": "Pour lire le raccourci et écrire le texte à votre place."
+    },
+    "modele": {
+      "titre": "Choisir le modèle de transcription",
+      "texte": "Il entend votre voix et tourne sur cet ordinateur. Vous pourrez en changer dans la rubrique Modèles.",
+      "recommande": "Recommandé",
+      "telecharger": "Télécharger ({{taille}})",
+      "telechargement": "Téléchargement de {{nom}}…",
+      "pret": "Prêt",
+      "annuler": "Annuler",
+      "reessayer": "Réessayer",
+      "echec": "Le téléchargement de {{nom}} s'est arrêté.",
+      "verification": "Vérification du fichier…",
+      "moins": "Afficher moins",
+      "aucun": "Aucun modèle n'est proposé.",
+      "roles": {
+        "pick": "Recommandé",
+        "faster": "Plus rapide",
+        "accurate": "Plus précis"
+      },
+      "plus_one": "Afficher l'autre modèle",
+      "plus_other": "Afficher les {{count}} autres"
+    },
+    "raccourci": {
+      "titre": "Votre raccourci",
+      "texte": "{{geste}} : le texte s'écrit dans l'app au premier plan. Tout reste sur cet ordinateur.",
+      "geste": {
+        "push_to_talk": "Maintenez {{touche}}, parlez, puis relâchez",
+        "toggle": "Appuyez sur {{touche}}, parlez, puis appuyez encore",
+        "hold_or_toggle": "Maintenez {{touche}} en parlant, ou appuyez une fois puis encore"
+      },
+      "changer": "Changer de touche",
+      "modeleOk": "Modèle prêt, sur cet ordinateur.",
+      "modeleAttente": "Le modèle se télécharge encore. La dictée marchera dès qu'il sera prêt."
+    },
+    "retour": "Retour",
+    "plusTard": "Plus tard",
+    "ouvrir": "Ouvrir murmur",
+    "remplacer": {
+      "titre": "Choisir un autre modèle",
+      "texte": "Le modèle utilisé n'est plus pris en charge. Choisissez-en un : il sera téléchargé, puis utilisé."
+    },
+    "etape": {
+      "permissions": "Autorisations",
+      "model": "Modèle",
+      "shortcut": "Raccourci"
+    },
+    "bienvenue": "Bienvenue dans murmur",
+    "etapeSur": "Étape {{n}} sur {{total}} : {{nom}}",
+    "terminerEchec": "Le premier lancement n'a pas pu se terminer : {{message}}"
+  }
+}
