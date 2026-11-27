@@ -13,7 +13,7 @@
 //! `meeting_text`, `export_meeting` and `meeting_file_name`, which take the
 //! format as a bare string, no options, and know neither json nor docx.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use murmur_core::export as core;
@@ -235,13 +235,35 @@ pub(crate) fn render_bytes(
 /// Writes `bytes` to `path` through a temporary file next to it, then renames
 /// it over the target: a failure never leaves a half-written file under the
 /// final name. An existing file is replaced.
-fn write_atomic(path: &Path, bytes: &[u8]) -> ApiResult<()> {
+/// `InvalidInput` unless `path` names a file to write: absolute, not a folder.
+fn check_target(path: &Path) -> ApiResult<()> {
     if !path.is_absolute() {
         return Err(invalid(format!("Not an absolute path: {}", path.display())));
     }
     if path.is_dir() {
         return Err(invalid(format!("{} is a folder", path.display())));
     }
+    if path.file_name().is_none() {
+        return Err(invalid(format!("No file name in {}", path.display())));
+    }
+    Ok(())
+}
+
+/// Never replaces: a taken name gets "name-2.ext", "name-3.ext"... (the Mac's
+/// `LotFichiers.ecrire`). Returns the file written.
+fn write_unique(path: &Path, bytes: &[u8]) -> ApiResult<PathBuf> {
+    check_target(path)?;
+    murmur_core::export::write_new(path, bytes).map_err(|e| {
+        log::error!("export to {}: {e}", path.display());
+        ApiError::new(
+            ApiErrorCode::Io,
+            format!("Failed to write {}: {e}", path.display()),
+        )
+    })
+}
+
+fn write_atomic(path: &Path, bytes: &[u8]) -> ApiResult<()> {
+    check_target(path)?;
     let (Some(name), Some(parent)) = (path.file_name(), path.parent()) else {
         return Err(invalid(format!("No file name in {}", path.display())));
     };
@@ -321,19 +343,47 @@ pub fn export_project(
     options: ExportOptions,
 ) -> ApiResult<String> {
     let project = project_of(&meetings, &id)?;
-    write_export(&project, format, &path, &options)?;
+    write_export(&project, format, &path, &options, true)?;
     Ok(path)
 }
 
-/// What `export_project` does, for the file queue's automatic export too.
+/// Like `export_project`, for "write next to the media" (the Mac's
+/// `LotFichiers.ecrire(remplacer: false)`): a file already at `path` is never
+/// replaced, the text goes to "name-2.ext" and so on. Returns the path really
+/// written. Same errors as `export_project`; `Io` when no free name is left
+/// up to "-999".
+#[tauri::command]
+#[specta::specta]
+pub fn export_project_beside(
+    meetings: State<'_, Arc<MeetingManager>>,
+    id: String,
+    format: ExportFormat,
+    path: String,
+    options: ExportOptions,
+) -> ApiResult<String> {
+    let project = project_of(&meetings, &id)?;
+    let written = write_export(&project, format, &path, &options, false)?;
+    Ok(written.to_string_lossy().into_owned())
+}
+
+/// What the export commands do. `replace`: an existing file is replaced (the
+/// save dialog asked); otherwise it is never touched, see `write_unique`.
+/// Returns the file written.
 pub(crate) fn write_export(
     project: &Project,
     format: ExportFormat,
     path: &str,
     options: &ExportOptions,
-) -> ApiResult<()> {
+    replace: bool,
+) -> ApiResult<PathBuf> {
     let bytes = render_bytes(project, format, options)?;
-    write_atomic(Path::new(path), &bytes)
+    let path = Path::new(path);
+    if replace {
+        write_atomic(path, &bytes)?;
+        Ok(path.to_path_buf())
+    } else {
+        write_unique(path, &bytes)
+    }
 }
 
 /// A file name for the project's export in `format`, with its extension:
@@ -432,6 +482,7 @@ mod tests {
                 format,
                 path.to_str().unwrap(),
                 &ExportOptions::default(),
+                true,
             )
             .unwrap();
             let bytes = std::fs::read(&path).unwrap();
@@ -507,7 +558,7 @@ mod tests {
         let project = file_project();
         let options = ExportOptions::default();
         let refuse = |path: &str| {
-            write_export(&project, ExportFormat::Txt, path, &options)
+            write_export(&project, ExportFormat::Txt, path, &options, true)
                 .unwrap_err()
                 .code
         };
@@ -525,9 +576,39 @@ mod tests {
             ExportFormat::Txt,
             path.to_str().unwrap(),
             &options,
+            true,
         )
         .unwrap();
         assert!(std::fs::read_to_string(&path).unwrap().contains("Première"));
+    }
+
+    #[test]
+    fn writing_beside_the_media_never_replaces_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = file_project();
+        let options = ExportOptions::default();
+        let path = dir.path().join("out.txt");
+        std::fs::write(&path, "mine").unwrap();
+        let write = |p: &Path| {
+            write_export(
+                &project,
+                ExportFormat::Txt,
+                p.to_str().unwrap(),
+                &options,
+                false,
+            )
+        };
+        let second = write(&path).unwrap();
+        assert_eq!(second, dir.path().join("out-2.txt"));
+        assert_eq!(write(&path).unwrap(), dir.path().join("out-3.txt"));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "mine");
+        assert!(std::fs::read_to_string(second)
+            .unwrap()
+            .contains("Première"));
+        assert_eq!(
+            write(Path::new("relative.txt")).unwrap_err().code,
+            ApiErrorCode::InvalidInput
+        );
     }
 
     #[test]
