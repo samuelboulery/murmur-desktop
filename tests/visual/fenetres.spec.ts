@@ -607,4 +607,46 @@ test.describe("panneau", () => {
       .screenshot({ path: `${DOSSIER}/fenetre-panneau-erreur.png` });
     expect(await ambres(page)).toEqual([]);
   });
+
+  test("au repos, la ligne suit le moteur de dictée", async ({ page }) => {
+    await ouvrir(page, "panneau");
+    await emettre(
+      page,
+      "hud-state",
+      hud({ state: "hidden" }, { mode_name: null, mode_id: null }),
+    );
+    const etats: [unknown, string, string][] = [
+      [{ state: "missing" }, "Aucun modèle de transcription.", "missing"],
+      [{ state: "loading" }, "Dictée en préparation…", "loading"],
+      [{ state: "busy" }, "Transcription en cours…", "busy"],
+      [
+        { state: "failed", message: "Failed to load the model file" },
+        "Le modèle de transcription n'a pas pu se charger.",
+        "failed",
+      ],
+      [{ state: "ready" }, "Prêt à dicter en français.", "ready"],
+    ];
+    for (const [status, texte, point] of etats) {
+      await emettre(page, "engine-state", { status, model_name: null });
+      await expect(page.getByText(texte)).toBeVisible();
+      await expect(page.locator("[data-point]")).toHaveAttribute(
+        "data-point",
+        point,
+      );
+    }
+    // While listening, the dictation's own state wins.
+    await emettre(page, "engine-state", {
+      status: { state: "missing" },
+      model_name: null,
+    });
+    await emettre(
+      page,
+      "hud-state",
+      hud(
+        { state: "listening", locked: false },
+        { listening_since_ms: Date.now() },
+      ),
+    );
+    await expect(page.getByText("Écoute…")).toBeVisible();
+  });
 });

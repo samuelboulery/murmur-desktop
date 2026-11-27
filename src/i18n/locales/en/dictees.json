@@ -88,5 +88,8 @@
   "sansModele": {
     "message": "No transcription model is installed: nothing can be dictated.",
     "action": "Open Models"
+  },
+  "echecModele": {
+    "message": "The transcription model could not load: nothing can be dictated for now."
   }
 }

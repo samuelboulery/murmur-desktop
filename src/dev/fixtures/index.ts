@@ -8,6 +8,7 @@ import * as transcriptions from "./transcriptions";
 import {
   MODELE_COURANT,
   auxModels,
+  engineState,
   knownPeople,
   localTextModels,
   marquerTelecharge,
@@ -268,6 +269,7 @@ export const commandFixtures: CommandFixtures = {
 
   // Fenêtres (HUD, pastille, carnet, panneau)
   getHudState: hudState,
+  getEngineState: engineState,
   getPastilleState: () => pastilleState,
   answerMeetingProposal: ({ answer }) =>
     answer === "never_for_app" ? pasEncore("answer_meeting_proposal")() : null,

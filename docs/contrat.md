@@ -124,6 +124,7 @@ audio retention, `meeting_template`, `meeting_notes_dir`,
 | Command | Does | Called from |
 | --- | --- | --- |
 | `get_hud_state() -> HudState` | the HUD now, for a window that opens late | HUD, panneau, Dictations |
+| `get_engine_state() -> EngineState` | the transcription engine now | panneau, Dictations |
 
 Events:
 - `HudState { phase, mode_name, mode_id, preview, mode_list, listening_since_ms, audio_ms }`
@@ -135,6 +136,13 @@ Events:
   `next_mode` during a dictation.
 - `HudLevel { level }` 0 to 1, at most 30 a second, to `recording_overlay`
   only; 22 bars.
+- `EngineState { status, model_name }` when it changes, to every window
+  (the Mac's `EtatApp.Moteur`). `status` (`state` tag): `missing` (no model
+  selected or not on disk), `loading`, `ready` (loaded, or loads at the first
+  press), `busy` (transcribing a dictation or a history retry),
+  `failed { message }` (the last load, Handy's English reason). Followed from
+  Handy's `model-state-changed`, `model-download-complete`, `model-deleted`,
+  `models-updated` and the HUD.
 
 Kept from Handy: `cancel_operation` (Esc), `change_binding`,
 `change_shortcut_activation_setting`, `update_text_replacements` (max 200,

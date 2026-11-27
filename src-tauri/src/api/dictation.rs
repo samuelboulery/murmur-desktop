@@ -15,7 +15,7 @@
 //! events `show-overlay`, `hide-overlay`, `mic-level`, `recording-ready` and
 //! `overlay-notice` of `overlay.rs`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -24,7 +24,7 @@ use log::{debug, warn};
 use murmur_core::modes::{self as core, Answer, Applied, DictationContext, Prepared};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Listener, Manager};
 use tauri_specta::Event;
 
 use super::modes::{self, AppRef, Mode, ModeProcessing};
@@ -134,13 +134,21 @@ impl HudState {
 /// Applies `change` and, when the state moved, sends it to every window,
 /// under the lock so that the last event is always the state.
 fn change(app: &AppHandle, change: impl FnOnce(&mut HudState)) {
-    let mut state = hud();
-    let before = state.clone();
-    change(&mut state);
-    if *state != before {
-        if let Err(e) = state.clone().emit(app) {
-            warn!("Failed to emit HudState: {e}");
+    let moved = {
+        let mut state = hud();
+        let before = state.clone();
+        change(&mut state);
+        let moved = *state != before;
+        if moved {
+            if let Err(e) = state.clone().emit(app) {
+                warn!("Failed to emit HudState: {e}");
+            }
         }
+        moved
+    };
+    // Transcribing and formatting make the engine busy.
+    if moved {
+        refresh_engine(app);
     }
 }
 
@@ -256,6 +264,161 @@ pub(crate) fn emit_level(app: &AppHandle, levels: &[f32]) {
 fn spawn_named(name: &str, work: impl FnOnce() + Send + 'static) {
     if let Err(e) = std::thread::Builder::new().name(name.into()).spawn(work) {
         warn!("Failed to start the {name} thread: {e}");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The dictation engine: can a press dictate now (the Mac's `EtatApp.Moteur`).
+
+/// Where the transcription model stands, as the Dictations screen and the
+/// panel say it (`VuePrincipale.libelle`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum EngineStatus {
+    /// No transcription model is selected, or its file is not on disk:
+    /// nothing can be dictated.
+    Missing,
+    /// The model is loading into memory.
+    Loading,
+    /// A press dictates: the model is loaded, or loads at the first press.
+    Ready,
+    /// The model is transcribing (a dictation, or a file of the history).
+    Busy,
+    /// The last load failed, with Handy's reason; the next press tries
+    /// again.
+    Failed { message: String },
+}
+
+/// The engine's state, emitted to every window when it changes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+pub struct EngineState {
+    pub status: EngineStatus,
+    /// Displayed name of the selected transcription model, if it is known.
+    pub model_name: Option<String>,
+}
+
+/// The engine now, for a window that opens after the last `EngineState`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_engine_state(app: AppHandle) -> ApiResult<EngineState> {
+    watch_engine(&app);
+    let state = engine_state(&app);
+    *last_engine() = Some(state.clone());
+    Ok(state)
+}
+
+/// The last load, as Handy's `model-state-changed` events tell it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Load {
+    Idle,
+    Loading,
+    Failed(String),
+}
+
+static LOAD: Mutex<Load> = Mutex::new(Load::Idle);
+static LAST_ENGINE: Mutex<Option<EngineState>> = Mutex::new(None);
+
+fn load() -> MutexGuard<'static, Load> {
+    LOAD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn last_engine() -> MutexGuard<'static, Option<EngineState>> {
+    LAST_ENGINE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What a `model-state-changed` event (`ModelStateEvent`) does to the load.
+/// `None`: nothing (an event this does not know).
+fn load_after(event_type: &str, error: Option<&str>) -> Option<Load> {
+    match event_type {
+        "loading_started" => Some(Load::Loading),
+        "loading_failed" => Some(Load::Failed(
+            error.unwrap_or("the model did not load").to_string(),
+        )),
+        "loading_completed" | "unloaded" | "selection_changed" => Some(Load::Idle),
+        _ => None,
+    }
+}
+
+/// Missing first (nothing else matters without a model), then a load under
+/// way, then work, then the last failure.
+fn status(present: bool, load: &Load, busy: bool) -> EngineStatus {
+    match load {
+        _ if !present => EngineStatus::Missing,
+        Load::Loading => EngineStatus::Loading,
+        _ if busy => EngineStatus::Busy,
+        Load::Failed(message) => EngineStatus::Failed {
+            message: message.clone(),
+        },
+        Load::Idle => EngineStatus::Ready,
+    }
+}
+
+fn engine_state(app: &AppHandle) -> EngineState {
+    use crate::managers::model::ModelManager;
+    use crate::managers::transcription::TranscriptionManager;
+    use std::sync::Arc;
+    let selected = crate::settings::get_settings(app).selected_model;
+    let models = app.try_state::<Arc<ModelManager>>();
+    let present = !selected.is_empty()
+        && models
+            .as_ref()
+            .is_some_and(|m| m.get_model_path(&selected).is_ok());
+    let model_name = models
+        .as_ref()
+        .and_then(|m| m.get_model_info(&selected))
+        .map(|info| info.name);
+    let transcribing = matches!(hud().phase, HudPhase::Transcribing | HudPhase::Formatting);
+    // ponytail: a history retry (`job_active`) is seen at the next HUD or
+    // model event, not the moment it starts; give the job queue an event
+    // if that shows.
+    let job = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .is_some_and(|t| t.job_active());
+    let load = load().clone();
+    EngineState {
+        status: status(present, &load, transcribing || job),
+        model_name,
+    }
+}
+
+/// Emits `EngineState` when it changed since the last one sent.
+fn refresh_engine(app: &AppHandle) {
+    watch_engine(app);
+    let state = engine_state(app);
+    let mut last = last_engine();
+    if last.as_ref() == Some(&state) {
+        return;
+    }
+    if let Err(e) = state.clone().emit(app) {
+        warn!("Failed to emit EngineState: {e}");
+    }
+    *last = Some(state);
+}
+
+/// Follows Handy's model events, once: loads, downloads, deletions and a
+/// new selection change the engine's state. Started by the first
+/// `get_engine_state` or HUD change.
+pub(crate) fn watch_engine(app: &AppHandle) {
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let listener = app.clone();
+    app.listen("model-state-changed", move |event| {
+        match serde_json::from_str::<serde_json::Value>(event.payload()) {
+            Ok(payload) => {
+                let kind = payload["event_type"].as_str().unwrap_or_default();
+                if let Some(next) = load_after(kind, payload["error"].as_str()) {
+                    *load() = next;
+                }
+            }
+            Err(e) => warn!("Unreadable model-state-changed event: {e}"),
+        }
+        refresh_engine(&listener);
+    });
+    for name in ["model-download-complete", "model-deleted", "models-updated"] {
+        let listener = app.clone();
+        app.listen(name, move |_| refresh_engine(&listener));
     }
 }
 
@@ -728,6 +891,39 @@ mod tests {
         assert_eq!(state.listening_since_ms, Some(42));
         assert_eq!((state.preview, state.audio_ms), (None, None));
         assert_eq!(chip(Some(&modes[1])).as_deref(), Some("Message"));
+    }
+
+    #[test]
+    fn the_engine_says_missing_first_then_loading_busy_failed_ready() {
+        let failed = Load::Failed("bad file".into());
+        assert_eq!(status(false, &Load::Loading, true), EngineStatus::Missing);
+        assert_eq!(status(true, &Load::Loading, true), EngineStatus::Loading);
+        assert_eq!(status(true, &Load::Idle, true), EngineStatus::Busy);
+        assert_eq!(status(true, &failed, true), EngineStatus::Busy);
+        assert_eq!(
+            status(true, &failed, false),
+            EngineStatus::Failed {
+                message: "bad file".into()
+            }
+        );
+        assert_eq!(status(true, &Load::Idle, false), EngineStatus::Ready);
+    }
+
+    #[test]
+    fn handy_model_events_move_the_load() {
+        assert_eq!(load_after("loading_started", None), Some(Load::Loading));
+        assert_eq!(
+            load_after("loading_failed", Some("no memory")),
+            Some(Load::Failed("no memory".into()))
+        );
+        assert!(matches!(
+            load_after("loading_failed", None),
+            Some(Load::Failed(_))
+        ));
+        for done in ["loading_completed", "unloaded", "selection_changed"] {
+            assert_eq!(load_after(done, None), Some(Load::Idle), "{done}");
+        }
+        assert_eq!(load_after("something_new", None), None);
     }
 
     #[test]
