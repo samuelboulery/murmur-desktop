@@ -492,7 +492,7 @@ fn taken_shortcuts(settings: &AppSettings) -> Vec<String> {
 /// A shortcut compared without case, spaces, modifier order or modifier
 /// spelling (`option` is `alt`, `control` is `ctrl`, `cmd` is `super`), as
 /// the keyboard backends read them.
-fn shortcut_key(shortcut: &str) -> String {
+pub(crate) fn shortcut_key(shortcut: &str) -> String {
     let mut parts: Vec<String> = shortcut
         .split('+')
         .map(|p| p.trim().to_lowercase())

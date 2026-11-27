@@ -83,7 +83,7 @@ pub fn set_murmur_settings(app: AppHandle, settings: MurmurSettings) -> ApiResul
             warn!("Failed to emit ModesChanged: {e}");
         }
     }
-    crate::shortcut::sync_next_mode_shortcut(&app);
+    crate::shortcut::sync_murmur_shortcuts(&app);
     Ok(settings)
 }
 
@@ -102,16 +102,7 @@ fn normalized(mut s: MurmurSettings) -> MurmurSettings {
     s
 }
 
-/// A shortcut compared without case, spaces or modifier order.
-fn shortcut_key(shortcut: &str) -> String {
-    let mut parts: Vec<String> = shortcut
-        .split('+')
-        .map(|p| p.trim().to_lowercase())
-        .filter(|p| !p.is_empty())
-        .collect();
-    parts.sort();
-    parts.join("+")
-}
+use super::modes::shortcut_key;
 
 /// The first reason `settings` cannot be saved (`Reglages.valider`).
 /// `bindings` are Handy's own shortcuts, which nothing of murmur may take.

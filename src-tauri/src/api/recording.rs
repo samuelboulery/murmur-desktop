@@ -964,7 +964,6 @@ pub(crate) fn set_notebook_open(app: &AppHandle, open: bool) -> ApiResult<()> {
 }
 
 /// Opens or closes the carnet (`basculerCarnet`), for its shortcut.
-#[allow(dead_code)]
 pub(crate) fn toggle_notebook(app: &AppHandle) -> ApiResult<()> {
     let open = !watch().notebook_open;
     set_notebook_open(app, open)

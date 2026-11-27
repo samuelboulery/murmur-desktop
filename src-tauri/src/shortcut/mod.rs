@@ -65,12 +65,6 @@ pub fn init_shortcuts(app: &AppHandle) {
     murmur::watch_meeting_recording(app);
 }
 
-/// Kept for `api::settings::set_murmur_settings`, which calls it after every
-/// save: syncs every murmur shortcut, not only the next mode's.
-pub fn sync_next_mode_shortcut(app: &AppHandle) {
-    sync_murmur_shortcuts(app);
-}
-
 /// Whether the recording lifecycle currently wants the cancel shortcut.
 /// Written synchronously by start/stop, so it always holds the latest request.
 static CANCEL_REQUESTED: AtomicBool = AtomicBool::new(false);
