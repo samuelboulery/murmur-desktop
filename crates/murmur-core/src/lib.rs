@@ -8,6 +8,7 @@
 //! them.
 
 pub mod actions;
+pub mod detection;
 pub mod editing;
 pub mod export;
 pub mod library;

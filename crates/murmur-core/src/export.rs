@@ -617,6 +617,160 @@ pub enum ExportError {
     },
     #[error("Aucun nom libre pour {0} : 999 fichiers portent déjà ce nom.")]
     NoFreeName(PathBuf),
+    #[error("Document Word impossible : {0}")]
+    Docx(String),
+}
+
+/// XML text: the five predefined entities, and none of the control
+/// characters XML 1.0 forbids (they are dropped).
+fn escape_xml(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            '\t' | '\n' | '\r' => out.push(c),
+            c if (c as u32) < 0x20 || c == '\u{FFFE}' || c == '\u{FFFF}' => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+/// One paragraph; a line break in `text` becomes a Word line break.
+fn docx_paragraph(text: &str, bold: bool, half_points: u32) -> String {
+    let props = format!(
+        "<w:rPr>{}<w:sz w:val=\"{half_points}\"/></w:rPr>",
+        if bold { "<w:b/>" } else { "" }
+    );
+    let runs: Vec<String> = text
+        .split(['\n', '\r'])
+        .map(|line| {
+            format!(
+                "<w:r>{props}<w:t xml:space=\"preserve\">{}</w:t></w:r>",
+                escape_xml(line)
+            )
+        })
+        .collect();
+    format!(
+        "<w:p>{}</w:p>",
+        runs.join(&format!("<w:r>{props}<w:br/></w:r>"))
+    )
+}
+
+/// The `word/document.xml` of a meeting or a transcription: title, date,
+/// duration, app, participants, report, actions, notes, then the
+/// transcription, one paragraph per segment with its start and its speaker.
+// ponytail: the Mac's docx is only the transcription text, written by
+// AppKit (Export.donnees); the sections follow the Markdown report instead.
+fn docx_body<Tz: TimeZone>(project: &Project, title: &str, zone: &Tz) -> String {
+    let mut paragraphs = vec![docx_paragraph(title, true, 36)];
+    let heading = |name: &str| docx_paragraph(name, true, 28);
+    let plain = |text: &str| docx_paragraph(text, false, 24);
+    let date = project
+        .meeting
+        .as_ref()
+        .map_or(project.created, |info| info.start);
+    paragraphs.push(plain(&format!("Date : {}", french_long_date(date, zone))));
+    if let Some(duration) = project.audio_duration {
+        paragraphs.push(plain(&format!("Durée : {}", french_duration(duration))));
+    }
+    if let Some(app) = project.meeting.as_ref().and_then(|m| m.app.as_ref()) {
+        paragraphs.push(plain(&format!("App : {app}")));
+    }
+    // Invited people first, then the speakers heard and not already named.
+    let mut participants: Vec<&str> = project
+        .meeting
+        .iter()
+        .flat_map(|m| m.guests.iter().map(String::as_str))
+        .collect();
+    for speaker in project.segments.iter().filter_map(|s| s.speaker.as_deref()) {
+        if !participants.contains(&speaker) {
+            participants.push(speaker);
+        }
+    }
+    if !participants.is_empty() {
+        paragraphs.push(plain(&format!(
+            "Participants : {}",
+            participants.join(", ")
+        )));
+    }
+    if let Some(summary) = project.summary.as_ref().filter(|s| !s.trim().is_empty()) {
+        paragraphs.push(heading("Compte rendu"));
+        paragraphs.extend(summary.lines().map(&plain));
+    }
+    let actions = project.meeting.iter().flat_map(|m| m.actions.iter());
+    let actions: Vec<String> = actions
+        .map(|a| {
+            format!(
+                "{} {}",
+                if a.done { "\u{2611}" } else { "\u{2610}" },
+                a.text
+            )
+        })
+        .collect();
+    if !actions.is_empty() {
+        paragraphs.push(heading("Actions"));
+        paragraphs.extend(actions.iter().map(|a| plain(a)));
+    }
+    if let Some(notes) = project.notes.as_ref().filter(|n| !n.trim().is_empty()) {
+        paragraphs.push(heading("Notes"));
+        paragraphs.extend(notes.split('\n').filter(|n| !n.is_empty()).map(&plain));
+    }
+    let lines: Vec<String> = project
+        .segments
+        .iter()
+        .filter_map(|s| {
+            let t = squeeze(&s.text);
+            (!t.is_empty()).then(|| {
+                let who = s
+                    .speaker
+                    .as_ref()
+                    .map_or(String::new(), |n| format!("{n} : "));
+                format!("[{}] {who}{t}", short_timestamp(s.start, false))
+            })
+        })
+        .collect();
+    if !lines.is_empty() {
+        paragraphs.push(heading("Transcription"));
+        paragraphs.extend(lines.iter().map(String::as_str).map(&plain));
+    }
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>{}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1134\" w:right=\"1134\" w:bottom=\"1134\" w:left=\"1134\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>",
+        paragraphs.concat()
+    )
+}
+
+/// A minimal valid .docx (Word) of a project: see `docx_body` for what it
+/// holds. Speaker names come from `Segment::speaker`.
+pub fn docx<Tz: TimeZone>(
+    project: &Project,
+    title: &str,
+    zone: &Tz,
+) -> Result<Vec<u8>, ExportError> {
+    use zip::write::SimpleFileOptions;
+    let failed = |e: &dyn std::fmt::Display| ExportError::Docx(e.to_string());
+    let options = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let mut zip = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
+    let parts: [(&str, String); 3] = [
+        (
+            "[Content_Types].xml",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/></Types>".into(),
+        ),
+        (
+            "_rels/.rels",
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>".into(),
+        ),
+        ("word/document.xml", docx_body(project, title, zone)),
+    ];
+    for (name, content) in &parts {
+        zip.start_file(*name, options).map_err(|e| failed(&e))?;
+        zip.write_all(content.as_bytes()).map_err(|e| failed(&e))?;
+    }
+    Ok(zip.finish().map_err(|e| failed(&e))?.into_inner())
 }
 
 /// Writes the Markdown report in `dir` without ever replacing a file of the
@@ -1022,5 +1176,99 @@ mod tests {
             write_new(&missing, b"a"),
             Err(ExportError::Io { .. })
         ));
+    }
+
+    /// Tags balanced, text free of a bare "<" or "&": enough to say the XML
+    /// is well formed for the subset `docx` writes.
+    fn assert_well_formed(xml: &str) {
+        let body = xml.split_once("?>").map_or(xml, |(_, rest)| rest);
+        let mut stack: Vec<String> = Vec::new();
+        let mut rest = body;
+        while let Some(open) = rest.find('<') {
+            let text = &rest[..open];
+            let bare = text
+                .replace("&amp;", "")
+                .replace("&lt;", "")
+                .replace("&gt;", "");
+            let bare = bare.replace("&quot;", "").replace("&apos;", "");
+            assert!(
+                !bare.contains('&') && !bare.contains('>'),
+                "bad text {text:?}"
+            );
+            let close = rest[open..].find('>').expect("tag never closed") + open;
+            let tag = &rest[open + 1..close];
+            assert!(!tag.contains('<'), "stray < in {tag:?}");
+            if let Some(name) = tag.strip_prefix('/') {
+                assert_eq!(stack.pop().as_deref(), Some(name), "unbalanced");
+            } else if !tag.ends_with('/') {
+                stack.push(tag.split_whitespace().next().unwrap().to_string());
+            }
+            rest = &rest[close + 1..];
+        }
+        assert!(stack.is_empty(), "unclosed {stack:?}");
+    }
+
+    #[test]
+    fn docx_is_a_readable_package() {
+        use std::io::Read as _;
+        let (mut project, _) = meeting();
+        project.title = "Point <A> & \"B\"".into();
+        project.segments = vec![
+            Segment {
+                speaker: Some("Léa".into()),
+                ..Segment::new("Dit 1 < 2 & \"oui\"\nsuite", 65_000, 66_000)
+            },
+            Segment::new("Sans nom", 70_000, 71_000),
+        ];
+        if let Some(info) = project.meeting.as_mut() {
+            info.actions = vec![crate::library::Action {
+                text: "Écrire <le> mail".into(),
+                done: false,
+                reminder: None,
+            }];
+        }
+        let bytes = docx(&project, &project.title, &paris()).unwrap();
+        let mut archive = zip::ZipArchive::new(io::Cursor::new(bytes)).unwrap();
+        let mut names: Vec<String> = archive.file_names().map(String::from).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            ["[Content_Types].xml", "_rels/.rels", "word/document.xml"]
+        );
+        for name in &names {
+            let mut xml = String::new();
+            archive
+                .by_name(name)
+                .unwrap()
+                .read_to_string(&mut xml)
+                .unwrap();
+            assert_well_formed(&xml);
+            if name == "word/document.xml" {
+                for expected in [
+                    "Point &lt;A&gt; &amp; &quot;B&quot;",
+                    "Date : 21 novembre 2026 à 14:00",
+                    "Participants : Léa Martin, Hugo, Léa",
+                    "Compte rendu",
+                    "Budget validé",
+                    "Actions",
+                    "\u{2610} Écrire &lt;le&gt; mail",
+                    "[0:01:05] Léa : Dit 1 &lt; 2 &amp; &quot;oui&quot; suite",
+                    "[0:01:10] Sans nom",
+                ] {
+                    assert!(xml.contains(expected), "missing {expected:?} in {xml}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn xml_escape_and_line_breaks() {
+        assert_eq!(
+            escape_xml("a<b>&\"c'\u{1}d"),
+            "a&lt;b&gt;&amp;&quot;c&apos;d"
+        );
+        let p = docx_paragraph("un\ndeux", false, 24);
+        assert!(p.contains("<w:br/>"));
+        assert_well_formed(&p);
     }
 }
