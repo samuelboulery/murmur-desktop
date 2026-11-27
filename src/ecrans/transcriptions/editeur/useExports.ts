@@ -95,7 +95,7 @@ export const useExports = (
     if (!nom.ok) return surErreur(nom.message);
     const chemin = joindre(dossierDe(detail.source), nom.data);
     const r = await appeler(
-      commands.exportProject(detail.id, "perso", chemin, ici()),
+      commands.exportProjectBeside(detail.id, "perso", chemin, ici()),
     );
     if (r.ok) setStatut(t("export.ecrit", { chemin: r.data }));
     else surErreur(r.message);

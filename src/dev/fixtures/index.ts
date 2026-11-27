@@ -220,6 +220,12 @@ export const commandFixtures: CommandFixtures = {
           a.format as never,
           a.path as string,
         ),
+  exportProjectBeside: (a) =>
+    transcriptions.exportProject(
+      a.id as string,
+      a.format as never,
+      a.path as string,
+    ),
   exportFileName: (a) =>
     reunions.connait(a.id as string)
       ? reunions.nomDeFichier(a.id as string, a.format as string)

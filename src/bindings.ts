@@ -2117,6 +2117,21 @@ async exportProject(id: string, format: ExportFormat, path: string, options: Exp
 }
 },
 /**
+ * Like `export_project`, for "write next to the media" (the Mac's
+ * `LotFichiers.ecrire(remplacer: false)`): a file already at `path` is never
+ * replaced, the text goes to "name-2.ext" and so on. Returns the path really
+ * written. Same errors as `export_project`; `Io` when no free name is left
+ * up to "-999".
+ */
+async exportProjectBeside(id: string, format: ExportFormat, path: string, options: ExportOptions) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_project_beside", { id, format, path, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * A file name for the project's export in `format`, with its extension:
  * "2026-11-27 Point produit.md" for a meeting; for a file, the media's name
  * without its extension, as on the Mac, plus `-mots` with words; through

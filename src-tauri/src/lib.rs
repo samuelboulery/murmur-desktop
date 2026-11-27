@@ -921,6 +921,7 @@ fn specta_builder() -> Builder<tauri::Wry> {
             api::files::dismiss_file_job,
             api::export::export_project_text,
             api::export::export_project,
+            api::export::export_project_beside,
             api::export::export_file_name,
             api::replacements::import_replacements,
             api::replacements::export_replacements,

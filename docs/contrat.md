@@ -363,6 +363,7 @@ Speakers always prefix their segments, as on the Mac.
 | --- | --- | --- | --- |
 | `export_project_text(id, format, options) -> string` | for copy and preview, not docx | `not_found`, `invalid_input` | editor |
 | `export_project(id, format, path, options) -> string` | writes to the picked path | `not_found`, `invalid_input`, `io` | editor, auto export |
+| `export_project_beside(id, format, path, options) -> string` | "write next to the media": never replaces a file (`name-2.ext`, `name-3.ext`), returns the path written | `not_found`, `invalid_input`, `io` | editor |
 | `export_file_name(id, format, with_words) -> string` | save dialog default | `not_found` | editor |
 
 To retire: `meeting_text`, `export_meeting`, `meeting_file_name`.
