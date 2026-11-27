@@ -5,10 +5,17 @@
 //! `MODELS_DIR`, with the same check and the same `ModelDownload` event
 //! (`family: voice`) as the text models.
 
+use std::sync::Arc;
+
+use murmur_core::text_models::VOICE_MODELS;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::{AppHandle, Manager};
 
-use super::{not_implemented, ApiResult};
+use super::text_model::engine::download;
+use super::text_model::{models_dir, ModelFamily};
+use super::{ApiError, ApiErrorCode, ApiResult};
+use crate::meetings::{MeetingManager, MeetingStep};
 
 /// File name (also its id), label, Hugging Face repository, size in bytes,
 /// sha256. The Mac's `Locuteurs.segmentation` and `Locuteurs.voix`.
@@ -42,16 +49,33 @@ pub struct AuxModel {
 /// The two voice models with what is on disk.
 #[tauri::command]
 #[specta::specta]
-pub fn list_aux_models() -> ApiResult<Vec<AuxModel>> {
-    Err(not_implemented("list_aux_models"))
+pub fn list_aux_models(app: AppHandle) -> ApiResult<Vec<AuxModel>> {
+    let dir = models_dir(&app)?;
+    Ok(VOICE_MODELS
+        .iter()
+        .zip(AUX_CATALOG)
+        .map(|(m, (_, label, ..))| AuxModel {
+            id: m.id.to_string(),
+            label: label.to_string(),
+            size_bytes: m.bytes,
+            installed: download::installed(m, &dir),
+            downloading: download::is_downloading(m.id),
+        })
+        .collect())
 }
 
 /// Starts downloading every voice model that is missing and returns at once;
 /// progress arrives as `ModelDownload`. Nothing to do when both are there.
 #[tauri::command]
 #[specta::specta]
-pub fn download_aux_models() -> ApiResult<()> {
-    Err(not_implemented("download_aux_models"))
+pub fn download_aux_models(app: AppHandle) -> ApiResult<()> {
+    let dir = models_dir(&app)?;
+    for model in &VOICE_MODELS {
+        if !download::installed(model, &dir) && !download::is_downloading(model.id) {
+            download::start(&app, ModelFamily::Voice, model, dir.clone())?;
+        }
+    }
+    Ok(())
 }
 
 /// Cancels the voice models' downloads and removes the partial files. Emits
@@ -59,12 +83,47 @@ pub fn download_aux_models() -> ApiResult<()> {
 #[tauri::command]
 #[specta::specta]
 pub fn cancel_aux_models_download() -> ApiResult<()> {
-    Err(not_implemented("cancel_aux_models_download"))
+    for model in &VOICE_MODELS {
+        download::cancel(model.id);
+    }
+    Ok(())
+}
+
+/// True while `murmur-voix` may be reading the models.
+fn separating_voices(app: &AppHandle) -> bool {
+    app.try_state::<Arc<MeetingManager>>()
+        .is_some_and(|meetings| {
+            meetings
+                .state()
+                .jobs
+                .iter()
+                .any(|job| matches!(job.step, MeetingStep::SeparatingVoices { .. }))
+        })
 }
 
 /// Deletes both voice models. `Busy` while voices are being separated.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_aux_models() -> ApiResult<()> {
-    Err(not_implemented("delete_aux_models"))
+pub fn delete_aux_models(app: AppHandle) -> ApiResult<()> {
+    let busy = VOICE_MODELS.iter().any(|m| download::is_downloading(m.id));
+    if busy || separating_voices(&app) {
+        return Err(ApiError::new(
+            ApiErrorCode::Busy,
+            "the voice models are in use or downloading",
+        ));
+    }
+    let dir = models_dir(&app)?;
+    for model in &VOICE_MODELS {
+        let path = dir.join(model.id);
+        match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                return Err(ApiError::new(
+                    ApiErrorCode::Io,
+                    format!("{}: {e}", path.display()),
+                ));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
