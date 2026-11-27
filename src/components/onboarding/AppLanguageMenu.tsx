@@ -2,7 +2,6 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Check, ChevronDown, Globe } from "lucide-react";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
-import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 
 interface AppLanguageMenuProps {
   /** The language the menus are in. */
@@ -134,7 +133,7 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
               b: (
                 <b
                   lang={current.code}
-                  className={`font-semibold text-text ${cjkSubsetFont(current.nativeName) ?? ""}`}
+                  className={`font-semibold text-text`}
                 />
               ),
             }}
@@ -156,7 +155,7 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
           aria-label={t("onboarding.welcome.appLanguage")}
           aria-activedescendant={`${id}-${active}`}
           onKeyDown={onListKeyDown}
-          className="absolute end-0 top-[calc(100%+6px)] z-50 max-h-[372px] w-[208px] origin-top-right animate-drop overflow-y-auto overscroll-contain rounded-card border border-line-strong bg-background p-[5px] shadow-[0_14px_36px_-10px_rgb(0_0_0/0.35),0_2px_6px_rgb(0_0_0/0.08)] outline-none rtl:origin-top-left"
+          className="absolute end-0 top-[calc(100%+6px)] z-50 max-h-[372px] w-[208px] origin-top-right animate-drop overflow-y-auto overscroll-contain rounded-card border border-line-strong bg-background p-[5px] shadow-flottant outline-none rtl:origin-top-left"
         >
           {SUPPORTED_LANGUAGES.map((l, i) => {
             const selected = l.code === value;
@@ -181,7 +180,7 @@ export const AppLanguageMenu: React.FC<AppLanguageMenuProps> = ({
                 <span
                   className={`truncate text-text ${selected ? "font-semibold" : "font-medium"}`}
                 >
-                  <bdi lang={l.code} className={cjkSubsetFont(l.nativeName)}>
+                  <bdi lang={l.code}>
                     {l.nativeName}
                   </bdi>
                 </span>

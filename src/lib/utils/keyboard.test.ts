@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { formatKeyCombination, getKeyName } from "./keyboard";
+import { formatKeyCombination, getKeyName } from "./keyboard.ts";
 
 const keyboardEvent = (value: { code?: string; key?: string }): KeyboardEvent =>
   value as KeyboardEvent;

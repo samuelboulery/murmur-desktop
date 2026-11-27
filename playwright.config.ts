@@ -1,26 +1,41 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The UI is checked in a headless browser against the simulated backend
+// (VITE_MOCK=1, src/dev/mock.ts): the Tauri app itself is never launched.
+// Off 1420 by default, which `tauri dev` holds.
+const port = Number(process.env.MURMUR_PORT ?? 1477);
+const baseURL = `http://localhost:${port}`;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  retries: 0,
+  reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:1420",
-    trace: "on-first-retry",
+    // Animations end at once: captures do not catch a screen mid-fade.
+    reducedMotion: "reduce",
+    baseURL,
+    headless: true,
+    viewport: { width: 1040, height: 700 },
+    colorScheme: "dark",
+    locale: "fr-FR",
+    trace: "off",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1040, height: 700 },
+      },
     },
   ],
   webServer: {
-    command: "bunx vite dev",
-    url: "http://localhost:1420",
+    command: `pnpm exec vite --port ${port} --strictPort`,
+    env: { VITE_MOCK: "1" },
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 30000,
+    timeout: 60_000,
   },
 });

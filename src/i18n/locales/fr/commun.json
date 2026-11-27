@@ -1,0 +1,61 @@
+{
+  "marque": "murmur",
+  "rubriques": {
+    "nom": "Rubriques",
+    "dictees": {
+      "titre": "Dictées",
+      "sousTitre": "Maintenez la touche du raccourci et parlez. Le texte se colle dans l'app au premier plan."
+    },
+    "modes": {
+      "titre": "Modes",
+      "sousTitre": "Un mode décide de la langue, du traitement et de l'app où la dictée se colle."
+    },
+    "transcriptions": {
+      "titre": "Transcriptions",
+      "sousTitre": "Un fichier audio ou vidéo transcrit sur cet ordinateur. Rien ne sort de la machine."
+    },
+    "reunions": {
+      "titre": "Réunions",
+      "sousTitre": "Chaque enregistrement avec le micro, son compte rendu, ses notes et ses invités."
+    },
+    "reglages": {
+      "titre": "Réglages",
+      "sousTitre": "Tout s'enregistre à la frappe. Rien ne part de cet ordinateur."
+    },
+    "modeles": {
+      "titre": "Modèles",
+      "sousTitre": "Deux modèles différents. L'un entend, l'autre met en forme. Les deux tournent sur cet ordinateur."
+    }
+  },
+  "aVenir": {
+    "titre": "Bientôt ici",
+    "texte": "Cet écran arrive dans une prochaine version."
+  },
+  "ecran": {
+    "erreur": "Cet écran n'a pas pu s'afficher. Changez de rubrique, puis revenez."
+  },
+  "fenetre": {
+    "reduire": "Réduire",
+    "agrandir": "Agrandir",
+    "restaurer": "Restaurer",
+    "fermer": "Fermer",
+    "erreur": "La fenêtre n'a pas répondu"
+  },
+  "raccourcis": {
+    "dicter": "Dicter"
+  },
+  "alertes_one": "{{count}} alerte",
+  "alertes_other": "{{count}} alertes",
+  "recherche": {
+    "invite": "Rechercher",
+    "effacer": "Effacer la recherche"
+  },
+  "enCours": "En cours",
+  "sectionsReglages": {
+    "general": "Général",
+    "advanced": "Avancé",
+    "postprocessing": "Post-traitement",
+    "about": "À propos",
+    "debug": "Débogage"
+  }
+}

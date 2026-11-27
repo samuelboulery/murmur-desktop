@@ -6,8 +6,15 @@ import { resolve } from "path";
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vitejs.dev/config/
-export default defineConfig(async () => ({
+export default defineConfig(async ({ mode }) => ({
   plugins: [react(), tailwindcss()],
+
+  // `VITE_MOCK=1` (or `--mode mock`, which works in every shell) swaps the
+  // Rust backend for src/dev/mock.ts: tests, gallery. A constant, not an env
+  // read: a production build drops the mock entirely.
+  define: {
+    __MOCK__: JSON.stringify(process.env.VITE_MOCK === "1" || mode === "mock"),
+  },
 
   // Path aliases
   resolve: {

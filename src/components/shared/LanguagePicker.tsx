@@ -8,7 +8,6 @@ import {
   searchLanguages,
   type Language,
 } from "@/lib/constants/languages";
-import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 
 /** Spoken-language picker pieces shared by onboarding's Welcome and the Preferred Languages setting. */
 
@@ -48,7 +47,7 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
 }) => {
   const { native } = getLanguage(code);
   const name = (
-    <bdi lang={code} className={cjkSubsetFont(native)}>
+    <bdi lang={code}>
       {native}
     </bdi>
   );
@@ -123,7 +122,7 @@ export const LanguageOption: React.FC<LanguageOptionProps> = ({
   >
     <b
       lang={language.code}
-      className={`font-semibold ${cjkSubsetFont(language.native) ?? ""}`}
+      className={`font-semibold`}
     >
       {language.native}
     </b>

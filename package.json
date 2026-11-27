@@ -15,15 +15,14 @@
     "format:check": "prettier --check . && cd src-tauri && cargo fmt -- --check",
     "format:frontend": "prettier --write .",
     "format:backend": "cd src-tauri && cargo fmt",
-    "test:keyboard": "bun src/lib/utils/keyboard.test.ts",
-    "test:playwright": "playwright test",
-    "test:playwright:ui": "playwright test --ui",
-    "check:translations": "bun scripts/check-translations.ts",
-    "check:model-languages": "bun scripts/check-model-language-coverage.ts",
-    "sync:catalog": "bun scripts/sync-catalog.ts",
-    "check:catalog": "bun scripts/sync-catalog.ts --check",
-    "build:cjk-font": "bun scripts/build-cjk-font.ts",
-    "check:cjk-font": "bun scripts/build-cjk-font.ts --check"
+    "test:keyboard": "node src/lib/utils/keyboard.test.ts",
+    "check:translations": "node scripts/check-translations.mjs",
+    "check:model-languages": "node scripts/check-model-language-coverage.ts",
+    "sync:catalog": "node scripts/sync-catalog.ts",
+    "check:catalog": "node scripts/sync-catalog.ts --check",
+    "dev:mock": "vite --mode mock --port 1477 --strictPort",
+    "check:da": "sh scripts/check-da.sh",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "@handy-computer/models": "0.2.3",
@@ -46,7 +45,6 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-i18next": "^16.4.1",
-    "react-markdown": "^10.1.0",
     "react-select": "^5.8.0",
     "tailwindcss": "^4.1.16",
     "tauri-plugin-macos-permissions-api": "2.3.0",
@@ -66,7 +64,6 @@
     "eslint": "^9.39.1",
     "eslint-plugin-i18next": "^6.1.3",
     "prettier": "^3.6.2",
-    "subset-font": "2.3.0",
     "typescript": "~5.6.3",
     "vite": "^6.4.1"
   }

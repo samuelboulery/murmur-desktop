@@ -12,16 +12,6 @@
     "autoLanguage": "Automatique",
     "otherLanguages": "Autres langues"
   },
-  "sidebar": {
-    "general": "Général",
-    "meetings": "Réunions",
-    "models": "Modèles",
-    "advanced": "Avancé",
-    "postProcessing": "Post-traitement",
-    "history": "Historique",
-    "debug": "Débogage",
-    "about": "À propos"
-  },
   "onboarding": {
     "customModelDescription": "Non officiellement pris en charge",
     "migration": {
@@ -750,16 +740,6 @@
         "lineCount": "{{count}} lignes",
         "empty": "En attente de journaux… Les entrées apparaîtront ici au fur et à mesure que l'application les émet."
       },
-      "updateChecks": {
-        "label": "Vérifier les mises à jour",
-        "description": "Vérifier automatiquement les nouvelles versions de murmur",
-        "lockedDescription": "Désactivé par la configuration système (MURMUR_DISABLE_UPDATER)"
-      },
-      "whatsNewPreview": {
-        "title": "Aperçu des nouveautés",
-        "description": "Ouvrir la dernière note de version intégrée sans la marquer comme vue",
-        "button": "Aperçu"
-      },
       "onboardingPreview": {
         "title": "Aperçu de la configuration initiale",
         "description": "Prévisualisez les écrans de configuration sans modifier les autorisations, les modèles ou l’état d’achèvement",
@@ -883,51 +863,23 @@
         "title": "Version",
         "description": "Version actuelle de murmur"
       },
-      "whatsNewUpdates": {
-        "label": "Afficher les nouveautés",
-        "description": "Afficher les notes de version après les mises à jour de murmur"
-      },
       "appDataDirectory": {
         "title": "Emplacement des données de l'application",
         "description": "Emplacement où murmur stocke ses données"
-      },
-      "sourceCode": {
-        "title": "Code source",
-        "description": "Voir le code source et contribuer",
-        "button": "Voir sur GitHub"
-      },
-      "supportDevelopment": {
-        "title": "Soutenir le développement",
-        "description": "murmur repose sur Handy : soutenez ses développeurs",
-        "button": "Faire un don"
       },
       "acknowledgments": {
         "title": "Remerciements",
         "ggml": {
           "title": "ggml",
           "description": "Inférence haute performance du modèle de reconnaissance vocale automatique Whisper d'OpenAI",
-          "details": "murmur est un fork de Handy, de CJ Pais et ses contributeurs (licence MIT). Il utilise ggml pour un traitement rapide et local de la parole en texte. Merci au travail incroyable de Georgi Gerganov et des contributeurs."
+          "details": "murmur utilise ggml pour un traitement rapide et local de la parole en texte. Merci au travail incroyable de Georgi Gerganov et des contributeurs."
+        },
+        "handy": {
+          "title": "Handy",
+          "description": "murmur est un fork de Handy, l'app de dictée libre de CJ Pais."
         }
       }
     }
-  },
-  "footer": {
-    "checkingUpdates": "Recherche de mises à jour...",
-    "updateAvailableShort": "Mise à jour disponible",
-    "upToDate": "À jour",
-    "updateCheckingDisabled": "Vérification des mises à jour désactivée",
-    "downloading": "Téléchargement... {{progress}}%",
-    "installing": "Installation...",
-    "preparing": "Préparation...",
-    "checkForUpdates": "Rechercher des mises à jour",
-    "portableUpdateTitle": "Mise à jour manuelle requise",
-    "portableUpdateMessage": "Les installations portables ne peuvent pas être mises à jour automatiquement. Téléchargez ci-dessous l’installateur correspondant à votre système, exécutez-le et installez-le dans le même dossier : votre dossier Data/ (paramètres, modèles, enregistrements) est conservé.",
-    "portableUpdateButton": "Télécharger l’installateur",
-    "portableUpdateBrowseMessage": "Les installations portables ne peuvent pas être mises à jour automatiquement. Téléchargez la dernière version correspondant à votre système depuis GitHub Releases et installez-la dans le même dossier : votre dossier Data/ (paramètres, modèles, enregistrements) est conservé.",
-    "portableUpdateBrowseButton": "Ouvrir GitHub Releases"
-  },
-  "whatsNew": {
-    "title": "Nouveautés de murmur v{{version}}"
   },
   "common": {
     "playbackPosition": "Position de lecture",
@@ -981,15 +933,6 @@
     "title": "Langue de l'application",
     "description": "Changer la langue de l'interface de murmur"
   },
-  "theme": {
-    "title": "Thème de l'application",
-    "description": "Choisissez si murmur suit le thème du système ou reste clair ou sombre",
-    "options": {
-      "system": "Système",
-      "light": "Clair",
-      "dark": "Sombre"
-    }
-  },
   "overlay": {
     "transcribing": "Transcription...",
     "processing": "Traitement...",
@@ -1002,7 +945,6 @@
     "blockedNoCulprit_other": "macOS bloque temporairement {{count}} raccourcis",
     "recorderBlockedWithCulprit": "{{name}} bloque peut-être la modification des raccourcis",
     "recorderBlockedNoCulprit": "macOS bloque temporairement la modification des raccourcis",
-    "learnMore": "Comment résoudre ce problème",
     "recorderBlocked": "Impossible d'enregistrer un raccourci pour le moment : Secure Input de macOS bloque les événements clavier. Résolvez d'abord l'avertissement Secure Input.",
     "dismiss": "Ignorer"
   },

@@ -1,4 +1,4 @@
-import catalog from "../src-tauri/src/catalog/catalog.json";
+import catalog from "../src-tauri/src/catalog/catalog.json" with { type: "json" };
 import { LANGUAGES, supportsLanguage } from "../src/lib/constants/languages.ts";
 
 interface CatalogModel {
