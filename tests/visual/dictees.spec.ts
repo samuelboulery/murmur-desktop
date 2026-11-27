@@ -229,3 +229,20 @@ test("un événement d'historique met la liste à jour", async ({ page }) => {
     page.getByText("Dictée arrivée pendant que l'écran est ouvert.").first(),
   ).toBeVisible();
 });
+
+test("premier lancement sans modèle : la bannière mène à Modèles", async ({
+  page,
+}) => {
+  await ouvrir(page);
+  await expect(page.getByText("Dernière dictée")).toBeVisible();
+  await expect(page.getByText("Aucun modèle de transcription")).toHaveCount(0);
+
+  await page.goto("/?accueil");
+  await expect(
+    page.getByText("Aucun modèle de transcription n'est installé"),
+  ).toBeVisible();
+  await page.screenshot({ path: `${DOSSIER}/dictees-sans-modele.png` });
+  await reglesDA(page);
+  await page.getByRole("button", { name: "Ouvrir Modèles" }).click();
+  await expect(page.getByRole("heading", { name: "Modèles" })).toBeVisible();
+});

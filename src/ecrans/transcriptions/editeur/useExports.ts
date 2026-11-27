@@ -7,7 +7,7 @@ import {
   type ExportOptions,
   type ProjectDetail,
 } from "@/bindings";
-import { copyToClipboard } from "@/components/settings/history/clipboard";
+import { copyToClipboard } from "@/lib/utils/clipboard";
 import { appeler } from "../appel";
 import { dossierDe, joindre } from "../logique";
 

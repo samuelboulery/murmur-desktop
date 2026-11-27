@@ -5,7 +5,7 @@ import SecureInputWarning from "@/components/SecureInputWarning";
 import { Bandeau } from "@/ui";
 import { BarreLaterale } from "./BarreLaterale";
 import { BarreTitre } from "./BarreTitre";
-import { Ecran, type OutilsDebug } from "./ecrans";
+import { Ecran } from "./ecrans";
 import { useNavigation } from "./navigation";
 
 /**
@@ -24,7 +24,7 @@ const Fond = () => (
 );
 
 /** The main window: title strip, sidebar, and the screen of the section. */
-export const Shell = ({ outils }: { outils: OutilsDebug }) => {
+export const Shell = () => {
   const { t } = useTranslation("commun");
   const rubrique = useNavigation((s) => s.rubrique);
 
@@ -46,7 +46,7 @@ export const Shell = ({ outils }: { outils: OutilsDebug }) => {
                 </div>
               }
             >
-              <Ecran rubrique={rubrique} outils={outils} />
+              <Ecran rubrique={rubrique} />
             </ErrorBoundary>
           </div>
         </main>

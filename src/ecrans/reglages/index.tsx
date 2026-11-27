@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { DebugSettings } from "@/components/settings";
+import { DebugSettings } from "@/components/settings/debug/DebugSettings";
 import { useSettings } from "@/hooks/useSettings";
 import { useNavigation } from "@/app/navigation";
-import type { OutilsDebug } from "@/app/ecrans";
 import { ChampRecherche, cx, Page } from "@/ui";
 import { LIBELLES, SECTIONS, plier, type SectionReglages } from "./recherche";
 import { APropos } from "./sections/APropos";
@@ -34,7 +33,7 @@ const estSection = (v: string | null): v is SectionReglages =>
  * sections one after the other on the right. Everything saves as it is
  * changed. Debug tools, when debug mode is on, close the page.
  */
-export const EcranReglages = ({ outils }: { outils: OutilsDebug }) => {
+export const EcranReglages = () => {
   const { t } = useTranslation("reglages");
   const { t: tc } = useTranslation("commun");
   const { settings } = useSettings();
@@ -196,7 +195,7 @@ export const EcranReglages = ({ outils }: { outils: OutilsDebug }) => {
                   {t(`sections.${id}.nom`)}
                 </h2>
                 <div className="flex flex-col gap-large">
-                  {id === "debug" ? <DebugSettings {...outils} /> : CORPS[id]()}
+                  {id === "debug" ? <DebugSettings /> : CORPS[id]()}
                 </div>
               </section>
             ))}
