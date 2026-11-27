@@ -1,1 +1,187 @@
-{}
+{
+  "chargement": "Loading meetings",
+  "reessayer": "Try again",
+  "fermer": "Close",
+  "annuler": "Cancel",
+  "sansTitre": "Untitled meeting",
+  "enregistrer": "Record a meeting",
+  "recherche": "Title or text",
+  "actions": "Actions",
+  "ouvrirDossier": "Open the recordings folder",
+  "jours": {
+    "aujourdhui": "Today",
+    "hier": "Yesterday"
+  },
+  "vide": {
+    "titre": "No meetings",
+    "texte": "A recording with the microphone is kept here, with its report. murmur can offer to record as soon as a video call app takes the microphone.",
+    "texteDetecte": "A recording with the microphone is kept here, with its report. murmur will offer to record as soon as a video call app takes the microphone.",
+    "enregistrer": "Record a meeting…",
+    "proposer": "Offer to record when a meeting starts"
+  },
+  "aucunResultat": {
+    "titre": "No results for “{{recherche}}”",
+    "texte": "Check the spelling or try another word."
+  },
+  "ligne": {
+    "ouvrir": "Open the meeting {{titre}} of {{heure}}",
+    "renommer": "Rename",
+    "supprimer": "Move to the trash"
+  },
+  "sous": {
+    "actions_one": "{{count}} action",
+    "actions_other": "{{count}} actions",
+    "sansCompteRendu": "no report"
+  },
+  "question": {
+    "libelle": "Question to all your meetings",
+    "invite": "Ask all your meetings: what did we decide about the budget?",
+    "demander": "Ask",
+    "aide": "By the local model, from the passages that hold the words of the question",
+    "enCours": "Answer by the local model…",
+    "ouvrir": "Open the meeting",
+    "compteRendu": "Report",
+    "effacer": "Clear the answer"
+  },
+  "demarrer": {
+    "titre": "Record a meeting",
+    "source": "Source",
+    "enregistrer": "Record",
+    "toutLeSon": "All the computer's sound",
+    "micro": "Add my microphone, on a separate track (“Me”)",
+    "reunion": "Meeting",
+    "titreChamp": "Title",
+    "facultatif": "Optional",
+    "sansMicro": "Without the microphone, the recording is kept as a transcription, not as a meeting.",
+    "confirmer": "Record"
+  },
+  "enCours": {
+    "pause": "Pause",
+    "reprendre": "Resume",
+    "arreter": "Stop",
+    "titreDefaut": "Recording",
+    "pistes": "Tracks: {{pistes}}",
+    "duree": "Duration",
+    "niveau": "Level of the {{piste}} track",
+    "manquantes": "Track not recorded: {{pistes}}",
+    "noteAuto": "When you stop, transcription and report happen by themselves, on this computer.",
+    "noteManuelle": "The sound is not transcribed while recording: “Transcribe” does it at the end, on this computer."
+  },
+  "traitement": {
+    "titre": "In progress",
+    "attente": "Waiting",
+    "aTranscrire": "Recording to transcribe",
+    "transcrire": "Transcribe",
+    "abandonner": "Give up",
+    "transcription": "Transcribing the {{piste}} track",
+    "voix": "Telling the voices apart",
+    "compteRendu": "Writing the report ({{etape}} of {{total}})",
+    "echec": "{{titre}}: {{message}}"
+  },
+  "renommer": {
+    "titre": "Rename the meeting",
+    "champ": "Title",
+    "confirmer": "Rename"
+  },
+  "supprimer": {
+    "titre": "Move “{{titre}}” to the trash?",
+    "texte": "The meeting goes to the library's trash folder. The audio stays in the recordings folder.",
+    "confirmer": "Move to the trash"
+  },
+  "fiche": {
+    "retour": "Meetings",
+    "chargement": "Meeting",
+    "modifierTranscription": "Edit the transcript",
+    "exporter": "Export",
+    "plus": "More actions",
+    "renommer": "Rename…",
+    "titreAuto": "Automatic title",
+    "afficherSource": "Show the recordings",
+    "supprimer": "Move to the trash…",
+    "formats": {
+      "md": "Full report (.md)",
+      "txt": "Text (.txt)",
+      "srt": "Subtitles (.srt)",
+      "vtt": "Subtitles (.vtt)",
+      "docx": "Word (.docx)",
+      "json": "JSON (.json)",
+      "jsonMots": "JSON with words (.json)",
+      "csv": "Spreadsheet (.csv)",
+      "html": "Web page (.html)",
+      "perso": "Custom format (.txt)"
+    },
+    "copie": "Copied",
+    "exporte": "Exported: {{chemin}}",
+    "compteRendu": "Report",
+    "gabarit": "Template: {{nom}}",
+    "sansCompteRendu": "No report yet.",
+    "faire": "Write the report",
+    "refaire": "Redo",
+    "copier": "Copy",
+    "actions": "Actions",
+    "sansModele": "No text model is ready: the report and the questions need one.",
+    "ouvrirModeles": "Open Models",
+    "question": {
+      "libelle": "Question about this meeting",
+      "invite": "Ask a question about this meeting",
+      "demander": "Ask",
+      "enCours": "Answer by the local model…",
+      "effacer": "Clear the answer"
+    }
+  },
+  "voix": {
+    "titre": "Who was talking?",
+    "aide": "Give a voice a name: it applies everywhere, in the transcript, the report and the actions.",
+    "parole": "{{duree}} of speech",
+    "ecouter": "Listen to {{voix}}",
+    "ecouterCourt": "Listen",
+    "nommer": "Name of {{voix}}",
+    "nom": "Name",
+    "valider": "Name",
+    "dejaConnu": "Already known",
+    "plusTard": "Later",
+    "sansPiste": "This meeting's sound is no longer on disk.",
+    "lectureImpossible": "This excerpt could not be played.",
+    "personnes": "People",
+    "personnesAide": "An existing name merges the two people.",
+    "renommer": "Rename {{nom}}",
+    "distinguer": "Tell the voices apart",
+    "distinguerAction": "Tell the voices apart",
+    "distinguerAide": "Separates the people of the others' track, on this computer.",
+    "outilAbsent": "The voice separation tool is missing from this installation.",
+    "desactive": "Voice recognition is off in the settings.",
+    "modelesAbsents": "The voice models are not downloaded.",
+    "ouvrirModeles": "Open Models"
+  },
+  "notes": {
+    "titre": "Notes and markers",
+    "aller": "Go to this moment",
+    "repere": "Marker"
+  },
+  "audio": {
+    "titre": "Audio",
+    "piste": "Track",
+    "lire": "Play the {{piste}} track",
+    "pause": "Pause the {{piste}} track",
+    "position": "Position in the {{piste}} track",
+    "erreur": "Cannot play."
+  },
+  "transcription": {
+    "titre": "Transcript",
+    "vide": "No speech recognized.",
+    "copier": "Copy the transcript",
+    "separateur": ":",
+    "favori": "Favorite"
+  },
+  "erreurs": {
+    "no_text_model": "No text model is ready.",
+    "missing_model": "A model is missing.",
+    "missing_tool": "A tool is missing.",
+    "busy": "Another operation is running.",
+    "not_found": "Meeting not found.",
+    "permission_denied": "Access denied by the system.",
+    "unsupported": "Not available on this system.",
+    "io": "Cannot read or write.",
+    "invalid_input": "Value refused."
+  }
+}

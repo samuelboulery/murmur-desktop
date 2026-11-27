@@ -1,1 +1,187 @@
-{}
+{
+  "chargement": "Chargement des réunions",
+  "reessayer": "Réessayer",
+  "fermer": "Fermer",
+  "annuler": "Annuler",
+  "sansTitre": "Réunion sans titre",
+  "enregistrer": "Enregistrer une réunion",
+  "recherche": "Titre ou texte",
+  "actions": "Actions",
+  "ouvrirDossier": "Ouvrir le dossier des enregistrements",
+  "jours": {
+    "aujourdhui": "Aujourd'hui",
+    "hier": "Hier"
+  },
+  "vide": {
+    "titre": "Aucune réunion",
+    "texte": "Un enregistrement avec le micro se range ici, avec son compte rendu. murmur peut le proposer dès qu'une app de visio prend le micro.",
+    "texteDetecte": "Un enregistrement avec le micro se range ici, avec son compte rendu. murmur proposera d'enregistrer dès qu'une app de visio prendra le micro.",
+    "enregistrer": "Enregistrer une réunion…",
+    "proposer": "Proposer d'enregistrer quand une réunion commence"
+  },
+  "aucunResultat": {
+    "titre": "Aucun résultat pour « {{recherche}} »",
+    "texte": "Vérifiez l'orthographe ou essayez un autre mot."
+  },
+  "ligne": {
+    "ouvrir": "Ouvrir la réunion {{titre}} de {{heure}}",
+    "renommer": "Renommer",
+    "supprimer": "Mettre à la corbeille"
+  },
+  "sous": {
+    "actions_one": "{{count}} action",
+    "actions_other": "{{count}} actions",
+    "sansCompteRendu": "sans compte rendu"
+  },
+  "question": {
+    "libelle": "Question à toutes vos réunions",
+    "invite": "Demander à toutes vos réunions : qu'a-t-on décidé sur le budget ?",
+    "demander": "Demander",
+    "aide": "Par le modèle local, d'après les passages qui portent les mots de la question",
+    "enCours": "Réponse par le modèle local…",
+    "ouvrir": "Ouvrir la réunion",
+    "compteRendu": "Compte rendu",
+    "effacer": "Effacer la réponse"
+  },
+  "demarrer": {
+    "titre": "Enregistrer une réunion",
+    "source": "Source",
+    "enregistrer": "Enregistrer",
+    "toutLeSon": "Tout le son de l'ordinateur",
+    "micro": "Ajouter mon micro, sur une piste à part (« Moi »)",
+    "reunion": "Réunion",
+    "titreChamp": "Titre",
+    "facultatif": "Facultatif",
+    "sansMicro": "Sans le micro, l'enregistrement est gardé comme une transcription, pas comme une réunion.",
+    "confirmer": "Enregistrer"
+  },
+  "enCours": {
+    "pause": "Pause",
+    "reprendre": "Reprendre",
+    "arreter": "Arrêter",
+    "titreDefaut": "Enregistrement en cours",
+    "pistes": "Pistes : {{pistes}}",
+    "duree": "Durée",
+    "niveau": "Niveau de la piste {{piste}}",
+    "manquantes": "Piste non enregistrée : {{pistes}}",
+    "noteAuto": "À l'arrêt, la transcription et le compte rendu se font seuls, sur cet ordinateur.",
+    "noteManuelle": "Le son n'est pas transcrit pendant l'enregistrement : « Transcrire » le fait à la fin, sur cet ordinateur."
+  },
+  "traitement": {
+    "titre": "En cours",
+    "attente": "En attente",
+    "aTranscrire": "Enregistrement à transcrire",
+    "transcrire": "Transcrire",
+    "abandonner": "Abandonner",
+    "transcription": "Transcription de la piste {{piste}}",
+    "voix": "Distinction des voix",
+    "compteRendu": "Rédaction du compte rendu ({{etape}} sur {{total}})",
+    "echec": "{{titre}} : {{message}}"
+  },
+  "renommer": {
+    "titre": "Renommer la réunion",
+    "champ": "Titre",
+    "confirmer": "Renommer"
+  },
+  "supprimer": {
+    "titre": "Mettre « {{titre}} » à la corbeille ?",
+    "texte": "La réunion va dans le dossier corbeille de la bibliothèque. L'audio reste dans le dossier des enregistrements.",
+    "confirmer": "Mettre à la corbeille"
+  },
+  "fiche": {
+    "retour": "Réunions",
+    "chargement": "Réunion",
+    "modifierTranscription": "Modifier la transcription",
+    "exporter": "Exporter",
+    "plus": "Plus d'actions",
+    "renommer": "Renommer…",
+    "titreAuto": "Titre automatique",
+    "afficherSource": "Afficher les enregistrements",
+    "supprimer": "Mettre à la corbeille…",
+    "formats": {
+      "md": "Compte rendu complet (.md)",
+      "txt": "Texte (.txt)",
+      "srt": "Sous-titres (.srt)",
+      "vtt": "Sous-titres (.vtt)",
+      "docx": "Word (.docx)",
+      "json": "JSON (.json)",
+      "jsonMots": "JSON avec les mots (.json)",
+      "csv": "Tableur (.csv)",
+      "html": "Page web (.html)",
+      "perso": "Format perso (.txt)"
+    },
+    "copie": "Copié",
+    "exporte": "Exporté : {{chemin}}",
+    "compteRendu": "Compte rendu",
+    "gabarit": "Gabarit : {{nom}}",
+    "sansCompteRendu": "Pas encore de compte rendu.",
+    "faire": "Faire le compte rendu",
+    "refaire": "Refaire",
+    "copier": "Copier",
+    "actions": "Actions",
+    "sansModele": "Aucun modèle de texte n'est prêt : le compte rendu et les questions en ont besoin.",
+    "ouvrirModeles": "Ouvrir Modèles",
+    "question": {
+      "libelle": "Question sur cette réunion",
+      "invite": "Poser une question sur cette réunion",
+      "demander": "Demander",
+      "enCours": "Réponse par le modèle local…",
+      "effacer": "Effacer la réponse"
+    }
+  },
+  "voix": {
+    "titre": "Qui parlait ?",
+    "aide": "Donnez un nom à une voix : il vaut partout, dans la transcription, le compte rendu et les actions.",
+    "parole": "{{duree}} de parole",
+    "ecouter": "Écouter {{voix}}",
+    "ecouterCourt": "Écouter",
+    "nommer": "Nom de {{voix}}",
+    "nom": "Nommer",
+    "valider": "Nommer",
+    "dejaConnu": "Déjà connu",
+    "plusTard": "Plus tard",
+    "sansPiste": "Le son de cette réunion n'est plus sur le disque.",
+    "lectureImpossible": "Cet extrait n'a pas pu être lu.",
+    "personnes": "Personnes",
+    "personnesAide": "Un nom existant fusionne les deux personnes.",
+    "renommer": "Renommer {{nom}}",
+    "distinguer": "Distinguer les voix",
+    "distinguerAction": "Distinguer les voix",
+    "distinguerAide": "Sépare les personnes de la piste des autres, sur cet ordinateur.",
+    "outilAbsent": "L'outil de séparation des voix manque à cette installation.",
+    "desactive": "La reconnaissance des voix est éteinte dans les réglages.",
+    "modelesAbsents": "Les modèles de voix ne sont pas téléchargés.",
+    "ouvrirModeles": "Ouvrir Modèles"
+  },
+  "notes": {
+    "titre": "Notes et repères",
+    "aller": "Aller à ce moment",
+    "repere": "Repère"
+  },
+  "audio": {
+    "titre": "Audio",
+    "piste": "Piste",
+    "lire": "Lire la piste {{piste}}",
+    "pause": "Mettre en pause la piste {{piste}}",
+    "position": "Position dans la piste {{piste}}",
+    "erreur": "Lecture impossible."
+  },
+  "transcription": {
+    "titre": "Transcription",
+    "vide": "Aucune parole reconnue.",
+    "copier": "Copier la transcription",
+    "separateur": " :",
+    "favori": "Favori"
+  },
+  "erreurs": {
+    "no_text_model": "Aucun modèle de texte n'est prêt.",
+    "missing_model": "Un modèle manque.",
+    "missing_tool": "Un outil manque.",
+    "busy": "Une autre opération est en cours.",
+    "not_found": "Réunion introuvable.",
+    "permission_denied": "Accès refusé par le système.",
+    "unsupported": "Pas disponible sur ce système.",
+    "io": "Lecture ou écriture impossible.",
+    "invalid_input": "Valeur refusée."
+  }
+}
