@@ -12,6 +12,7 @@ import type {
   LanguageDetectionMode,
 } from "@/bindings";
 import { commands, type TextReplacement } from "@/bindings";
+import i18n from "@/i18n";
 import { notify } from "@/stores/noticeStore";
 
 interface SettingsStore {
@@ -352,7 +353,19 @@ export const useSettingsStore = create<SettingsStore>()(
 
         const updater = settingUpdaters[key];
         if (updater) {
-          await updater(value);
+          // Handy's commands answer `{ status: "error" }` instead of
+          // throwing: a refusal must undo the value like any failure.
+          const result: unknown = await updater(value);
+          if (
+            typeof result === "object" &&
+            result !== null &&
+            "status" in result &&
+            result.status === "error"
+          ) {
+            throw new Error(
+              "error" in result ? String(result.error) : "refused",
+            );
+          }
         } else if (key !== "bindings" && key !== "selected_model") {
           console.warn(`No handler for setting: ${String(key)}`);
         }
@@ -361,6 +374,10 @@ export const useSettingsStore = create<SettingsStore>()(
         if (settings) {
           set({ settings: { ...settings, [key]: originalValue } });
         }
+        notify({
+          title: i18n.t("commun:erreurs.reglageRefuse"),
+          detail: error instanceof Error ? error.message : String(error),
+        });
       } finally {
         setUpdating(updateKey, false);
       }

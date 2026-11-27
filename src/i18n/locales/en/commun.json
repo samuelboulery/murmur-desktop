@@ -57,5 +57,8 @@
     "postprocessing": "Post-processing",
     "about": "About",
     "debug": "Debug"
+  },
+  "erreurs": {
+    "reglageRefuse": "Setting refused"
   }
 }

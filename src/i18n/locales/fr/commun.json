@@ -57,5 +57,8 @@
     "postprocessing": "Post-traitement",
     "about": "À propos",
     "debug": "Débogage"
+  },
+  "erreurs": {
+    "reglageRefuse": "Réglage refusé"
   }
 }
