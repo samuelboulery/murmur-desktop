@@ -1,1 +1,117 @@
-{}
+{
+  "chargement": "Chargement des modes",
+  "reessayer": "Réessayer",
+  "fermer": "Fermer",
+  "ajouter": "Ajouter un mode",
+  "nouveau": "Nouveau mode",
+  "copie": "{{nom}} (copie)",
+  "liste": {
+    "ordre": "Dans l'ordre de « mode suivant »",
+    "vide": "Aucun mode. Sans mode, la dictée est collée telle qu'elle est reconnue.",
+    "choisir": "Choisissez un mode à gauche pour le modifier.",
+    "parDefaut": "par défaut",
+    "ariaMode": "Mode {{nom}}",
+    "ariaModeDefaut": "Mode {{nom}}, par défaut",
+    "apps_one": "{{count}} app",
+    "apps_other": "{{count}} apps"
+  },
+  "actions": {
+    "monter": "Monter",
+    "descendre": "Descendre",
+    "dupliquer": "Dupliquer",
+    "supprimer": "Supprimer"
+  },
+  "suppression": {
+    "titre": "Supprimer le mode « {{nom}} » ?",
+    "texte": "Le mode disparaît de la liste. Les dictées déjà collées ne changent pas.",
+    "confirmer": "Supprimer",
+    "annuler": "Annuler"
+  },
+  "traitements": {
+    "raw": {
+      "libelle": "Texte brut",
+      "aide": "Le texte reconnu est collé tel quel, sans passer par le modèle de texte. Le plus rapide."
+    },
+    "cleanup": {
+      "libelle": "Nettoyage",
+      "aide": "Ponctuation et majuscules remises, hésitations et répétitions retirées. Les mots restent les vôtres."
+    },
+    "message": {
+      "libelle": "Message",
+      "aide": "Message prêt à envoyer : phrases courtes, ton gardé."
+    },
+    "email": {
+      "libelle": "Courriel",
+      "aide": "Courriel : formule d'appel, corps, formule de politesse."
+    },
+    "note": {
+      "libelle": "Note",
+      "aide": "Note structurée : titres, puces, décisions et actions dégagées."
+    },
+    "custom": {
+      "libelle": "Instructions à moi",
+      "aide": "Vos instructions, données telles quelles au modèle de texte."
+    },
+    "instruction": {
+      "libelle": "Consigne sur la sélection",
+      "aide": "Sélectionnez un texte, dictez ce qu'il faut en faire (« plus court », « en anglais ») : il est remplacé. Sans sélection, la dictée est collée telle quelle."
+    }
+  },
+  "editeur": {
+    "mode": "Mode",
+    "nom": "Nom",
+    "icone": "Icône",
+    "teinte": "Teinte",
+    "raccourci": "Raccourci",
+    "raccourciAide": "Ouvre une dictée dans ce mode, de n'importe quelle app ; un second appui la ferme.",
+    "traitementGroupe": "Ce que le modèle de texte fait de la dictée",
+    "traitement": "Traitement",
+    "traitementNote": "Hors « Texte brut », la dictée passe par le modèle de texte local avant d'être collée : quelques secondes de plus. Au-delà de {{secondes}} s ou en cas d'échec, le texte reconnu est collé tel quel.",
+    "instructions": "Instructions du mode",
+    "instructionsExemple": "Mets le texte en puces courtes, à l'infinitif.",
+    "compteur": "{{count}} sur {{max}} caractères.",
+    "contexte": "Donner le contexte au modèle",
+    "contexteAide": "L'app au premier plan, le texte sélectionné et le presse-papiers sont joints à la dictée. Tout reste sur cet ordinateur.",
+    "apps": "Apps qui activent ce mode",
+    "appsNote": "Quand l'une de ces apps est au premier plan, la dictée prend ce mode, quel que soit le mode actif.",
+    "ajouterApp": "Ajouter une app…",
+    "appsOuvertes": "Apps ouvertes",
+    "aucuneApp": "Aucune autre app avec une fenêtre n'est ouverte.",
+    "retirer": "Retirer {{app}}"
+  },
+  "raccourci": {
+    "definir": "Définir",
+    "ecoute": "Appuyez sur la combinaison…",
+    "effacer": "Effacer"
+  },
+  "pied": {
+    "langue": "Traitement en {{langue}}, par le modèle de texte local.",
+    "nonEnregistre": "Modifications non enregistrées.",
+    "enregistrer": "Enregistrer",
+    "activer": "Activer",
+    "actif": "Mode actif"
+  },
+  "teintes": {
+    "gray": "Gris",
+    "blue": "Bleu",
+    "indigo": "Indigo",
+    "orange": "Orange",
+    "green": "Vert",
+    "purple": "Violet",
+    "teal": "Sarcelle"
+  },
+  "symboles": {
+    "wand": "Baguette",
+    "mic": "Micro",
+    "message": "Bulle de message",
+    "mail": "Enveloppe",
+    "note": "Note",
+    "append": "Texte ajouté",
+    "doc": "Document",
+    "terminal": "Terminal",
+    "people": "Deux personnes",
+    "brain": "Cerveau",
+    "list": "Liste à puces",
+    "globe": "Globe"
+  }
+}
