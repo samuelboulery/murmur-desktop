@@ -5,6 +5,7 @@ pub mod commands;
 pub mod headless;
 pub mod pipeline;
 pub mod recorder;
+pub mod voices;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
