@@ -9,22 +9,43 @@ import {
   updateDocumentLanguage,
 } from "@/lib/utils/rtl";
 
-// Auto-discover translation files using Vite's glob import
+export const DEFAULT_LANGUAGE = "fr";
+
+/** The screens not yet rewritten read this one; new screens have their own. */
+export const LEGACY_NAMESPACE = "translation";
+
+/**
+ * One file per section of the app, so that each screen is written in its own:
+ * src/i18n/locales/{lang}/{namespace}.json. Use it with
+ * `useTranslation("dictees")`.
+ */
+export const NAMESPACES = [
+  "commun",
+  "dictees",
+  "modes",
+  "transcriptions",
+  "reunions",
+  "reglages",
+  "modeles",
+  "fenetres",
+] as const;
+export type Namespace = (typeof NAMESPACES)[number];
+
+// Every locale file is discovered: a namespace is a file, nothing to register.
 const localeModules = import.meta.glob<{ default: Record<string, unknown> }>(
-  "./locales/*/translation.json",
+  "./locales/*/*.json",
   { eager: true },
 );
 
-// Build resources from discovered locale files
-const resources: Record<string, { translation: Record<string, unknown> }> = {};
+const resources: Record<string, Record<string, Record<string, unknown>>> = {};
 for (const [path, module] of Object.entries(localeModules)) {
-  const langCode = path.match(/\.\/locales\/(.+)\/translation\.json/)?.[1];
-  if (langCode) {
-    resources[langCode] = { translation: module.default };
+  const [, lang, namespace] =
+    path.match(/\.\/locales\/([^/]+)\/([^/]+)\.json$/) ?? [];
+  if (lang && namespace) {
+    (resources[lang] ??= {})[namespace] = module.default;
   }
 }
 
-// Build supported languages list from discovered locales + metadata
 export const SUPPORTED_LANGUAGES = Object.keys(resources)
   .map((code) => {
     const meta = LANGUAGE_METADATA[code];
@@ -39,63 +60,30 @@ export const SUPPORTED_LANGUAGES = Object.keys(resources)
       priority: meta.priority,
     };
   })
-  .sort((a, b) => {
-    // Sort by priority first (lower = higher), then alphabetically
-    if (a.priority !== undefined && b.priority !== undefined) {
-      return a.priority - b.priority;
-    }
-    if (a.priority !== undefined) return -1;
-    if (b.priority !== undefined) return 1;
-    return a.name.localeCompare(b.name);
-  });
+  .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99));
 
 export type SupportedLanguageCode = string;
 
-// Check if a language code is supported
+/** "en-GB" and "en_US" are English; an unknown language is not supported. */
 export const getSupportedLanguage = (
   langCode: string | null | undefined,
 ): SupportedLanguageCode | null => {
   if (!langCode) return null;
-
-  const normalized = langCode.toLowerCase().replace(/_/g, "-");
-  const subtags = normalized.split("-");
-  const language = subtags[0];
-  const isHant = subtags.includes("hant");
-  const isHans = subtags.includes("hans");
-  const isTraditionalRegion = ["tw", "hk", "mo"].some((region) =>
-    subtags.includes(region),
-  );
-
-  // Try exact match first
-  let supported = SUPPORTED_LANGUAGES.find(
-    (lang) => lang.code.toLowerCase() === normalized,
-  );
-  if (!supported) {
-    let fallback = language;
-    if (language === "zh" && (isHant || (!isHans && isTraditionalRegion))) {
-      fallback = "zh-tw";
-    } else if (language === "yue") {
-      // Cantonese uses Traditional Chinese unless explicitly tagged as Hans.
-      fallback = isHans ? "zh" : "zh-tw";
-    }
-    supported = SUPPORTED_LANGUAGES.find(
-      (lang) => lang.code.toLowerCase() === fallback,
-    );
-  }
-  return supported ? supported.code : null;
+  const language = langCode.toLowerCase().split(/[-_]/)[0];
+  return SUPPORTED_LANGUAGES.find((l) => l.code === language)?.code ?? null;
 };
 
-// Initialize i18n with English as default
-// Language will be synced from settings after init
 i18n.use(initReactI18next).init({
   resources,
-  lng: "en",
-  fallbackLng: "en",
+  lng: DEFAULT_LANGUAGE,
+  fallbackLng: DEFAULT_LANGUAGE,
+  ns: [LEGACY_NAMESPACE, ...NAMESPACES],
+  defaultNS: LEGACY_NAMESPACE,
   interpolation: {
     escapeValue: false, // React already escapes values
   },
   react: {
-    useSuspense: false, // Disable suspense for SSR compatibility
+    useSuspense: false,
   },
 });
 

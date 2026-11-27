@@ -1,0 +1,61 @@
+{
+  "marque": "murmur",
+  "rubriques": {
+    "nom": "Sections",
+    "dictees": {
+      "titre": "Dictations",
+      "sousTitre": "Hold the shortcut key and speak. The text is pasted into the app in front."
+    },
+    "modes": {
+      "titre": "Modes",
+      "sousTitre": "A mode sets the language, the processing and the app a dictation is pasted into."
+    },
+    "transcriptions": {
+      "titre": "Transcriptions",
+      "sousTitre": "An audio or video file transcribed on this computer. Nothing leaves the machine."
+    },
+    "reunions": {
+      "titre": "Meetings",
+      "sousTitre": "Every recording made with the microphone, its summary, its notes and its guests."
+    },
+    "reglages": {
+      "titre": "Settings",
+      "sousTitre": "Everything is saved as you type. Nothing leaves this computer."
+    },
+    "modeles": {
+      "titre": "Models",
+      "sousTitre": "Two different models. One listens, the other one writes. Both run on this computer."
+    }
+  },
+  "aVenir": {
+    "titre": "Coming here soon",
+    "texte": "This screen arrives in a later version."
+  },
+  "ecran": {
+    "erreur": "This screen could not be shown. Switch to another section, then come back."
+  },
+  "fenetre": {
+    "reduire": "Minimize",
+    "agrandir": "Maximize",
+    "restaurer": "Restore",
+    "fermer": "Close",
+    "erreur": "The window did not respond"
+  },
+  "raccourcis": {
+    "dicter": "Dictate"
+  },
+  "alertes_one": "{{count}} alert",
+  "alertes_other": "{{count}} alerts",
+  "recherche": {
+    "invite": "Search",
+    "effacer": "Clear the search"
+  },
+  "enCours": "In progress",
+  "sectionsReglages": {
+    "general": "General",
+    "advanced": "Advanced",
+    "postprocessing": "Post-processing",
+    "about": "About",
+    "debug": "Debug"
+  }
+}
