@@ -8,13 +8,13 @@ murmur est un fork de [Handy](https://github.com/cjpais/Handy) (licence MIT, voi
 
 ## Où regarder
 
-| Sujet | Fichier |
-| --- | --- |
-| Règles du dépôt, commandes de contrôle | [AGENTS.md](AGENTS.md) |
-| Commandes et événements entre Rust et l'interface | [docs/contrat.md](docs/contrat.md) |
-| Design, jetons, primitives | [docs/interface.md](docs/interface.md) |
-| Compilation | [BUILD.md](BUILD.md) |
-| Essais dans la VM Windows | [scripts/vm/README.md](scripts/vm/README.md) |
+| Sujet                                             | Fichier                                      |
+| ------------------------------------------------- | -------------------------------------------- |
+| Règles du dépôt, commandes de contrôle            | [AGENTS.md](AGENTS.md)                       |
+| Commandes et événements entre Rust et l'interface | [docs/contrat.md](docs/contrat.md)           |
+| Design, jetons, primitives                        | [docs/interface.md](docs/interface.md)       |
+| Compilation                                       | [BUILD.md](BUILD.md)                         |
+| Essais dans la VM Windows                         | [scripts/vm/README.md](scripts/vm/README.md) |
 
 ## Structure
 
