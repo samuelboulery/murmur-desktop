@@ -13,43 +13,14 @@ import { AlwaysOnMicrophone } from "../AlwaysOnMicrophone";
 import { SoundPicker } from "../SoundPicker";
 import { ClamshellMicrophoneSelector } from "../ClamshellMicrophoneSelector";
 import { KeyboardDiagnostic } from "./KeyboardDiagnostic";
-import { DebugRun, OnboardingPreview } from "./OnboardingPreview";
-import type { OnboardingStep } from "../../onboarding/onboardingStore";
 
-interface DebugSettingsProps {
-  onPreviewOnboarding: (step: OnboardingStep) => void;
-  onRunOnboarding: () => void;
-  onRunModelMigration: () => void;
-}
-
-export const DebugSettings: React.FC<DebugSettingsProps> = ({
-  onPreviewOnboarding,
-  onRunOnboarding,
-  onRunModelMigration,
-}) => {
+export const DebugSettings: React.FC = () => {
   const { t } = useTranslation();
 
   return (
     <div className="max-w-3xl w-full mx-auto space-y-6">
       <SettingsGroup title={t("settings.debug.title")}>
         <LogLevelSelector grouped={true} />
-        <OnboardingPreview
-          onPreview={onPreviewOnboarding}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
-        <DebugRun
-          run="onboardingRun"
-          onRun={onRunOnboarding}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
-        <DebugRun
-          run="modelMigration"
-          onRun={onRunModelMigration}
-          descriptionMode="tooltip"
-          grouped={true}
-        />
         <SoundPicker
           label={t("settings.debug.soundTheme.label")}
           description={t("settings.debug.soundTheme.description")}

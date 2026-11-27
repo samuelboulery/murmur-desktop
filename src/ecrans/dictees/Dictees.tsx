@@ -18,6 +18,8 @@ import {
   Roue,
   type ElementMenu,
 } from "@/ui";
+import { useNavigation } from "@/app/navigation";
+import { useModelStore } from "@/stores/modelStore";
 import { appeler, type Resultat } from "./appel";
 import { DetailDictee } from "./DetailDictee";
 import { LigneDictee } from "./LigneDictee";
@@ -202,6 +204,12 @@ export const Dictees = () => {
         ]),
   ];
 
+  // A first launch has no transcription model yet: say so, and lead to Models.
+  const sansModele = useModelStore(
+    (s) => s.initialized && !s.models.some((m) => m.is_downloaded),
+  );
+  const aller = useNavigation((s) => s.aller);
+
   const message = erreur ?? erreurAction ?? erreurAnnexes;
   const rechercheVide = liste !== null && liste.total === 0 && recherche !== "";
 
@@ -223,6 +231,17 @@ export const Dictees = () => {
         <ChampRecherche valeur={saisie} onChange={setSaisie} />
         <Menu titre={t("actions")} elements={elements} alignement="droite" />
       </div>
+
+      {sansModele && (
+        <Bandeau
+          message={t("sansModele.message")}
+          actions={
+            <Bouton onClick={() => aller("modeles")}>
+              {t("sansModele.action")}
+            </Bouton>
+          }
+        />
+      )}
 
       {message && (
         <Bandeau

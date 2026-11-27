@@ -84,5 +84,9 @@
     "modeRetraiteGarde": "Mode {{mode}}, gardé dans l'historique",
     "remplacer": "Remplacer dans l'historique",
     "copierCeTexte": "Copier ce texte"
+  },
+  "sansModele": {
+    "message": "Aucun modèle de transcription n'est installé : rien ne peut être dicté.",
+    "action": "Ouvrir Modèles"
   }
 }
