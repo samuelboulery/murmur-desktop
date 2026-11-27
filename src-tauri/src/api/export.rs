@@ -352,6 +352,9 @@ pub fn export_project(
 /// replaced, the text goes to "name-2.ext" and so on. Returns the path really
 /// written. Same errors as `export_project`; `Io` when no free name is left
 /// up to "-999".
+// Not in the command list of `lib.rs` yet (K1 may not edit it for this):
+// the orchestrator registers it, then `useExports.ecrireACote` calls it.
+#[allow(dead_code)]
 #[tauri::command]
 #[specta::specta]
 pub fn export_project_beside(
