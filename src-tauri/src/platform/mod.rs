@@ -6,11 +6,10 @@
 //! stubs of `macos.rs`, which return `Unsupported` until the macOS build
 //! needs them.
 //!
-//! These are seams for the Rust side, not commands: `api::modes` and
-//! `api::recording` call them.
+//! These are seams for the Rust side, not commands: `api::modes`,
+//! `api::dictation`, `api::recording` and `api::windows` call them.
 
-// Nothing calls these seams until their workstream does.
-#![allow(dead_code)]
+use serde_json::json;
 
 use crate::api::modes::AppRef;
 use crate::api::ApiResult;
@@ -38,6 +37,7 @@ pub struct MicUser {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WindowStyle {
     /// The dictation HUD: click-through, never focused, on top.
+    #[allow(dead_code)]
     Hud,
     /// The meeting bar: on top, never focused, draggable.
     Pastille,
@@ -64,6 +64,7 @@ pub fn running_apps() -> ApiResult<Vec<AppRef>> {
     imp::running_apps()
 }
 
+#[allow(dead_code)] // `check` and the Windows code read it.
 /// The executable name of a process, lowercase (`teams.exe`); `None` when it
 /// is gone or not readable.
 pub fn process_name(pid: u32) -> ApiResult<Option<String>> {
@@ -75,4 +76,116 @@ pub fn process_name(pid: u32) -> ApiResult<Option<String>> {
 /// the pastille.
 pub fn style_window(window: &tauri::WebviewWindow, style: WindowStyle) -> ApiResult<()> {
     imp::style_window(window, style)
+}
+
+/// A window's frame in physical pixels: x, y, width, height.
+pub type ScreenRect = (i32, i32, i32, i32);
+
+/// The largest visible window of an app (`AppRef::id`), for the pastille to
+/// sit on (`Pastille.fenetre`): `None` without one at least 240 x 160.
+pub fn window_rect(app_id: &str) -> ApiResult<Option<ScreenRect>> {
+    imp::window_rect(app_id)
+}
+
+/// The text selected in the focused app, read when a dictation starts
+/// (`PositionChamp.texteSelectionne`). `None` without a selection or when
+/// the app does not tell. Never through the clipboard.
+pub fn selected_text() -> ApiResult<Option<String>> {
+    imp::selected_text()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+/// Smallest window that counts as an app's main window (`Pastille.fenetre`).
+pub const MIN_CALL_WINDOW: (i32, i32) = (240, 160);
+
+/// Display names of the call apps and of a few common ones; any other app
+/// is named after its executable ("notepad.exe": "Notepad").
+pub fn app_name(id: &str) -> String {
+    let id = id.trim().to_lowercase();
+    let known = match id.as_str() {
+        "zoom.exe" => Some("Zoom"),
+        "ms-teams.exe" | "teams.exe" => Some("Microsoft Teams"),
+        "webex.exe" | "ciscocollabhost.exe" => Some("Webex"),
+        "discord.exe" => Some("Discord"),
+        "slack.exe" => Some("Slack"),
+        "skype.exe" => Some("Skype"),
+        "whatsapp.exe" | "whatsapp.root.exe" => Some("WhatsApp"),
+        "chrome.exe" => Some("Google Chrome"),
+        "msedge.exe" => Some("Microsoft Edge"),
+        "firefox.exe" => Some("Firefox"),
+        "brave.exe" => Some("Brave"),
+        "arc.exe" => Some("Arc"),
+        "opera.exe" => Some("Opera"),
+        "vivaldi.exe" => Some("Vivaldi"),
+        "outlook.exe" | "olk.exe" => Some("Outlook"),
+        "winword.exe" => Some("Word"),
+        "excel.exe" => Some("Excel"),
+        "powerpnt.exe" => Some("PowerPoint"),
+        "explorer.exe" => Some("Explorateur de fichiers"),
+        _ => None,
+    };
+    if let Some(name) = known {
+        return name.to_string();
+    }
+    let stem = id.strip_suffix(".exe").unwrap_or(&id);
+    let mut chars = stem.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => id.clone(),
+    }
+}
+
+// Called from `lib.rs` once the orchestrator wires `--platform-check`.
+#[allow(dead_code)]
+/// `--platform-check`: what these seams answer, as one JSON object, without
+/// opening anything. The selected text is reported by its length only.
+pub fn check() -> i32 {
+    fn report<T: serde::Serialize>(result: ApiResult<T>) -> serde_json::Value {
+        match result {
+            Ok(value) => json!({ "ok": value }),
+            Err(e) => json!({ "error": { "code": e.code, "message": e.message } }),
+        }
+    }
+    let mic_users = mic_users().map(|users| {
+        users
+            .into_iter()
+            .map(|u| json!({ "pid": u.pid, "id": u.app.id, "name": u.app.name }))
+            .collect::<Vec<_>>()
+    });
+    let running = running_apps().map(|apps| apps.len());
+    let foreground = foreground_app();
+    let window = foreground
+        .as_ref()
+        .ok()
+        .cloned()
+        .flatten()
+        .map(|app| report(window_rect(&app.id)));
+    let selection = selected_text().map(|text| text.map(|t| t.chars().count()));
+    let own = process_name(std::process::id());
+    println!(
+        "{}",
+        json!({
+            "mic_users": report(mic_users),
+            "foreground_app": report(foreground),
+            "foreground_window": window,
+            "running_apps": report(running),
+            "selected_text_chars": report(selection),
+            "own_process": report(own),
+        })
+    );
+    0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apps_are_named_for_people() {
+        assert_eq!(app_name("Teams.exe"), "Microsoft Teams");
+        assert_eq!(app_name("ms-teams.exe"), "Microsoft Teams");
+        assert_eq!(app_name("notepad.exe"), "Notepad");
+        assert_eq!(app_name("obs64"), "Obs64");
+        assert_eq!(app_name(""), "");
+    }
 }

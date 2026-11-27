@@ -30,14 +30,12 @@ pub mod history;
 pub mod library;
 #[allow(dead_code, unused_variables)]
 pub mod modes;
-#[allow(dead_code, unused_variables)]
 pub mod recording;
 pub mod settings;
 #[allow(dead_code, unused_variables)]
 pub mod text_model;
 #[allow(dead_code, unused_variables)]
 pub mod voices;
-#[allow(dead_code, unused_variables)]
 pub mod windows;
 
 // The folder names below are used once L, T and P fill their stubs.

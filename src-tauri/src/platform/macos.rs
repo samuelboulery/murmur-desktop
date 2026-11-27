@@ -26,10 +26,19 @@ pub fn running_apps() -> ApiResult<Vec<AppRef>> {
     Err(unavailable("running_apps"))
 }
 
+#[allow(dead_code)]
 pub fn process_name(_pid: u32) -> ApiResult<Option<String>> {
     Err(unavailable("process_name"))
 }
 
 pub fn style_window(_window: &tauri::WebviewWindow, _style: WindowStyle) -> ApiResult<()> {
     Err(unavailable("style_window"))
+}
+
+pub fn window_rect(_app_id: &str) -> ApiResult<Option<super::ScreenRect>> {
+    Err(unavailable("window_rect"))
+}
+
+pub fn selected_text() -> ApiResult<Option<String>> {
+    Err(unavailable("selected_text"))
 }
