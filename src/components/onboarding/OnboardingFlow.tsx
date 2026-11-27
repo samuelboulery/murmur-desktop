@@ -1,7 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, type ChineseScript } from "@/bindings";
+import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useModelStore } from "@/stores/modelStore";
+import { Bandeau } from "@/ui";
 import {
   STEP_ORDER,
   clearOnboardingProgress,
@@ -9,51 +11,38 @@ import {
   type OnboardingStep,
 } from "./onboardingStore";
 import { usePermissions } from "./usePermissions";
-import type { ChineseScriptChoice } from "@/lib/utils/languageSuggestions";
-import { isChinese } from "@/lib/utils/languageSuggestions";
-import { Welcome } from "./screens/Welcome";
 import { Permissions } from "./screens/Permissions";
 import { Model } from "./screens/Model";
-import { Demo } from "./screens/Demo";
-import { TryIt } from "./screens/TryIt";
-import { useOsType } from "@/hooks/useOsType";
-import { DownloadStatus } from "./DownloadStatus";
+import { Raccourci } from "./screens/Raccourci";
 import { useOnboardingModels } from "./useOnboardingModels";
-import { useModelStore } from "@/stores/modelStore";
-import { moveScreens } from "./screenTransitions";
 import { downloadPick } from "./downloadPick";
-import "./screenTransitions.css";
 
 interface OnboardingFlowProps {
   /** Debug preview: inert (no prompts, downloads or setting writes). */
   preview?: boolean;
   /** The screen a preview opens on. */
   previewStep?: OnboardingStep;
-  /** Called after the last screen, to show Settings. */
+  /** Called after the last screen, to show the app. */
   onComplete: () => void;
 }
 
-// The backend's chinese_script values for the script picked on Welcome.
-const SCRIPT_SETTING: Record<ChineseScriptChoice, ChineseScript> = {
-  "zh-Hans": "simplified",
-  "zh-Hant": "traditional_tw",
-  "zh-HK": "traditional_hk",
-};
-
-/** First-run onboarding. Progress persists, so a relaunch or quit resumes. */
-export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
+/**
+ * First launch: the permissions still missing, the transcription model, the
+ * shortcut. Progress persists, so a relaunch or a quit resumes.
+ */
+export const OnboardingFlow = ({
   preview = false,
   previewStep,
   onComplete,
-}) => {
-  const { i18n } = useTranslation();
+}: OnboardingFlowProps) => {
+  const { t } = useTranslation("reglages");
   const store = useOnboardingStore();
   const { settings, updateSetting } = useSettings();
   const permissions = usePermissions(preview);
-  const osType = useOsType();
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
   const selectModel = useModelStore((s) => s.selectModel);
+  const [erreur, setErreur] = useState<string | null>(null);
 
   // Once models load: start from an on-disk model if there is one, or flag a
   // download interrupted by a quit. Reads the store since reset() runs first.
@@ -75,34 +64,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       onDisk.find((m) => m.id === selected?.id) ??
       onDisk.find((m) => models.picks.some((p) => p.model.id === m.id)) ??
       onDisk[0];
-    store.set({ downloadId: chosen.id });
+    store.set({ downloadId: chosen.id, modelId: chosen.id });
     // Decided once the model list is in.
   }, [models.offered.length]);
 
-  // Select the picked model as soon as it's on disk, so Try it can use it.
-  const downloaded = models.offered.find((m) => m.id === store.downloadId);
-  const downloadedInfo = downloaded && models.infoFor(downloaded);
+  // Use the picked model as soon as it is on disk.
+  const choisi = models.offered.find((m) => m.id === store.downloadId);
+  const info = choisi && models.infoFor(choisi);
   useEffect(() => {
-    if (preview || !downloadedInfo?.is_downloaded) return;
-    if (currentModel !== downloadedInfo.id) selectModel(downloadedInfo.id);
-  }, [
-    preview,
-    downloadedInfo?.id,
-    downloadedInfo?.is_downloaded,
-    currentModel,
-    selectModel,
-  ]);
-
-  // Demo and Try it teach hold and tap, which only hold_or_toggle supports;
-  // settings migrated from push_to_talk may still be Toggle or PushToTalk.
-  const activationSet = useRef(false);
-  const activation = settings?.shortcut_activation;
-  useEffect(() => {
-    if (preview || !activation || activationSet.current) return;
-    activationSet.current = true;
-    if (activation !== "hold_or_toggle")
-      updateSetting("shortcut_activation", "hold_or_toggle");
-  }, [preview, activation]);
+    if (preview || !info?.is_downloaded) return;
+    if (currentModel !== info.id) void selectModel(info.id);
+  }, [preview, info?.id, info?.is_downloaded, currentModel, selectModel]);
 
   // Before first paint so a preview never shows the saved step.
   useLayoutEffect(() => {
@@ -114,141 +86,84 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     // Once per mount.
   }, []);
 
-  // Restore the UI language a preview may have changed on Welcome.
-  useEffect(() => {
-    if (!preview) return;
-    const before = i18n.language;
-    return () => {
-      if (i18n.language !== before) i18n.changeLanguage(before);
-    };
-  }, [preview]);
-
   if (!permissions.checked) return null;
 
   const steps = STEP_ORDER.filter(
-    (s) => s !== "permissions" || permissions.needed || store.welcomeBack,
+    (s) => s !== "permissions" || permissions.needed,
   );
   const step = steps.includes(store.step) ? store.step : steps[0];
-  const progress = { index: steps.indexOf(step), count: steps.length };
-  // Reaching returnTo ends the detour.
-  const go = (to: OnboardingStep) =>
-    store.set(
-      to === store.returnTo ? { step: to, returnTo: null } : { step: to },
-    );
-  /** Next screen, or back to All set after a detour from its panel. */
-  const onward = () => (store.returnTo ? go(store.returnTo) : next());
-  const next = () => {
-    const i = steps.indexOf(step);
-    if (i < steps.length - 1) go(steps[i + 1]);
-    else finish();
+  const etapes = {
+    index: steps.indexOf(step),
+    noms: steps.map((s) => t(`accueil.etape.${s}`)),
   };
+  const aller = (to: OnboardingStep) => store.set({ step: to });
+  const suivant = () =>
+    aller(steps[Math.min(steps.indexOf(step) + 1, steps.length - 1)]);
+  const retour = () => aller(steps[Math.max(steps.indexOf(step) - 1, 0)]);
 
-  const back = () => {
-    const i = steps.indexOf(step);
-    if (i > 0) go(steps[i - 1]);
-  };
-
-  const finish = async () => {
-    // Saved only now: each login item change posts a macOS notification.
-    if (!preview) {
-      await updateSetting("autostart_enabled", store.atLogin);
-      await commands.completeOnboarding();
+  const terminer = async () => {
+    if (preview) {
+      onComplete();
+      return;
+    }
+    try {
+      if (!settings?.spoken_languages?.length)
+        await updateSetting("spoken_languages", store.languages);
+      const r = await commands.completeOnboarding();
+      if (r.status === "error") {
+        console.error("complete_onboarding failed:", r.error);
+        setErreur(t("accueil.terminerEchec", { message: String(r.error) }));
+        return;
+      }
+    } catch (e) {
+      console.error("complete_onboarding threw:", e);
+      setErreur(t("accueil.terminerEchec", { message: String(e) }));
+      return;
     }
     onComplete();
-    // After Settings replaces the flow, so Welcome doesn't flash.
-    if (!preview) clearOnboardingProgress();
+    // After the app replaces the flow, so the first screen does not flash.
+    clearOnboardingProgress();
   };
 
-  const chooseModel = (id: string) => {
-    startModel(id);
-    onward();
-  };
-
-  const startModel = (id: string) => {
+  const choisir = (id: string) => {
     if (!preview) downloadPick(models, id, store.downloadId);
-    store.set({
-      modelId: id,
-      downloadId: id,
-    });
-  };
-  const downloadNow = preview
-    ? ({ state: "ready" } as const)
-    : models.downloadState(downloaded);
-  const modelReady = downloadNow.state === "ready";
-
-  const saveLanguages = () => {
-    if (preview) return;
-    const { languages, script } = useOnboardingStore.getState();
-    // The model's own Language stays as is; effective_language uses these.
-    updateSetting("spoken_languages", languages);
-    if (languages.some(isChinese))
-      updateSetting("chinese_script", SCRIPT_SETTING[script]);
+    store.set({ modelId: id, downloadId: id });
   };
 
-  switch (step) {
-    case "welcome":
-      return (
-        <Welcome
-          progress={progress}
-          onContinue={() => {
-            saveLanguages();
-            onward();
-          }}
-        />
-      );
-    case "permissions":
-      return (
+  const pret = preview || models.downloadState(choisi).state === "ready";
+
+  return (
+    <>
+      {erreur && (
+        <div className="fixed inset-x-page top-chapitre z-40">
+          <Bandeau message={erreur} />
+        </div>
+      )}
+      {step === "permissions" && (
         <Permissions
           permissions={permissions}
-          progress={progress}
-          onBack={back}
-          onContinue={next}
+          etapes={etapes}
+          onContinue={suivant}
         />
-      );
-    case "model":
-      return (
+      )}
+      {step === "model" && (
         <Model
-          progress={progress}
           models={models}
-          onBack={store.returnTo ? () => go(store.returnTo!) : back}
-          onChoose={chooseModel}
+          choisi={store.downloadId}
+          etapes={etapes}
+          onBack={step !== steps[0] ? retour : undefined}
+          onChoose={choisir}
+          onContinue={suivant}
         />
-      );
-    case "demo":
-      return (
-        <Demo
-          progress={progress}
-          os={osType}
-          ready={modelReady}
-          downloadFailed={downloadNow.state === "failed"}
-          download={<DownloadStatus models={models} model={downloaded} />}
-          onRetry={() => downloaded && startModel(downloaded.id)}
-          onBack={back}
-          onContinue={() => moveScreens("in", next)}
+      )}
+      {step === "shortcut" && (
+        <Raccourci
+          etapes={etapes}
+          modelePret={pret}
+          onBack={retour}
+          onFinish={() => void terminer()}
         />
-      );
-    // Same element for both steps, so Try it stays mounted into All set.
-    case "try":
-    case "done":
-      return (
-        <TryIt
-          key="try"
-          progress={progress}
-          os={osType}
-          finished={step === "done"}
-          // Falls back to the selected model in a preview.
-          model={
-            downloaded ?? models.catalogFor(settings?.selected_model ?? "")
-          }
-          ready={modelReady}
-          download={<DownloadStatus models={models} model={downloaded} />}
-          onChangeModel={() => go("model")}
-          onEdit={(to) => store.set({ step: to, returnTo: "done" })}
-          onBack={() => moveScreens("out", back)}
-          onArrive={() => go("done")}
-          onUnfinish={() => go("try")}
-          onDone={finish}
-        />
-      );
-  }
+      )}
+    </>
+  );
 };

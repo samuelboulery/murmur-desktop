@@ -1,216 +1,111 @@
-import React, { useState } from "react";
-import { Trans, useTranslation } from "react-i18next";
-import { relaunch } from "@tauri-apps/plugin-process";
-import { Keyboard, Mic } from "lucide-react";
-import { Button } from "../../ui/Button";
-import { Spinner } from "../../ui/Spinner";
-import { TextLink } from "../../ui/TextLink";
-import { DoneMark } from "../../shared/DoneMark";
-import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
-import { useOnboardingStore } from "../onboardingStore";
+import { useTranslation } from "react-i18next";
+import { Check, Circle } from "lucide-react";
+import { Bouton, Groupe, Roue } from "@/ui";
+import { Accueil, type EtapesAccueil } from "../Accueil";
 import type { Permissions as PermissionsState } from "../usePermissions";
 
-interface PermissionRowProps {
-  icon: React.ReactNode;
-  title: string;
-  why: string;
-  status: PermissionsState["microphone"];
-  /** Its turn: the rows are allowed in order, so only this one is live. */
-  next: boolean;
-  action: string;
-  /** While waiting, what to do in the OS, in place of `why`. */
-  instruction?: string;
-  onRequest: () => void;
-}
-
-/** One permission row; the status column's min width stops text re-wrapping. */
-const PermissionRow: React.FC<PermissionRowProps> = ({
-  icon,
-  title,
-  why,
-  status,
-  next,
-  action,
-  instruction,
-  onRequest,
+const Ligne = ({
+  titre,
+  detail,
+  statut,
+  onDemander,
+  ouvrir,
+  actif,
+}: {
+  titre: string;
+  detail: string;
+  statut: PermissionsState["microphone"];
+  onDemander: () => void;
+  ouvrir: string;
+  /** Its turn: permissions are asked one after the other. */
+  actif: boolean;
 }) => {
-  const { t } = useTranslation();
-  const waiting = status === "waiting";
+  const { t } = useTranslation("reglages");
   return (
-    <div className="grid grid-cols-[46px_1fr_minmax(112px,auto)] items-center gap-[18px] py-[18px] [&+&]:border-t [&+&]:border-line">
-      {/* A label, not a key: neutral, and "Allowed" alone shows the grant. */}
-      <span className="grid size-[46px] place-items-center rounded-[11px] bg-wash text-ink-2">
-        {icon}
+    <div className="flex items-center gap-moyen px-large py-moyen">
+      <span aria-hidden="true" className="text-encre-second">
+        {statut === "granted" ? <Check size={16} /> : <Circle size={16} />}
       </span>
-      <div>
-        <b className="block font-display text-row font-[650] leading-[1.3]">
-          {title}
-        </b>
-        <p
-          className={`mt-[2px] mb-0 text-small leading-[1.45] text-pretty ${
-            waiting && instruction ? "text-text" : "text-ink-2"
-          }`}
-        >
-          {(waiting && instruction) || why}
-        </p>
-      </div>
-      {status === "granted" ? (
-        <span className="inline-flex items-center justify-self-end gap-[6px] text-small font-semibold text-moss">
-          <DoneMark />
-          {t("onboarding.permissions.allowed")}
+      <span className="flex min-w-0 flex-1 flex-col gap-fin">
+        <span className="text-corps text-encre-titre">{titre}</span>
+        <span className="text-second text-encre-second">{detail}</span>
+      </span>
+      {statut === "granted" ? (
+        <span className="text-corps text-encre-second">
+          {t("accueil.permissions.accordee")}
         </span>
-      ) : waiting ? (
-        <span className="inline-flex items-center justify-self-end gap-[6px] text-small text-ink-3">
-          <Spinner className="shrink-0" />
-          {t("onboarding.permissions.waiting")}
+      ) : statut === "waiting" ? (
+        <span className="flex items-center gap-petit text-second text-encre-second">
+          <Roue libelle={t("accueil.permissions.attente")} />
+          {t("accueil.permissions.attente")}
         </span>
       ) : (
-        <Button
-          variant="primary"
-          size="md"
-          disabled={!next}
-          onClick={onRequest}
-          className="justify-self-end"
-        >
-          {action}
-        </Button>
+        <Bouton disabled={!actif} onClick={onDemander}>
+          {ouvrir}
+        </Bouton>
       )}
     </div>
   );
 };
 
-interface PermissionsProps {
-  permissions: PermissionsState;
-  /** In the flow: its place and Back. Standalone (a returning user): neither. */
-  progress?: { index: number; count: number };
-  onBack?: () => void;
-  onContinue: () => void;
-}
-
-/** Screen 2: microphone, plus Accessibility on macOS, granted in order. */
-export const Permissions: React.FC<PermissionsProps> = ({
+/** Microphone (Windows, macOS), plus Accessibility on macOS: allowed in order. */
+export const Permissions = ({
   permissions,
-  progress,
+  etapes,
   onBack,
   onContinue,
+}: {
+  permissions: PermissionsState;
+  etapes?: EtapesAccueil;
+  onBack?: () => void;
+  onContinue: () => void;
 }) => {
-  const { t } = useTranslation();
-  const { welcomeBack, preview, set } = useOnboardingStore();
-  const isMac = permissions.platform === "macos";
-  const rows = isMac
-    ? (["microphone", "accessibility"] as const)
-    : (["microphone"] as const);
-  const next = rows.find((r) => permissions[r] !== "granted");
-  // Asking for the microphone opens the OS settings on Windows, and on macOS
-  // once it has asked: then the row says what to turn on there.
-  const [micInSettings, setMicInSettings] = useState(false);
-  const turnOn = t(
-    isMac
-      ? "onboarding.permissions.turnOnMac"
-      : "onboarding.permissions.turnOnWindows",
+  const { t } = useTranslation("reglages");
+  const mac = permissions.platform === "macos";
+  const suivante = (["microphone", "accessibility"] as const).find(
+    (p) => (mac || p === "microphone") && permissions[p] !== "granted",
   );
-
-  const relaunchHandy = async () => {
-    if (preview) return;
-    set({ step: "permissions", welcomeBack: true });
-    await relaunch();
-  };
-
   return (
-    <OnboardingShell
-      progress={progress}
-      onBack={onBack}
-      hint={
-        permissions.allGranted
-          ? ""
-          : t(
-              isMac
-                ? "onboarding.permissions.hintBoth"
-                : "onboarding.permissions.hintMicrophone",
-            )
+    <Accueil
+      etapes={etapes}
+      titre={t("accueil.permissions.titre")}
+      texte={t("accueil.permissions.texte")}
+      indication={
+        permissions.allGranted ? undefined : t("accueil.permissions.bilan")
       }
-      primary={
-        <Button
-          variant="primary"
-          size="lg"
-          disabled={!permissions.allGranted}
-          onClick={() => {
-            if (welcomeBack) set({ welcomeBack: false });
-            onContinue();
-          }}
-        >
-          {t("onboarding.shell.continue")}
-        </Button>
+      pied={
+        <>
+          {onBack && <Bouton onClick={onBack}>{t("accueil.retour")}</Bouton>}
+          <Bouton
+            variante="plein"
+            disabled={!permissions.allGranted}
+            onClick={onContinue}
+          >
+            {t("accueil.permissions.continuer")}
+          </Bouton>
+        </>
       }
     >
-      <ScreenMain
-        header={
-          <ScreenHeader
-            above={
-              welcomeBack && (
-                <div className="flex animate-rise items-center justify-center gap-[10px] text-small font-semibold text-moss">
-                  <DoneMark />
-                  {t("onboarding.permissions.welcomeBack")}
-                </div>
-              )
-            }
-            title={t(
-              isMac
-                ? "onboarding.permissions.titleMac"
-                : "onboarding.permissions.titleWindows",
-            )}
-            sub={t(
-              isMac
-                ? "onboarding.permissions.subtitleMac"
-                : "onboarding.permissions.subtitleWindows",
-            )}
+      <Groupe>
+        <Ligne
+          titre={t("accueil.permissions.micro")}
+          detail={t("accueil.permissions.microAide")}
+          statut={permissions.microphone}
+          actif={suivante === "microphone"}
+          ouvrir={t("accueil.permissions.ouvrir")}
+          onDemander={() => void permissions.requestMicrophone()}
+        />
+        {mac && (
+          <Ligne
+            titre={t("accueil.permissions.accessibilite")}
+            detail={t("accueil.permissions.accessibiliteAide")}
+            statut={permissions.accessibility}
+            actif={suivante === "accessibility"}
+            ouvrir={t("accueil.permissions.ouvrir")}
+            onDemander={() => void permissions.requestAccessibility()}
           />
-        }
-      >
-        <div className="flex w-full flex-col rounded-panel border border-line-strong px-[22px] py-[4px] text-start">
-          <PermissionRow
-            icon={<Mic size={20} aria-hidden="true" />}
-            title={t("onboarding.permissions.microphone.name")}
-            why={t("onboarding.permissions.microphone.why")}
-            status={permissions.microphone}
-            next={next === "microphone"}
-            action={t(
-              permissions.microphoneAsked && isMac
-                ? "onboarding.permissions.openSettings"
-                : "onboarding.permissions.allow",
-            )}
-            instruction={micInSettings ? turnOn : undefined}
-            onRequest={() => {
-              setMicInSettings(!isMac || permissions.microphoneAsked);
-              permissions.requestMicrophone();
-            }}
-          />
-          {isMac && (
-            <PermissionRow
-              icon={<Keyboard size={20} aria-hidden="true" />}
-              title={t("onboarding.permissions.accessibility.name")}
-              why={t("onboarding.permissions.accessibility.why")}
-              status={permissions.accessibility}
-              next={next === "accessibility"}
-              action={t("onboarding.permissions.allow")}
-              instruction={turnOn}
-              onRequest={permissions.requestAccessibility}
-            />
-          )}
-        </div>
-        <p
-          className={`mt-[18px] mb-0 text-small text-ink-3 ${
-            isMac && permissions.accessibility === "granted"
-              ? "visible"
-              : "invisible"
-          }`}
-        >
-          <Trans
-            i18nKey="onboarding.permissions.relaunch"
-            components={{ relaunch: <TextLink onClick={relaunchHandy} /> }}
-          />
-        </p>
-      </ScreenMain>
-    </OnboardingShell>
+        )}
+      </Groupe>
+    </Accueil>
   );
 };
