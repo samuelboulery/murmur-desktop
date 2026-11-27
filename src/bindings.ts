@@ -1227,6 +1227,969 @@ async dismissNotice(source: NoticeSource, code: NoticeCode) : Promise<void> {
  */
 async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
+},
+async getMurmurSettings() : Promise<Result<MurmurSettings, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_murmur_settings") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Checks, saves and returns the settings as kept. `InvalidInput` names the
+ * first field refused (an empty mode list, an active mode that is not in
+ * it, a mode as `create_mode` refuses it, days out of range, instructions
+ * too long, a `local_model` path that is not a GGUF, an Ollama address that
+ * is not a URL, a shortcut already taken); nothing is saved then. Emits
+ * `MurmurSettingsChanged`, and `ModesChanged` when the modes changed.
+ */
+async setMurmurSettings(settings: MurmurSettings) : Promise<Result<MurmurSettings, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_murmur_settings", { settings }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The HUD's state right now, for a window that opens after the last
+ * `HudState` event.
+ */
+async getHudState() : Promise<Result<HudState, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_hud_state") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The modes and the active one.
+ */
+async listModes() : Promise<Result<ModesChanged, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_modes") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a mode at the end of the list. `InvalidInput`: empty name, more than
+ * `MAX_MODES`, instructions empty for `Custom` or longer than
+ * `MAX_MODE_INSTRUCTIONS`, a shortcut already taken. Emits `ModesChanged`.
+ */
+async createMode(draft: ModeDraft) : Promise<Result<Mode, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("create_mode", { draft }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the mode of the same id. `NotFound`, or `InvalidInput` as for
+ * `create_mode`. Emits `ModesChanged`.
+ */
+async updateMode(mode: Mode) : Promise<Result<Mode, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_mode", { mode }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes a mode. The last one cannot be removed (`InvalidInput`). When it
+ * was the active one, the first of the list becomes active. Emits
+ * `ModesChanged`.
+ */
+async deleteMode(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_mode", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts the modes in the order of `ids`, which must hold every id once
+ * (`InvalidInput` otherwise). Emits `ModesChanged`.
+ */
+async reorderModes(ids: string[]) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reorder_modes", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Chooses the mode used when no app claims one. Emits `ModesChanged`.
+ */
+async setActiveMode(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_active_mode", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves to the next mode of the list, wrapping around, and returns it. What
+ * the `DictationSettings::next_mode_shortcut` does. Outside a dictation it
+ * changes and saves the active mode (emits `ModesChanged`); during one it
+ * changes only that dictation's mode and the HUD lists the modes
+ * (`HudState::mode_list`).
+ */
+async nextMode() : Promise<Result<Mode, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("next_mode") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The apps with a window right now, for the app picker of a mode and of the
+ * meeting detection rules. `Unsupported` on macOS for now.
+ */
+async listRunningApps() : Promise<Result<AppRef[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_running_apps") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A page of the history or of its trash.
+ */
+async listDictations(query: DictationQuery) : Promise<Result<DictationPage, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_dictations", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One dictation. `NotFound`.
+ */
+async getDictation(id: number) : Promise<Result<Dictation, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_dictation", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves dictations to the trash (sets `deleted_at`). Unknown ids are
+ * skipped. Emits `DictationHistoryChanged::Updated` for each, or `Reset`.
+ */
+async trashDictations(ids: number[]) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("trash_dictations", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves the whole history to the trash. Emits `Reset`.
+ */
+async trashAllDictations() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("trash_all_dictations") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a dictation out of the trash. `NotFound`. Emits `Updated`.
+ */
+async restoreDictation(id: number) : Promise<Result<Dictation, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_dictation", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes a trashed dictation for good, with its audio. `NotFound`;
+ * `InvalidInput` when it is not in the trash. Emits `Purged`.
+ */
+async purgeDictation(id: number) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("purge_dictation", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes everything in the trash for good. Emits `Reset`.
+ */
+async emptyDictationTrash() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("empty_dictation_trash") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts the dictation's text on the clipboard; `raw`: the text as
+ * recognized ("Copier le texte brut"). `NotFound`; `InvalidInput` for `raw`
+ * without a `raw_text`.
+ */
+async copyDictation(id: number, raw: boolean) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("copy_dictation", { id, raw }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Runs a mode again on a dictation ("Retraiter avec..."): on `raw_text`, or
+ * `text` without one, without context. Returns the new text and keeps
+ * nothing. `NotFound` (dictation or mode); `InvalidInput` for a `Raw` mode;
+ * `NoTextModel`.
+ */
+async reprocessDictation(id: number, modeId: string) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reprocess_dictation", { id, modeId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces a dictation's text ("Remplacer dans l'historique"); the text
+ * before goes to `raw_text` when it has none. `NotFound`; `InvalidInput`
+ * for an empty text. Emits `Updated`.
+ */
+async setDictationText(id: number, text: string) : Promise<Result<Dictation, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_dictation_text", { id, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes every dictation matching `query` (all pages, `cursor` and `limit`
+ * ignored) to `path`, picked in a save dialog. `Io`.
+ */
+async exportDictations(query: DictationQuery, format: DictationExportFormat, path: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_dictations", { query, format, path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts a recording. Replaces `start_meeting_recording(title)`, to retire
+ * once the screens use this. `Busy` while one is recording or a stopped one
+ * waits to be transcribed (`MeetingStep::Pending`); `PermissionDenied` for
+ * the microphone; `Io` when no track can open. Emits `MeetingsState` and
+ * `PastilleState` (`Starting`).
+ */
+async startMeeting(request: MeetingStart) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_meeting", { request }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops writing both tracks; audio heard meanwhile is dropped and the clock
+ * stops.
+ * `InvalidInput` when nothing is being recorded. Emits `MeetingsState` and
+ * `PastilleState`.
+ */
+async pauseMeetingRecording() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pause_meeting_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Resumes a paused recording. `InvalidInput` when none is paused.
+ */
+async resumeMeetingRecording() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("resume_meeting_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets a marker at the current position and returns its line. The segment
+ * spoken there becomes a favorite of the transcript (as each note's does).
+ * `InvalidInput` when nothing is being recorded or the recording is paused.
+ * Emits `NotebookChanged` and `PastilleState`. Also the
+ * `MeetingSettings::marker_shortcut`, active while recording only.
+ */
+async addMeetingMarker() : Promise<Result<NotebookLine, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_meeting_marker") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The notebook of the recording under way; empty without one.
+ */
+async getMeetingNotebook() : Promise<Result<NotebookLine[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_meeting_notebook") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds a note at the current position (taken when Enter is pressed, pauses
+ * left out), as on the Mac; allowed while paused. The text is trimmed.
+ * `InvalidInput` for an empty text or without a recording. Emits
+ * `NotebookChanged`. The Mac's notebook neither edits nor deletes a line.
+ */
+async addMeetingNote(text: string) : Promise<Result<NotebookLine, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_meeting_note", { text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pastille's state right now, for the window when it loads.
+ */
+async getPastilleState() : Promise<Result<PastilleState, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_pastille_state") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Folds or unfolds the pastille (double click). Only `Recording`, `Paused`
+ * and `Marker` fold; not kept across recordings. Emits `PastilleState`.
+ */
+async setPastilleCollapsed(collapsed: boolean) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_pastille_collapsed", { collapsed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts away what the pastille announces after a stop (`Ready`, `Failed`,
+ * `ToTranscribe`). Emits `PastilleState`.
+ */
+async dismissPastille() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dismiss_pastille") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Answers the proposal on screen. `Record` and `AlwaysForApp` start the
+ * recording as `start_meeting` does, for that app, with the microphone.
+ * Without an answer the proposal goes after `PROPOSAL_SECS`. The Mac's
+ * "Toujours" remembers a calendar series (out of scope); murmur remembers
+ * the app, as the brief asks.
+ * `InvalidInput` when nothing is proposed. Emits `PastilleState`, and
+ * `MurmurSettingsChanged` when a rule was added.
+ */
+async answerMeetingProposal(answer: ProposalAnswer) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("answer_meeting_proposal", { answer }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Cancels the proposed end: the recording goes on. `InvalidInput` when no
+ * end is proposed. Emits `PastilleState`.
+ */
+async continueMeetingRecording() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("continue_meeting_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Queues a job that waits (`MeetingStep::Pending`): a recording stopped
+ * with `process_after_stop` off, or one picked up after a crash (the
+ * pastille's "Transcrire"). Transcription only: no title, no summary, as on
+ * the Mac. `NotFound`. Emits `MeetingsState`.
+ */
+async processMeetingJob(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("process_meeting_job", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Whether voices can be told apart, and what is missing.
+ */
+async getVoicesStatus() : Promise<Result<VoicesStatus, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_voices_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Queues the separation of the voices of a project that has none yet: the
+ * others' track of a meeting, or the one track of a file. Progress and
+ * failure arrive as a job of `MeetingsState` (`SeparatingVoices`), then the
+ * library's `revision` grows. `NotFound`; `MissingTool`; `MissingModel`;
+ * `Busy` when the project is already in the queue; `Io` when its audio is
+ * gone.
+ */
+async separateVoices(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("separate_voices", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The voices of a project that are still numbered, the most talkative
+ * first. The screen shows the first four. `NotFound`.
+ */
+async listUnnamedVoices(id: string) : Promise<Result<UnnamedVoice[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_unnamed_voices", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The people whose voice is remembered, by name.
+ */
+async listKnownPeople() : Promise<Result<KnownPerson[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_known_people") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Renames a remembered person; onto an existing name, the two are merged.
+ * The meetings already transcribed keep the old name. `NotFound`;
+ * `InvalidInput` for an empty name. Emits `KnownPeopleChanged`.
+ */
+async renameKnownPerson(from: string, to: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_known_person", { from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Forgets a person's voice: the next meetings number it again. `NotFound`.
+ * Emits `KnownPeopleChanged`.
+ */
+async forgetKnownPerson(name: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("forget_known_person", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The summary templates, in the order of the menus.
+ */
+async listSummaryTemplates() : Promise<Result<SummaryTemplate[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_summary_templates") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks the text model for a title, renames the project and returns the
+ * title. Waits for the answer. `NotFound`; `NoTextModel`; `Busy` when the
+ * text model is taken by a job.
+ */
+async titleMeeting(id: string) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("title_meeting", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Answers a free question from the project's text alone, in the project's
+ * language. Waits for the answer, which is not kept. When the text says
+ * nothing about it: "L'enregistrement ne dit rien là-dessus." `NotFound`;
+ * `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
+ */
+async askMeeting(id: string, question: string) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ask_meeting", { id, question }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Answers a question from every meeting of the library (the Meetings
+ * screen), as the Mac's `demanderAuxReunions`: at most 12 passages picked by
+ * keywords, cited by number. Waits for the answer, which is not kept.
+ * `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
+ */
+async askMeetings(question: string) : Promise<Result<MeetingsAnswer, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ask_meetings", { question }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The chosen source, whether it can answer, and the server's state.
+ */
+async getTextModelStatus() : Promise<Result<TextModelStatus, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_text_model_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The local catalog with what is on disk.
+ */
+async listLocalTextModels() : Promise<Result<LocalTextModel[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_local_text_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts downloading a catalog model and returns at once; progress, end and
+ * failure arrive as `ModelDownload`. The file is checked (size, sha256)
+ * before it takes its name (the Mac's checks: size, `GGUF` magic, sha256;
+ * a mismatch throws the file away). From
+ * `https://huggingface.co/{repo}/resolve/main/{file}`. `NotFound`; `Busy`
+ * when it is already downloading.
+ */
+async downloadTextModel(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_text_model", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Cancels a download and removes the partial file. `NotFound` when that
+ * model is not downloading. Emits `ModelDownload` (`Cancelled`).
+ */
+async cancelTextModelDownload(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_text_model_download", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes a downloaded model; stops the server first when it serves it.
+ * `NotFound`.
+ */
+async deleteTextModel(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_text_model", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The models installed in the Ollama at `base_url`. `InvalidInput` for a
+ * bad URL; `Network` when nothing answers there.
+ */
+async listOllamaModels(baseUrl: string) : Promise<Result<string[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_ollama_models", { baseUrl }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts the bundled server with the chosen local model and returns once it
+ * answers. `MissingTool`; `NoTextModel` when the model is not on disk;
+ * `Internal` with the end of the server's log when it does not come up.
+ * Emits `TextServerState`.
+ */
+async startTextServer() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_text_server") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stops the bundled server and frees its memory. Emits `TextServerState`.
+ */
+async stopTextServer() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_text_server") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sends one short fixed request to the chosen source and returns the answer
+ * and the time it took. `NoTextModel`; `Network`; `Busy` when a job holds
+ * the model.
+ */
+async testTextModel() : Promise<Result<TextModelTest, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("test_text_model") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The two voice models with what is on disk.
+ */
+async listAuxModels() : Promise<Result<AuxModel[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_aux_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts downloading every voice model that is missing and returns at once;
+ * progress arrives as `ModelDownload`. Nothing to do when both are there.
+ */
+async downloadAuxModels() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("download_aux_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Cancels the voice models' downloads and removes the partial files. Emits
+ * `ModelDownload` (`Cancelled`) for each.
+ */
+async cancelAuxModelsDownload() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_aux_models_download") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Deletes both voice models. `Busy` while voices are being separated.
+ */
+async deleteAuxModels() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_aux_models") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The projects that match, in the query's order.
+ */
+async listLibrary(query: LibraryQuery) : Promise<Result<LibraryItem[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_library", { query }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens a project for reading and editing, with an empty undo stack. Opening
+ * one that is already open keeps its stack. `NotFound`; `Busy` while it is
+ * a meeting still being processed.
+ */
+async openProject(id: string) : Promise<Result<ProjectDetail, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_project", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Drops the project's undo stack. Unknown or closed ids are fine.
+ */
+async closeProject(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("close_project", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Applies one edit, saves the project and returns it. The state before goes
+ * on the undo stack. `NotFound` when the project is not open;
+ * `InvalidInput`; `Busy` while the project is being transcribed or
+ * summarized; `Io` when the save fails (the edit is then not applied).
+ */
+async editProject(id: string, op: EditOp) : Promise<Result<ProjectDetail, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("edit_project", { id, op }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes back the last edit, saves and returns the project. `NotFound` when
+ * the project is not open; `InvalidInput` when there is nothing to undo.
+ */
+async undoProject(id: string) : Promise<Result<ProjectDetail, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_project", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Replaces the project's tags and returns them as kept: trimmed, without
+ * duplicates up to case and accents, a tag already in use keeping its
+ * spelling. `NotFound`.
+ */
+async setProjectTags(id: string, tags: string[]) : Promise<Result<string[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_project_tags", { id, tags }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Every tag in use in the library, in alphabetical order.
+ */
+async listLibraryTags() : Promise<Result<string[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_library_tags") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the project's media (a meeting's first track) in the file manager.
+ * `NotFound`; `Io` when the file is gone.
+ */
+async revealProjectSource(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reveal_project_source", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Adds files to the queue and returns their jobs. One job per file; with
+ * `as_tracks`, one job for all of them, each file a track labelled with its
+ * name and merged in time order (what the Mac does for several files
+ * dropped at once). `InvalidInput` for an empty list, a missing file or an
+ * extension outside `FILE_EXTENSIONS` (nothing is queued then);
+ * `NoTranscriptionModel`. Emits `FileJobsChanged`.
+ */
+async queueFiles(paths: string[], asTracks: boolean) : Promise<Result<FileJob[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("queue_files", { paths, asTracks }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The queue, finished jobs included until dismissed.
+ */
+async listFileJobs() : Promise<Result<FileJob[], ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("list_file_jobs") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Cancels a waiting or running job; nothing is saved. The next one starts.
+ * `NotFound`. Emits `FileJobsChanged`.
+ */
+async cancelFileJob(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("cancel_file_job", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Removes a finished, cancelled or failed job from the list. `NotFound`;
+ * `Busy` for a job still waiting or running. Emits `FileJobsChanged`.
+ */
+async dismissFileJob(id: string) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dismiss_file_job", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The project as text in `format`, for the clipboard or a preview.
+ * `NotFound`; `InvalidInput` for `Docx`, or for `with_words` on an edited
+ * text.
+ */
+async exportProjectText(id: string, format: ExportFormat, options: ExportOptions) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_project_text", { id, format, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes the project to `path`, which the user picked in a save dialog, and
+ * returns the path written. Also what `FileSettings::auto_export` runs. An existing file is replaced: the dialog asked.
+ * `NotFound`; `InvalidInput` as above; `Io`.
+ */
+async exportProject(id: string, format: ExportFormat, path: string, options: ExportOptions) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_project", { id, format, path, options }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A file name for the project's export in `format`, with its extension:
+ * "2026-11-27 Point produit.md" for a meeting; for a file, the media's name
+ * without its extension, as on the Mac, plus `-mots` with words; through
+ * `murmur_core::export::safe_file_name`. The save dialog's default.
+ * `NotFound`.
+ */
+async exportFileName(id: string, format: ExportFormat, withWords: boolean) : Promise<Result<string, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_file_name", { id, format, withWords }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the main window in front and, with a route, emits `NavigateTo`.
+ * Closes the panneau when it is open.
+ */
+async openMainWindow(route: MainRoute | null) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_main_window", { route }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows a small window. `Carnet`: only while recording (`InvalidInput`
+ * otherwise), and emits `PastilleState` (`notebook_open`). `Hud` and
+ * `Pastille` are driven by Rust: `InvalidInput`. `Main`: as
+ * `open_main_window(None)`.
+ */
+async openWindow(window: AppWindow) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_window", { window }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Hides a window (Esc in the carnet and the panneau). Hiding `Main` keeps
+ * the app in the tray. Hiding the pastille while recording is
+ * `InvalidInput`.
+ */
+async closeWindow(window: AppWindow) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("close_window", { window }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pastille was dropped after a drag: it snaps to the nearest anchor
+ * (thirds across, halves down, as on the Mac), which is saved in
+ * `MeetingSettings::pastille_anchor` and returned. Emits
+ * `MurmurSettingsChanged`.
+ */
+async pastilleDragEnded() : Promise<Result<PastilleAnchor, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pastille_drag_ended") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Quits the app (the panneau's "Quitter"), as the tray menu does: a meeting
+ * being recorded is stopped and kept for its recovery note first.
+ */
+async quitApp() : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("quit_app") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -1234,21 +2197,45 @@ async dismissOverlayNotice() : Promise<void> {
 
 
 export const events = __makeEvents__<{
+dictationHistoryChanged: DictationHistoryChanged,
+fileJobsChanged: FileJobsChanged,
 historyUpdatePayload: HistoryUpdatePayload,
+hudLevel: HudLevel,
+hudState: HudState,
+knownPeopleChanged: KnownPeopleChanged,
 meetingsState: MeetingsState,
+modelDownload: ModelDownload,
+modesChanged: ModesChanged,
+murmurSettingsChanged: MurmurSettingsChanged,
+navigateTo: NavigateTo,
+notebookChanged: NotebookChanged,
 noticesChanged: NoticesChanged,
+pastilleState: PastilleState,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
+textServerState: TextServerState,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
+dictationHistoryChanged: "dictation-history-changed",
+fileJobsChanged: "file-jobs-changed",
 historyUpdatePayload: "history-update-payload",
+hudLevel: "hud-level",
+hudState: "hud-state",
+knownPeopleChanged: "known-people-changed",
 meetingsState: "meetings-state",
+modelDownload: "model-download",
+modesChanged: "modes-changed",
+murmurSettingsChanged: "murmur-settings-changed",
+navigateTo: "navigate-to",
+notebookChanged: "notebook-changed",
 noticesChanged: "notices-changed",
+pastilleState: "pastille-state",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
+textServerState: "text-server-state",
 transcriptionCompleteEvent: "transcription-complete-event",
 transcriptionJob: "transcription-job"
 })
@@ -1259,6 +2246,90 @@ transcriptionJob: "transcription-job"
 
 /** user-defined types **/
 
+/**
+ * The one error every command of this module returns.
+ */
+export type ApiError = { code: ApiErrorCode; 
+/**
+ * English, for the log and for a detail line. The interface shows its own
+ * translated text for the code.
+ */
+message: string }
+/**
+ * What a failed command is about. The interface branches on this, never on
+ * the message.
+ */
+export type ApiErrorCode = 
+/**
+ * The stub has not been filled yet.
+ */
+"not_implemented" | 
+/**
+ * The id names nothing: a mode, a dictation, a project, a job, a model.
+ */
+"not_found" | 
+/**
+ * The arguments are refused; the message says which and why.
+ */
+"invalid_input" | 
+/**
+ * Something else holds what the command needs: a recording is running,
+ * a download is under way, the project is being transcribed.
+ */
+"busy" | 
+/**
+ * No text model is usable: none chosen, not downloaded, no key.
+ */
+"no_text_model" | 
+/**
+ * No transcription model is chosen or loaded.
+ */
+"no_transcription_model" | 
+/**
+ * A voice model is not downloaded.
+ */
+"missing_model" | 
+/**
+ * A helper binary (`llama-server`, `murmur-voix`) is not in the bundle.
+ */
+"missing_tool" | 
+/**
+ * The system refused: microphone, accessibility, file access.
+ */
+"permission_denied" | 
+/**
+ * The platform cannot do this (yet).
+ */
+"unsupported" | 
+/**
+ * The user cancelled the work.
+ */
+"cancelled" | 
+/**
+ * A file could not be read or written.
+ */
+"io" | 
+/**
+ * A download or a model server could not be reached.
+ */
+"network" | 
+/**
+ * Anything else. The message carries the detail.
+ */
+"internal"
+/**
+ * An app a mode can be tied to, or that a meeting is detected in.
+ */
+export type AppRef = { 
+/**
+ * Stable identifier: the executable name on Windows, lowercase
+ * (`teams.exe`); the bundle id on macOS.
+ */
+id: string; 
+/**
+ * Displayed name ("Microsoft Teams").
+ */
+name: string }
 /**
  * The container-level `serde(default)` (backed by the `Default` impl below)
  * guarantees every field — including ones added in the future — falls back to
@@ -1323,7 +2394,12 @@ meeting_notes_dir?: string | null;
  * murmur: summarize a meeting as soon as it is transcribed, when a text
  * model is set up.
  */
-meeting_auto_summary?: boolean; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+meeting_auto_summary?: boolean; 
+/**
+ * murmur's own settings, read and written whole through
+ * `api::settings` (`get_murmur_settings`, `set_murmur_settings`).
+ */
+murmur?: MurmurSettings; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1374,6 +2450,10 @@ language_detection_window_secs?: number;
  * `overlay_position` (position `none` → style `None`).
  */
 overlay_style?: OverlayStyle }
+/**
+ * A window of the app, serialized as its label.
+ */
+export type AppWindow = "main" | "recording_overlay" | "pastille" | "carnet" | "panneau"
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -1389,6 +2469,11 @@ export type AutoUnavailableReason =
  * None of their languages fit the model.
  */
 { kind: "no_match" }
+export type AuxModel = { 
+/**
+ * The file name.
+ */
+id: string; label: string; size_bytes: number; installed: boolean; downloading: boolean }
 export type AvailableAccelerators = { transcribe: string[]; gpu_devices: GpuDeviceOption[] }
 export type BindingResponse = { success: boolean; binding: ShortcutBinding | null; error: string | null }
 /**
@@ -1410,6 +2495,311 @@ export type ChineseScript =
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
+/**
+ * One dictation that was pasted.
+ */
+export type Dictation = { id: number; 
+/**
+ * The text that was pasted.
+ */
+text: string; 
+/**
+ * The text as recognized, before the mode and the replacements; `None`
+ * when it is the same.
+ */
+raw_text: string | null; 
+/**
+ * Unix seconds.
+ */
+timestamp: number; 
+/**
+ * The app in front at key press: displayed name and `AppRef::id`.
+ */
+app_name: string | null; app_id: string | null; 
+/**
+ * Name of the mode at the time; it may have been renamed or deleted
+ * since.
+ */
+mode_name: string | null; language: string | null; 
+/**
+ * Length of the sound, in milliseconds.
+ */
+audio_ms: number | null; 
+/**
+ * File name of the kept audio, for `get_audio_file_path`; `None` once
+ * the retention removed it.
+ */
+audio_file: string | null; 
+/**
+ * Unix seconds of the move to the trash; `None` for a live entry.
+ */
+deleted_at: number | null }
+export type DictationExportFormat = 
+/**
+ * The texts, a blank line between two.
+ */
+"txt" | 
+/**
+ * The `Dictation` entries.
+ */
+"json"
+/**
+ * The history changed. A list patches itself, or reads again on `Reset`.
+ */
+export type DictationHistoryChanged = 
+/**
+ * A dictation was just pasted.
+ */
+{ change: "added"; entry: Dictation } | 
+/**
+ * Its text changed (transcribed again), or it moved to or from the trash
+ * (`deleted_at` tells).
+ */
+{ change: "updated"; entry: Dictation } | 
+/**
+ * Gone for good.
+ */
+{ change: "purged"; id: number } | 
+/**
+ * Many entries changed at once (trash emptied, retention): read again.
+ */
+{ change: "reset" }
+/**
+ * A page of dictations, the latest first (the latest deletion first in the
+ * trash).
+ */
+export type DictationPage = { entries: Dictation[]; 
+/**
+ * `None` on the last page.
+ */
+next_cursor: number | null; 
+/**
+ * Entries matching the query in all.
+ */
+total: number }
+export type DictationQuery = { 
+/**
+ * Words to find in the text or the app name, ignoring case and accents,
+ * trimmed. `None` or empty: everything.
+ */
+search: string | null; 
+/**
+ * The trash instead of the history.
+ */
+trashed: boolean; 
+/**
+ * `DictationPage::next_cursor` of the page before; `None` for the first.
+ */
+cursor: number | null; 
+/**
+ * `None`: `DEFAULT_PAGE`. At most 200.
+ */
+limit: number | null }
+export type DictationSettings = { 
+/**
+ * Global shortcut of `api::modes::next_mode`, in Handy's binding format.
+ * `None`: none (the Mac's `combinaisonMode`).
+ */
+next_mode_shortcut: string | null; 
+/**
+ * Write each dictation to the history (the Mac's `historiqueActif`).
+ */
+keep_history: boolean; 
+/**
+ * Entries older than this many days go to the trash; 0: never. At most
+ * 3650.
+ */
+history_days: number; 
+/**
+ * Days an entry stays in the trash, 1 to 365.
+ */
+trash_days: number }
+export type DownloadStatus = { state: "downloading"; downloaded_bytes: number; total_bytes: number } | 
+/**
+ * Checking the sha256.
+ */
+{ state: "verifying" } | { state: "done" } | { state: "cancelled" } | { state: "failed"; message: string }
+/**
+ * One edit of an open project. `index` is the segment's rank in
+ * `ProjectDetail::segments`; out of range is `InvalidInput`.
+ */
+export type EditOp = 
+/**
+ * Corrects a segment's text. An empty text is `InvalidInput`: use
+ * `DeleteSegment`.
+ */
+{ op: "set_text"; index: number; text: string } | 
+/**
+ * Joins a segment with the next one: texts joined by a space, the
+ * first's start, the second's end, the first's speaker; favorite if
+ * either is.
+ */
+{ op: "merge_with_next"; index: number } | 
+/**
+ * Cuts a segment in two before the character at `at_char` (a count of
+ * Unicode scalar values in `SegmentView::text`; the Mac cuts where a
+ * newline is typed). Parts are trimmed, the time shared in proportion
+ * to the characters, speaker and favorite copied to both.
+ */
+{ op: "split"; index: number; at_char: number } | 
+/**
+ * Gives one segment a speaker, or none.
+ */
+{ op: "set_speaker"; index: number; speaker: string | null } | 
+/**
+ * Renames a speaker everywhere: segments, summary and actions. Onto a
+ * name that already speaks, the two are merged.
+ */
+{ op: "rename_speaker"; from: string; to: string } | { op: "delete_segment"; index: number } | 
+/**
+ * Deletes every segment whose text is the one of `index`, trimmed,
+ * ignoring case and accents ("Supprimer toutes les occurrences").
+ */
+{ op: "delete_matching"; index: number } | { op: "set_favorite"; index: number; favorite: boolean } | 
+/**
+ * An empty segment after `index`, at the end of it.
+ */
+{ op: "insert_after"; index: number } | 
+/**
+ * Moves a segment's bounds; the start is held in `[0, end]`.
+ */
+{ op: "set_bounds"; index: number; start_ms: number; end_ms: number } | 
+/**
+ * Shifts every segment by `delta_ms`, never below 0.
+ */
+{ op: "shift_all"; delta_ms: number } | 
+/**
+ * Replaces `find` by `replace` in every segment, ignoring case and
+ * accents, keeping speakers and favorites. Nothing found: `InvalidInput`.
+ */
+{ op: "replace_all"; find: string; replace: string } | 
+/**
+ * Merges the segments into sentences, up to `.`, `!`, `?` or `...`
+ * ("Fusionner en phrases").
+ */
+{ op: "merge_into_sentences" } | 
+/**
+ * Merges consecutive segments of the same text ("Nettoyer le texte",
+ * `murmur_core::editing::clean`).
+ */
+{ op: "clean" }
+/**
+ * The export formats of the menus, with the Mac's raw values.
+ */
+export type ExportFormat = "txt" | 
+/**
+ * For a meeting: the whole report (title, date, summary, notes,
+ * transcript), as `murmur_core::export::meeting_markdown` writes it. For
+ * a file: the transcript.
+ */
+"md" | "srt" | "vtt" | 
+/**
+ * The text of the txt export in a Word document. Binary: only
+ * `export_project` writes it, `export_project_text` refuses it.
+ */
+"docx" | 
+/**
+ * Segments with their times, and their words when `with_words`.
+ */
+"json" | "csv" | "html" | 
+/**
+ * One line per segment from `ExportOptions::template`, written as
+ * `.txt`.
+ */
+"perso"
+/**
+ * Layout of an export. `murmur_core::export::ExportOptions` plus what the
+ * screen decides. The defaults give the plain exports.
+ */
+export type ExportOptions = { 
+/**
+ * Documents (txt, md, html, docx): one line per segment, with its start.
+ */
+timestamps: boolean; 
+/**
+ * With `timestamps`: start and end.
+ */
+end_time: boolean; 
+/**
+ * With `timestamps`: milliseconds.
+ */
+milliseconds: boolean; 
+/**
+ * Subtitles (srt, vtt): cut at this many characters per line, 0 for no
+ * cut, at most 200.
+ */
+chars_per_line: number; 
+/**
+ * With a cut: several lines per subtitle; off: one subtitle per line.
+ */
+multiple_lines: boolean; 
+/**
+ * Line of `Perso`, with `murmur_core::export::TEMPLATE_FIELDS` between
+ * braces; at most `murmur_core::export::MAX_TEMPLATE_LENGTH` characters.
+ */
+template: string; 
+/**
+ * Only the favorite segments (the editor's "Favoris seuls" view).
+ */
+favorites_only: boolean; 
+/**
+ * Json only: each segment carries its words ("Segments et mots
+ * horodatés"). Refused (`InvalidInput`) unless
+ * `ProjectDetail::words_exportable`.
+ */
+with_words: boolean }
+/**
+ * One request of the queue: one file, or several files as the tracks of one
+ * project.
+ */
+export type FileJob = { id: string; 
+/**
+ * File names, for the row.
+ */
+names: string[]; state: FileJobState }
+export type FileJobState = 
+/**
+ * In the queue.
+ */
+{ state: "waiting" } | 
+/**
+ * 0 to 100.
+ */
+{ state: "transcribing"; percent: number } | 
+/**
+ * Saved to the library.
+ */
+{ state: "done"; project_id: string } | { state: "cancelled" } | 
+/**
+ * Unreadable, empty, or the model failed; worded for the user.
+ */
+{ state: "failed"; message: string }
+/**
+ * The whole queue, in order, on every change.
+ */
+export type FileJobsChanged = { jobs: FileJob[] }
+export type FileSettings = { 
+/**
+ * Language of transcribed files and meetings; `None`: the dictation's
+ * (`AppSettings::selected_language`), as the Mac's `langueFichiers`.
+ */
+language: string | null; 
+/**
+ * Merge repeated segments after each transcription (`nettoyerAuto`).
+ */
+auto_cleanup: boolean; 
+/**
+ * Export each finished file in `auto_export_formats` (`exportAuto`).
+ */
+auto_export: boolean; auto_export_formats: ExportFormat[]; 
+/**
+ * `None`: next to the media.
+ */
+auto_export_dir: string | null; 
+/**
+ * The layout of every export, as the Mac keeps it.
+ */
+export_options: ExportOptions }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
@@ -1426,6 +2816,74 @@ language: string | null;
  */
 language_source: LanguageSource | null }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
+/**
+ * Microphone level while listening, at most 30 times a second, sent to the
+ * `recording_overlay` window only. The gauge shifts one bar per event.
+ */
+export type HudLevel = { 
+/**
+ * 0 to 1.
+ */
+level: number }
+/**
+ * What the HUD shows. The Mac's `FenetreEtat`. The HUD takes no click:
+ * Esc cancels through the shortcut (`commands::cancel_operation`).
+ */
+export type HudPhase = 
+/**
+ * Nothing on screen.
+ */
+{ state: "hidden" } | 
+/**
+ * The microphone is open. `locked`: the key was tapped, recording stays
+ * on until the next press (Handy's toggle; the Mac draws both alike).
+ */
+{ state: "listening"; locked: boolean } | 
+/**
+ * The key is up, the speech model finishes.
+ */
+{ state: "transcribing" } | 
+/**
+ * The mode's text model reworks the text (spinner, "<mode>...").
+ */
+{ state: "formatting" } | 
+/**
+ * A message already worded for the user, shown `HUD_ERROR_SECS`. As on
+ * the Mac, the HUD splits it at the first ". " into a title and a
+ * detail line.
+ */
+{ state: "error"; message: string }
+/**
+ * Everything the HUD draws but the level. Emitted on every change, to every
+ * window: the tray panel and the Dictations screen follow it too.
+ */
+export type HudState = { phase: HudPhase; 
+/**
+ * Name of the mode of this dictation; `None` when hidden or when the
+ * mode is `ModeProcessing::Raw` (the Mac shows no chip then, and no
+ * tint ever).
+ */
+mode_name: string | null; 
+/**
+ * The text recognized so far, when the model streams; the HUD shows its
+ * last two lines. `None` otherwise.
+ */
+preview: string | null; 
+/**
+ * `next_mode` was pressed during this dictation: list the modes
+ * (`list_modes`) with this one marked, for `MODE_LIST_SECS`.
+ */
+mode_list: boolean; 
+/**
+ * When listening began, Unix milliseconds: the HUD's timer counts from
+ * there. `None` when not listening.
+ */
+listening_since_ms: number | null; 
+/**
+ * Length of the captured sound once listening ended, in milliseconds
+ * ("0:12 de son"); the timer stops there.
+ */
+audio_ms: number | null }
 /**
  * Result of changing keyboard implementation
  */
@@ -1445,6 +2903,23 @@ export type KeyboardImplementation = "tauri" | "handy_keys" |
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+/**
+ * The remembered voices changed. Emitted after a naming, a rename or a
+ * forget.
+ */
+export type KnownPeopleChanged = { people: KnownPerson[] }
+/**
+ * A person whose voice is remembered.
+ */
+export type KnownPerson = { name: string; 
+/**
+ * Voiceprints kept, 1 to `VOICEPRINTS_PER_PERSON`.
+ */
+samples: number; 
+/**
+ * RFC 3339, UTC: when the voice was last learned.
+ */
+last_heard: string }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
  * When Handy's spoken-language detector picks the language for Auto.
@@ -1504,7 +2979,85 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+/**
+ * A project as a row of the list.
+ */
+export type LibraryItem = { id: string; title: string; kind: ProjectKind; 
+/**
+ * RFC 3339, UTC.
+ */
+created_at: string; modified_at: string; 
+/**
+ * When the meeting started; `None` for a file.
+ */
+started_at: string | null; duration_secs: number | null; language: string; tags: string[]; 
+/**
+ * Favorite segments.
+ */
+favorites: number; 
+/**
+ * Words of the transcript, for the row's subtitle.
+ */
+word_count: number; has_summary: boolean; 
+/**
+ * Actions of the report that are not done.
+ */
+actions_left: number; 
+/**
+ * File name of the transcribed media; `None` for a meeting.
+ */
+source_name: string | null }
+export type LibraryQuery = { 
+/**
+ * Words to find in titles, tags and what was said, ignoring case and
+ * accents. `None` or empty: everything.
+ */
+search: string | null; 
+/**
+ * `None`: both kinds.
+ */
+kind: ProjectKind | null; 
+/**
+ * Only the projects that carry this tag.
+ */
+tag: string | null; 
+/**
+ * Only the projects with at least one favorite segment.
+ */
+favorites_only: boolean; sort: LibrarySort }
+/**
+ * Order of the list. `murmur_core::library::Sort`.
+ */
+export type LibrarySort = "modified" | "created" | "title"
+/**
+ * One model of the local catalog, with what is on disk.
+ */
+export type LocalTextModel = { 
+/**
+ * The GGUF file name, as kept in `TextModelSettings::local_model`.
+ */
+id: string; label: string; size_bytes: number; 
+/**
+ * The file is there at its full size.
+ */
+installed: boolean; downloading: boolean; 
+/**
+ * The one `TextModelSettings::local_model` names.
+ */
+selected: boolean }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
+/**
+ * Where the main window should go.
+ */
+export type MainRoute = { screen: MainScreen; 
+/**
+ * A project to open on that screen (the pastille's "Ouvrir").
+ */
+project_id: string | null }
+/**
+ * The screens of the main window.
+ */
+export type MainScreen = "dictations" | "modes" | "transcriptions" | "meetings" | "models" | "settings"
 export type MeetingActionView = { text: string; done: boolean }
 export type MeetingDetail = { id: string; title: string; started_at: string; duration_secs: number | null; language: string; template: string; summary: string | null; actions: MeetingActionView[]; segments: MeetingSegmentView[]; 
 /**
@@ -1524,13 +3077,119 @@ export type MeetingListItem = { id: string; title: string;
  * RFC 3339, UTC.
  */
 started_at: string; duration_secs: number | null; has_summary: boolean; actions_left: number }
+/**
+ * What a meeting carries on top of a transcribed file.
+ */
+export type MeetingMeta = { 
+/**
+ * RFC 3339, UTC.
+ */
+started_at: string; 
+/**
+ * Displayed name of the app that was recorded, when one was detected.
+ */
+app: string | null; 
+/**
+ * Raw value of the template of the last report (`SummaryTemplate::id`).
+ */
+template: string; actions: MeetingActionView[] }
+/**
+ * A passage the answer to `ask_meetings` cites as `[n]`.
+ */
+export type MeetingPassage = { 
+/**
+ * `n` of the citation, from 1.
+ */
+number: number; meeting_id: string; title: string; 
+/**
+ * RFC 3339, UTC: the meeting's start.
+ */
+started_at: string; 
+/**
+ * Where it is said; `None` for a passage of the summary.
+ */
+position_ms: number | null; text: string }
 export type MeetingSegmentView = { 
 /**
  * A named voice, or the track ("Moi", "Autres"); `None` for a lone track.
  */
 speaker: string | null; text: string; start_ms: number; end_ms: number }
-export type MeetingStep = { state: "waiting" } | { state: "transcribing"; track: string; percent: number } | { state: "summarizing"; step: number; total: number } | { state: "failed"; message: string }
+export type MeetingSettings = { 
+/**
+ * Propose a recording when a call app takes the microphone (the Mac's
+ * `detecterReunions`).
+ */
+detect_calls: boolean; 
+/**
+ * Transcribe and summarize as soon as the recording stops (the Mac's
+ * `enchainerArret`). Off: the pastille offers "Transcrire".
+ */
+process_after_stop: boolean; pastille_anchor: PastilleAnchor; 
+/**
+ * Give a known person's name to a voice that matches (the Mac's
+ * `reconnaitreVoix`).
+ */
+recognize_voices: boolean; 
+/**
+ * Instructions of the `perso` template, at most
+ * `api::voices::SUMMARY_INSTRUCTIONS_CHARS` (the Mac's
+ * `consigneCompteRendu`).
+ */
+summary_instructions: string; 
+/**
+ * `AppRef::id` of the apps whose calls are recorded without asking.
+ */
+always_record_apps: string[]; 
+/**
+ * `AppRef::id` of the apps never proposed.
+ */
+never_record_apps: string[]; 
+/**
+ * Shortcuts active while recording only. The Mac's defaults: Option+M
+ * and Option+N (Alt on Windows).
+ */
+marker_shortcut: string | null; notebook_shortcut: string | null; 
+/**
+ * Last frame of the carnet; `None`: `CARNET_DEFAULT_SIZE`, centered.
+ */
+carnet_frame: WindowFrame | null }
+/**
+ * What to record. The Mac's recording screen: the whole system or one app,
+ * with or without the microphone.
+ */
+export type MeetingStart = { 
+/**
+ * `None` or empty: the text model titles it after the transcription.
+ */
+title: string | null; 
+/**
+ * Only this app's sound in the others' track (Windows process
+ * loopback); `None`: the whole system. It is also the app whose end of
+ * call is watched.
+ */
+app: AppRef | null; 
+/**
+ * Record the microphone track ("Moi"). Off: the result is saved as a
+ * transcription, not a meeting, as on the Mac (`preparerReunion`).
+ */
+microphone: boolean }
+export type MeetingStep = { state: "waiting" } | 
+/**
+ * murmur contract: stopped with `MeetingSettings::process_after_stop`
+ * off, or found after a crash; waits for `process_meeting_job`.
+ */
+{ state: "pending" } | { state: "transcribing"; track: string; percent: number } | 
+/**
+ * murmur contract: telling the voices of the others' track apart
+ * (`api::voices`). 0 to 100.
+ */
+{ state: "separating_voices"; percent: number } | { state: "summarizing"; step: number; total: number } | { state: "failed"; message: string }
 export type MeetingTrackFile = { label: string; path: string }
+export type MeetingsAnswer = { 
+/**
+ * "Aucune réunion ne parle de cela." when no passage matches.
+ */
+answer: string; passages: MeetingPassage[] }
 /**
  * Everything the interface shows of the meetings that are in motion.
  */
@@ -1539,6 +3198,108 @@ export type MeetingsState = { recording: RecordingStatus | null; jobs: MeetingJo
  * Grows each time the library changes: the list is then read again.
  */
 revision: number }
+/**
+ * One dictation mode.
+ */
+export type Mode = { 
+/**
+ * A UUID. The four shipped modes keep fixed ids (`default_modes`).
+ */
+id: string; name: string; 
+/**
+ * Icon key, one of the interface's icon set (`mic`, `message`, `mail`,
+ * `note`, ...). Unknown keys show the default icon.
+ */
+icon?: string; 
+/**
+ * Tint name of the design tokens (`gray`, `blue`, `indigo`, `orange`,
+ * ...).
+ */
+tint?: string; processing?: ModeProcessing; 
+/**
+ * Read only by `ModeProcessing::Custom`.
+ */
+instructions?: string; 
+/**
+ * Apps that switch this mode on: `AppRef::id` values (the executable
+ * name on Windows, lowercase, such as `outlook.exe`; the bundle id on
+ * macOS).
+ */
+apps?: string[]; 
+/**
+ * Gives the model the foreground app's name, the selected text and the
+ * clipboard, each cut to `CONTEXT_CHARS`. No effect on `Raw`.
+ */
+context?: boolean; 
+/**
+ * Global shortcut that starts a dictation in this mode (first press) and
+ * pastes it (second press), in the format of Handy's bindings
+ * (`ctrl+alt+m`). `None`: no shortcut.
+ */
+shortcut?: string | null }
+/**
+ * A mode to create: everything but its id.
+ */
+export type ModeDraft = { name: string; icon: string; tint: string; processing: ModeProcessing; instructions: string; apps: string[]; context: boolean; shortcut: string | null }
+/**
+ * What the text model does with the recognized text, after the replacements
+ * and before the paste. The Mac's `Traitement` (`brut`, `nettoyage`,
+ * `message`, `courriel`, `note`, `personnalise`, `consigne`).
+ */
+export type ModeProcessing = 
+/**
+ * Pasted as recognized. The only one that needs no text model.
+ */
+"raw" | 
+/**
+ * Punctuation and capitals, hesitations removed, words kept.
+ */
+"cleanup" | 
+/**
+ * A message ready to send.
+ */
+"message" | 
+/**
+ * An email: greeting, body, closing.
+ */
+"email" | 
+/**
+ * A note: bullets, decisions and actions.
+ */
+"note" | 
+/**
+ * The user's own instructions (`Mode::instructions`), which may not be
+ * empty.
+ */
+"custom" | 
+/**
+ * The dictation is an instruction applied to the selected text, which it
+ * replaces. Without a selection: raw text. On a failure nothing is
+ * pasted and the selection stays.
+ */
+"instruction"
+/**
+ * The one progress event of the downloads of this contract, text and voice
+ * models alike. At most ten a second per model while downloading. Handy's
+ * transcription models keep their own `model-download-*` events.
+ */
+export type ModelDownload = { family: ModelFamily; 
+/**
+ * `LocalTextModel::id` or `AuxModel::id`.
+ */
+model_id: string; status: DownloadStatus }
+/**
+ * Which family a downloading model belongs to.
+ */
+export type ModelFamily = 
+/**
+ * A GGUF of `LOCAL_CATALOG`.
+ */
+"text" | 
+/**
+ * One of the two voice models (`api::aux_models`).
+ */
+"voice"
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
@@ -1566,6 +3327,58 @@ sha256: string | null } } |
  */
 "Local"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
+/**
+ * The modes in their order, and the one chosen by hand.
+ */
+export type ModesChanged = { modes: Mode[]; 
+/**
+ * `None`: the first of the list.
+ */
+active_id: string | null }
+export type MurmurSettings = { 
+/**
+ * The dictation modes, in order (`api::modes`). Never empty once
+ * validated.
+ */
+modes: Mode[]; 
+/**
+ * The mode chosen by hand. `None`: the first of the list.
+ */
+active_mode_id: string | null; dictation: DictationSettings; meeting: MeetingSettings; text_model: TextModelSettings; files: FileSettings }
+/**
+ * The settings changed: by `set_murmur_settings`, or by a command that
+ * writes one of them (modes, a detection rule, the pastille's anchor).
+ * Every window that shows a setting follows it.
+ */
+export type MurmurSettingsChanged = { settings: MurmurSettings }
+/**
+ * Sent to the main window when another window or the tray asks it to show
+ * a screen.
+ */
+export type NavigateTo = { route: MainRoute }
+/**
+ * The notebook of the recording under way, in time order. Emitted on every
+ * change; empty once the recording stops.
+ */
+export type NotebookChanged = { lines: NotebookLine[] }
+/**
+ * A line of the notebook: a note typed during the meeting, or a bare marker.
+ * At the same position a marker comes first. Saved with the meeting as its
+ * `notes` ("0:47  text", one per line) and given to the summary.
+ */
+export type NotebookLine = { 
+/**
+ * Stable for the length of the recording.
+ */
+id: number; 
+/**
+ * Where in the recording, in milliseconds, pauses left out.
+ */
+position_ms: number; 
+/**
+ * `None`: a marker without text.
+ */
+text: string | null }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -1609,6 +3422,80 @@ export type OverlayPosition = "top" | "bottom"
 export type OverlayStyle = "none" | "minimal" | "live"
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
+/**
+ * Where the pastille sits. The Mac's `AncrePastille`.
+ */
+export type PastilleAnchor = 
+/**
+ * On the call's window; top center without one.
+ */
+"auto" | "top_left" | "top_center" | "top_right" | "bottom_left" | "bottom_center" | "bottom_right"
+/**
+ * What the pastille says. The Mac's `ContenuPastille.Forme`, same
+ * precedence: ending, paused, marker, silent, starting, recording.
+ */
+export type PastilleShape = 
+/**
+ * Nothing to show: the window is hidden.
+ */
+{ shape: "hidden" } | 
+/**
+ * A call was detected and is not recorded yet.
+ */
+{ shape: "proposed"; app: AppRef } | { shape: "recording" } | 
+/**
+ * First seconds of a recording: reminder to tell the participants.
+ */
+{ shape: "starting" } | 
+/**
+ * The recorded app let go of the microphone.
+ */
+{ shape: "ending"; app_name: string; seconds_left: number } | { shape: "paused" } | 
+/**
+ * A marker was just set, at this position ("12:47").
+ */
+{ shape: "marker"; position: string } | 
+/**
+ * A track that never heard anything since the start ("Moi", "Autres").
+ */
+{ shape: "silent"; track: string } | 
+/**
+ * After the stop: the job's step.
+ */
+{ shape: "preparing"; step: MeetingStep } | 
+/**
+ * The report is ready. Stays until clicked.
+ */
+{ shape: "ready"; meeting_id: string; title: string } | 
+/**
+ * `MeetingSettings::process_after_stop` is off: the tracks wait.
+ */
+{ shape: "to_transcribe"; job_id: string } | 
+/**
+ * `openable`: a button leads to the Meetings screen, which details it.
+ */
+{ shape: "failed"; message: string; openable: boolean }
+/**
+ * Everything the pastille draws. Emitted on every change of shape, and four
+ * times a second while recording (clock and levels).
+ */
+export type PastilleState = { shape: PastilleShape; 
+/**
+ * Recorded time, pauses left out.
+ */
+elapsed_secs: number; 
+/**
+ * Level of the microphone track, 0 to 1; `None` without that track.
+ */
+mic_level: number | null; 
+/**
+ * Level of the others' track, 0 to 1.
+ */
+others_level: number; notebook_open: boolean; 
+/**
+ * Folded down to the dot and the clock.
+ */
+collapsed: boolean }
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
@@ -1624,6 +3511,73 @@ export type PostProcessApiFormat =
  */
 "anthropic"
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
+/**
+ * An open project, whole. Returned by every command that changes it, so the
+ * editor never patches by hand.
+ */
+export type ProjectDetail = { id: string; title: string; kind: ProjectKind; language: string; created_at: string; modified_at: string; duration_secs: number | null; 
+/**
+ * Time the transcription took.
+ */
+processing_secs: number | null; 
+/**
+ * Path of the transcribed media; for a meeting, its first track. It may
+ * have moved since.
+ */
+source: string | null; 
+/**
+ * The audio still on disk: the tracks of a meeting, or the media of a
+ * file under the label "".
+ */
+tracks: MeetingTrackFile[]; summary: string | null; 
+/**
+ * Notebook notes, one per line ("0:47  text").
+ */
+notes: string | null; tags: string[]; segments: SegmentView[]; 
+/**
+ * Every speaker of the segments, in order of first appearance.
+ */
+speakers: string[]; 
+/**
+ * `None` for a transcribed file.
+ */
+meeting: MeetingMeta | null; 
+/**
+ * The segments still are the ones first transcribed: the json export
+ * with words is allowed.
+ */
+words_exportable: boolean; 
+/**
+ * `undo_project` has something to undo.
+ */
+can_undo: boolean }
+export type ProjectKind = 
+/**
+ * A transcribed file.
+ */
+"transcription" | "meeting"
+/**
+ * What the user answers to a proposed recording.
+ */
+export type ProposalAnswer = 
+/**
+ * Record this call.
+ */
+"record" | 
+/**
+ * Not this time. The same call is not proposed again while it lasts.
+ */
+"ignore" | 
+/**
+ * Record, and from now on record this app's calls without asking
+ * (`MeetingSettings::always_record_apps`).
+ */
+"always_for_app" | 
+/**
+ * Never propose for this app again
+ * (`MeetingSettings::never_record_apps`).
+ */
+"never_for_app"
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */
@@ -1651,7 +3605,12 @@ export type RecordingStatus = { title: string; elapsed_secs: number; tracks: Tra
 /**
  * Tracks left out because their device could not open.
  */
-missing: string[] }
+missing: string[]; 
+/**
+ * murmur contract (`api::recording::pause_meeting_recording`): nothing
+ * is written and the clock stands still. Always false until R fills it.
+ */
+paused: boolean }
 /**
  * A retired ONNX model found on disk.
  */
@@ -1689,6 +3648,16 @@ uncovered_bindings: string[];
  * warning banner appears and explains why recording refused.
  */
 recorder_blocked: boolean }
+/**
+ * A segment as the editor shows it.
+ */
+export type SegmentView = { 
+/**
+ * A named voice, or the track ("Moi", "Autres"); `None` for a lone
+ * track. A track prefix kept in the stored text is split off here, as
+ * `MeetingSegmentView` does.
+ */
+speaker: string | null; text: string; start_ms: number; end_ms: number; favorite: boolean }
 /**
  * How the transcribe shortcut's key events drive a recording.
  */
@@ -1742,10 +3711,110 @@ export type StreamTextEvent = { committed: string; tentative: string }
  */
 export type StreamWorkKind = "transcribing" | "polishing"
 /**
+ * A summary template (`murmur_core::summary::Template`).
+ */
+export type SummaryTemplate = { 
+/**
+ * Raw value kept in the files: `general`, `decisions`, `equipe`,
+ * `entretien`, `cours`, `perso`.
+ */
+id: string; 
+/**
+ * French name as on the Mac ("Compte rendu et actions").
+ */
+name: string; 
+/**
+ * Titles of the report's parts, in order; empty for the short summary
+ * and for the user's own instructions.
+ */
+parts: string[] }
+/**
+ * Why the chosen text model cannot answer.
+ */
+export type TextModelProblem = 
+/**
+ * `llama-server` is not in the bundle.
+ */
+"tool_missing" | 
+/**
+ * No local model is chosen.
+ */
+"no_local_model" | 
+/**
+ * The chosen local model is not downloaded.
+ */
+"not_downloaded" | 
+/**
+ * No Ollama model is chosen.
+ */
+"no_ollama_model" | 
+/**
+ * The Ollama address is not a URL.
+ */
+"bad_ollama_url" | 
+/**
+ * No remote provider or no model is chosen.
+ */
+"no_remote_model" | 
+/**
+ * The remote provider needs a key and has none.
+ */
+"no_api_key"
+export type TextModelSettings = { 
+/**
+ * The Mac defaults to Apple Intelligence, which murmur does not have.
+ */
+source: TextModelSource; 
+/**
+ * A file name of `LOCAL_CATALOG`, or the absolute path of a `.gguf`.
+ */
+local_model: string; ollama_url: string; 
+/**
+ * Empty: none chosen (the first listed is taken on the Models screen).
+ */
+ollama_model: string }
+export type TextModelSource = "local" | "ollama" | "remote"
+/**
+ * The text model as the settings and the Models screen show it.
+ */
+export type TextModelStatus = { source: TextModelSource; 
+/**
+ * Displayed name of the model in use; empty when none is chosen.
+ */
+model: string; 
+/**
+ * `None`: usable.
+ */
+problem: TextModelProblem | null; server: TextServerState; 
+/**
+ * The remote provider in use has a key stored. Never the key.
+ */
+api_key_set: boolean }
+/**
+ * The answer of a trial. murmur's own: the Mac has none.
+ */
+export type TextModelTest = { answer: string; elapsed_ms: number }
+/**
  * One "from becomes to" rule. `from` matches a whole word or phrase, ignoring
  * case and accents; `to` is inserted as written.
  */
 export type TextReplacement = { from: string; to: string }
+/**
+ * The bundled server.
+ */
+export type TextServerState = 
+/**
+ * Not running: never asked, or stopped after `IDLE_STOP_SECS`.
+ */
+{ state: "stopped" } | 
+/**
+ * Loading the model.
+ */
+{ state: "starting"; model: string } | { state: "running"; model: string } | 
+/**
+ * It could not start; the message quotes the end of its log.
+ */
+{ state: "failed"; message: string }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
  * and `Dark` force one of the two palettes Handy already ships.
@@ -1806,7 +3875,44 @@ export type TranscriptionOutcome =
  */
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
+/**
+ * A voice of a meeting that is still numbered.
+ */
+export type UnnamedVoice = { 
+/**
+ * "Intervenant 2": the `from` of `rename_meeting_speaker`.
+ */
+label: string; 
+/**
+ * Total speaking time, in milliseconds.
+ */
+speaking_ms: number; 
+/**
+ * Start of its longest segment, in milliseconds, to listen to it in the
+ * others' track (`MeetingDetail::tracks`).
+ */
+sample_start_ms: number; sample_end_ms: number }
 export type VadBackend = "silero" | "earshot"
+/**
+ * Whether voices can be told apart on this machine.
+ */
+export type VoicesStatus = { 
+/**
+ * `MeetingSettings::recognize_voices`.
+ */
+enabled: boolean; 
+/**
+ * The `murmur-voix` binary is in the bundle.
+ */
+tool_found: boolean; 
+/**
+ * Both voice models are downloaded (`api::aux_models`).
+ */
+models_ready: boolean }
+/**
+ * A frame in logical pixels.
+ */
+export type WindowFrame = { x: number; y: number; width: number; height: number }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 
 /** tauri-specta globals **/

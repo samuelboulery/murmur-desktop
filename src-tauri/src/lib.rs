@@ -1,4 +1,6 @@
 mod actions;
+// murmur: the contract between the interface and the core (docs/contrat.md).
+mod api;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
 mod audio_feedback;
@@ -18,9 +20,11 @@ mod llm_client;
 mod managers;
 mod meetings;
 mod memory;
+mod murmur_settings;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod platform;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
@@ -831,6 +835,84 @@ fn specta_builder() -> Builder<tauri::Wry> {
             notices::get_active_notices,
             notices::dismiss_notice,
             notices::dismiss_overlay_notice,
+            // murmur contract (src/api, docs/contrat.md).
+            api::settings::get_murmur_settings,
+            api::settings::set_murmur_settings,
+            api::dictation::get_hud_state,
+            api::modes::list_modes,
+            api::modes::create_mode,
+            api::modes::update_mode,
+            api::modes::delete_mode,
+            api::modes::reorder_modes,
+            api::modes::set_active_mode,
+            api::modes::next_mode,
+            api::modes::list_running_apps,
+            api::history::list_dictations,
+            api::history::get_dictation,
+            api::history::trash_dictations,
+            api::history::trash_all_dictations,
+            api::history::restore_dictation,
+            api::history::purge_dictation,
+            api::history::empty_dictation_trash,
+            api::history::copy_dictation,
+            api::history::reprocess_dictation,
+            api::history::set_dictation_text,
+            api::history::export_dictations,
+            api::recording::start_meeting,
+            api::recording::pause_meeting_recording,
+            api::recording::resume_meeting_recording,
+            api::recording::add_meeting_marker,
+            api::recording::get_meeting_notebook,
+            api::recording::add_meeting_note,
+            api::recording::get_pastille_state,
+            api::recording::set_pastille_collapsed,
+            api::recording::dismiss_pastille,
+            api::recording::answer_meeting_proposal,
+            api::recording::continue_meeting_recording,
+            api::recording::process_meeting_job,
+            api::voices::get_voices_status,
+            api::voices::separate_voices,
+            api::voices::list_unnamed_voices,
+            api::voices::list_known_people,
+            api::voices::rename_known_person,
+            api::voices::forget_known_person,
+            api::voices::list_summary_templates,
+            api::voices::title_meeting,
+            api::voices::ask_meeting,
+            api::voices::ask_meetings,
+            api::text_model::get_text_model_status,
+            api::text_model::list_local_text_models,
+            api::text_model::download_text_model,
+            api::text_model::cancel_text_model_download,
+            api::text_model::delete_text_model,
+            api::text_model::list_ollama_models,
+            api::text_model::start_text_server,
+            api::text_model::stop_text_server,
+            api::text_model::test_text_model,
+            api::aux_models::list_aux_models,
+            api::aux_models::download_aux_models,
+            api::aux_models::cancel_aux_models_download,
+            api::aux_models::delete_aux_models,
+            api::library::list_library,
+            api::library::open_project,
+            api::library::close_project,
+            api::library::edit_project,
+            api::library::undo_project,
+            api::library::set_project_tags,
+            api::library::list_library_tags,
+            api::library::reveal_project_source,
+            api::files::queue_files,
+            api::files::list_file_jobs,
+            api::files::cancel_file_job,
+            api::files::dismiss_file_job,
+            api::export::export_project_text,
+            api::export::export_project,
+            api::export::export_file_name,
+            api::windows::open_main_window,
+            api::windows::open_window,
+            api::windows::close_window,
+            api::windows::pastille_drag_ended,
+            api::windows::quit_app,
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,
@@ -841,6 +923,19 @@ fn specta_builder() -> Builder<tauri::Wry> {
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
             notices::NoticesChanged,
+            // murmur contract (src/api, docs/contrat.md).
+            api::settings::MurmurSettingsChanged,
+            api::dictation::HudState,
+            api::dictation::HudLevel,
+            api::modes::ModesChanged,
+            api::history::DictationHistoryChanged,
+            api::recording::PastilleState,
+            api::recording::NotebookChanged,
+            api::voices::KnownPeopleChanged,
+            api::text_model::TextServerState,
+            api::text_model::ModelDownload,
+            api::files::FileJobsChanged,
+            api::windows::NavigateTo,
         ])
 }
 

@@ -53,15 +53,36 @@ pub struct RecordingStatus {
     pub tracks: Vec<TrackStatus>,
     /// Tracks left out because their device could not open.
     pub missing: Vec<String>,
+    /// murmur contract (`api::recording::pause_meeting_recording`): nothing
+    /// is written and the clock stands still. Always false until R fills it.
+    pub paused: bool,
 }
 
+// `Pending` and `SeparatingVoices` are built once R and P fill their stubs.
+#[allow(dead_code)]
 #[derive(Clone, Debug, PartialEq, Serialize, Type)]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum MeetingStep {
     Waiting,
-    Transcribing { track: String, percent: u8 },
-    Summarizing { step: u32, total: u32 },
-    Failed { message: String },
+    /// murmur contract: stopped with `MeetingSettings::process_after_stop`
+    /// off, or found after a crash; waits for `process_meeting_job`.
+    Pending,
+    Transcribing {
+        track: String,
+        percent: u8,
+    },
+    /// murmur contract: telling the voices of the others' track apart
+    /// (`api::voices`). 0 to 100.
+    SeparatingVoices {
+        percent: u8,
+    },
+    Summarizing {
+        step: u32,
+        total: u32,
+    },
+    Failed {
+        message: String,
+    },
 }
 
 /// A meeting on its way to the library, or one being summarized again.
@@ -170,6 +191,7 @@ impl MeetingManager {
                     problem: meter.problem(),
                 })
                 .collect(),
+            paused: false,
             missing: active.missing.clone(),
         });
         MeetingsState {

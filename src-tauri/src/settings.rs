@@ -493,6 +493,10 @@ pub struct AppSettings {
     /// model is set up.
     #[serde(default = "default_meeting_auto_summary")]
     pub meeting_auto_summary: bool,
+    /// murmur's own settings, read and written whole through
+    /// `api::settings` (`get_murmur_settings`, `set_murmur_settings`).
+    #[serde(default)]
+    pub murmur: crate::murmur_settings::MurmurSettings,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -1124,6 +1128,7 @@ pub fn get_default_settings() -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
+        murmur: crate::murmur_settings::MurmurSettings::default(),
     }
 }
 
