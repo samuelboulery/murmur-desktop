@@ -9,13 +9,14 @@
 use std::sync::Arc;
 
 use murmur_core::library::Library;
+use murmur_core::questions::{self, Passage, QuestionError};
 use murmur_core::summary::{self, SummaryError, Template};
 use murmur_core::text_models::strip_thinking;
 use murmur_core::Project;
 use tauri::{AppHandle, Manager};
 use uuid::Uuid;
 
-use super::voices::SummaryTemplate;
+use super::voices::{MeetingPassage, MeetingsAnswer, SummaryTemplate};
 use super::{text_model, ApiError, ApiErrorCode, ApiResult};
 use crate::meetings::{MeetingManager, MeetingStep};
 use crate::settings::get_settings;
@@ -131,6 +132,99 @@ pub async fn title_meeting_async(app: AppHandle, id: String) -> ApiResult<String
     blocking(move || title_meeting(&app, &id)).await
 }
 
+fn question_error(error: QuestionError<ApiError>) -> ApiError {
+    match error {
+        QuestionError::Ask(e) => e,
+        QuestionError::EmptyQuestion => {
+            ApiError::new(ApiErrorCode::InvalidInput, "the question is empty")
+        }
+        QuestionError::NothingToProcess => {
+            ApiError::new(ApiErrorCode::InvalidInput, "nothing to process")
+        }
+    }
+}
+
+/// A question on one project, over its whole length.
+fn answer_project(
+    project: &Project,
+    question: &str,
+    limit: usize,
+    ask: impl Fn(&str, &str) -> ApiResult<String>,
+) -> ApiResult<String> {
+    questions::answer_in_steps(
+        question,
+        &project.segments,
+        &project.language,
+        limit,
+        |i, t| ask(i, t).map(|a| strip_thinking(&a).to_string()),
+        |_, _| {},
+    )
+    .map_err(question_error)
+}
+
+pub fn ask_meeting(app: &AppHandle, id: &str, question: &str) -> ApiResult<String> {
+    let id = parse_id(id)?;
+    if question.trim().is_empty() {
+        return Err(question_error(QuestionError::EmptyQuestion));
+    }
+    let project = project_of(&manager(app).library(), id)?;
+    ensure_model_free(app)?;
+    let limit = text_model::input_limit(&get_settings(app));
+    answer_project(&project, question, limit, |i, t| text_model::ask(app, i, t))
+}
+
+fn view(number: usize, passage: &Passage) -> MeetingPassage {
+    MeetingPassage {
+        number: u32::try_from(number).unwrap_or(u32::MAX),
+        meeting_id: passage.project.to_string(),
+        title: passage.title.clone(),
+        started_at: passage.date.to_rfc3339(),
+        position_ms: passage.ms,
+        text: passage.text.clone(),
+    }
+}
+
+/// A question to every meeting: passages picked by words, one call.
+fn answer_library(
+    projects: &[Project],
+    question: &str,
+    limit: usize,
+    ask: impl Fn(&str, &str) -> ApiResult<String>,
+) -> ApiResult<MeetingsAnswer> {
+    let (answer, passages) =
+        questions::answer_meetings(question, projects, limit, &chrono::Local, |i, t| {
+            ask(i, t).map(|a| strip_thinking(&a).to_string())
+        })
+        .map_err(question_error)?;
+    Ok(MeetingsAnswer {
+        answer,
+        passages: passages
+            .iter()
+            .enumerate()
+            .map(|(i, p)| view(i + 1, p))
+            .collect(),
+    })
+}
+
+pub fn ask_meetings(app: &AppHandle, question: &str) -> ApiResult<MeetingsAnswer> {
+    if question.trim().is_empty() {
+        return Err(question_error(QuestionError::EmptyQuestion));
+    }
+    ensure_model_free(app)?;
+    let projects = manager(app).library().projects().to_vec();
+    let limit = text_model::input_limit(&get_settings(app));
+    answer_library(&projects, question, limit, |i, t| {
+        text_model::ask(app, i, t)
+    })
+}
+
+pub async fn ask_meeting_async(app: AppHandle, id: String, question: String) -> ApiResult<String> {
+    blocking(move || ask_meeting(&app, &id, &question)).await
+}
+
+pub async fn ask_meetings_async(app: AppHandle, question: String) -> ApiResult<MeetingsAnswer> {
+    blocking(move || ask_meetings(&app, &question)).await
+}
 
 /// The six templates of the Mac, in the order of its menus.
 pub fn templates() -> Vec<SummaryTemplate> {
@@ -192,6 +286,109 @@ mod tests {
             Err(ApiError::new(ApiErrorCode::Network, "unreachable"))
         });
         assert_eq!(failed.unwrap_err().code, ApiErrorCode::Network);
+    }
+
+    fn meeting(title: &str, day: u32, report: &str, said: &str) -> Project {
+        let at = Utc.with_ymd_and_hms(2026, 11, day, 9, 0, 0).unwrap();
+        let mut p = Project::new(title, "fr", at);
+        p.meeting = Some(murmur_core::MeetingInfo::new(at));
+        p.summary = (!report.is_empty()).then(|| report.to_string());
+        p.segments = vec![Segment::new(said, 5_000, 9_000)];
+        p
+    }
+
+    #[test]
+    fn a_question_on_a_project_goes_at_once_in_its_language() {
+        let sent = RefCell::new(Vec::new());
+        let answer = answer_project(
+            &project("Le devis part lundi."),
+            " Quand ? ",
+            12_000,
+            |i, t| {
+                sent.borrow_mut().push((i.to_string(), t.to_string()));
+                Ok("<think>x</think>Lundi.".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(answer, "Lundi.");
+        let sent = sent.borrow();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].0.contains("français") && sent[0].0.contains("Question : Quand ?"));
+    }
+
+    #[test]
+    fn an_empty_question_is_refused_without_a_call() {
+        let called = RefCell::new(false);
+        let refused = answer_project(&project("Texte."), "   ", 12_000, |_, _| {
+            *called.borrow_mut() = true;
+            Ok(String::new())
+        });
+        assert_eq!(refused.unwrap_err().code, ApiErrorCode::InvalidInput);
+        assert!(!*called.borrow());
+    }
+
+    #[test]
+    fn a_long_project_is_read_in_steps_and_says_so_when_nothing_answers() {
+        let mut long = project("");
+        long.segments = (0..3000)
+            .map(|i| Segment::new(format!("mot{i}"), i * 100, i * 100 + 90))
+            .collect();
+        let calls = RefCell::new(0);
+        let answer = answer_project(&long, "Quel budget ?", 12_000, |_, _| {
+            *calls.borrow_mut() += 1;
+            Ok("RIEN".into())
+        })
+        .unwrap();
+        assert_eq!(answer, murmur_core::questions::NO_ANSWER);
+        assert!(*calls.borrow() > 1, "one call per chunk");
+    }
+
+    #[test]
+    fn the_meetings_answer_cites_numbered_passages_with_their_meeting() {
+        let projects = [
+            meeting("Revue budget", 18, "Le budget est validé.", "Rien d'autre."),
+            meeting("Point équipe", 19, "", "On parle du budget de la fête."),
+            meeting("Autre sujet", 20, "", "Il pleut."),
+        ];
+        let answer = answer_library(&projects, "Que dit-on du budget ?", 12_000, |i, t| {
+            assert!(i.contains("[2]") && t.starts_with("[1] "));
+            Ok("Il est validé [1].".into())
+        })
+        .unwrap();
+        assert_eq!(answer.answer, "Il est validé [1].");
+        let numbers: Vec<u32> = answer.passages.iter().map(|p| p.number).collect();
+        assert_eq!(numbers, [1, 2]);
+        assert!(answer.passages.iter().all(|p| p.title != "Autre sujet"));
+        let said = answer.passages.iter().find(|p| p.position_ms.is_some());
+        assert_eq!(said.map(|p| p.position_ms), Some(Some(5_000)));
+        assert!(answer.passages[0].started_at.starts_with("2026-11-"));
+    }
+
+    #[test]
+    fn no_matching_passage_is_said_without_a_call() {
+        let projects = [meeting("Revue", 18, "Le devis est validé.", "Bonjour.")];
+        let answer = answer_library(&projects, "Quelle météo ?", 12_000, |_, _| {
+            panic!("the model must not be asked")
+        })
+        .unwrap();
+        assert_eq!(answer.answer, murmur_core::questions::NO_PASSAGE);
+        assert!(answer.passages.is_empty());
+    }
+
+    #[test]
+    fn at_most_twelve_passages_are_cited() {
+        let projects: Vec<Project> = (1..=20)
+            .map(|d| meeting("Revue", d, "Le budget est discuté.", "Autre chose."))
+            .collect();
+        let answer =
+            answer_library(&projects, "budget ?", 100_000, |_, _| Ok("Oui.".into())).unwrap();
+        assert_eq!(answer.passages.len(), 12);
+    }
+
+    #[test]
+    fn an_empty_meetings_question_is_refused() {
+        let refused = answer_library(&[], "  ", 12_000, |_, _| Ok(String::new()));
+        assert_eq!(refused.unwrap_err().code, ApiErrorCode::InvalidInput);
     }
 
     #[test]

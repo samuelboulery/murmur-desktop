@@ -168,8 +168,8 @@ pub async fn title_meeting(app: tauri::AppHandle, id: String) -> ApiResult<Strin
 /// `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
 #[tauri::command]
 #[specta::specta]
-pub fn ask_meeting(id: String, question: String) -> ApiResult<String> {
-    Err(not_implemented("ask_meeting"))
+pub async fn ask_meeting(app: tauri::AppHandle, id: String, question: String) -> ApiResult<String> {
+    super::questions::ask_meeting_async(app, id, question).await
 }
 
 /// A passage the answer to `ask_meetings` cites as `[n]`.
@@ -199,8 +199,8 @@ pub struct MeetingsAnswer {
 /// `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
 #[tauri::command]
 #[specta::specta]
-pub fn ask_meetings(question: String) -> ApiResult<MeetingsAnswer> {
-    Err(not_implemented("ask_meetings"))
+pub async fn ask_meetings(app: tauri::AppHandle, question: String) -> ApiResult<MeetingsAnswer> {
+    super::questions::ask_meetings_async(app, question).await
 }
 
 /// Seam for workstream L, not a command: call it after every save of a
