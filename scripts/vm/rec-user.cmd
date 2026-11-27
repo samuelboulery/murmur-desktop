@@ -8,7 +8,7 @@ if errorlevel 1 (
   exit /b 9
 )
 start "" /b powershell -NoProfile -Command "$f = Get-ChildItem C:\murmur-test\lot2\autres\*.wav | Sort-Object Length -Descending | Select-Object -First 1; (New-Object Media.SoundPlayer $f.FullName).PlaySync()"
-C:\m\src-tauri\target\release\handy.exe --record-meeting 10 --skip-microphone --meeting-root C:\murmur-test\rec > C:\murmur-test\rec.json 2> C:\murmur-test\rec.err
+C:\m\src-tauri\target\release\murmur.exe --record-meeting 10 --skip-microphone --meeting-root C:\murmur-test\rec > C:\murmur-test\rec.json 2> C:\murmur-test\rec.err
 set CODE=%ERRORLEVEL%
 ping -n 3 127.0.0.1 >nul
 taskkill /im powershell.exe /f >nul 2>&1

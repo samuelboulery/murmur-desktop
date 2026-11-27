@@ -1172,7 +1172,7 @@ async cancelHistoryEntryTranscription(id: number) : Promise<void> {
 },
 /**
  * Adds an audio or video file to History and queues its transcription.
- * Fails without adding anything if the file has no audio Handy can read.
+ * Fails without adding anything if the file has no audio murmur can read.
  */
 async transcribeFile(path: string) : Promise<Result<HistoryEntry, string>> {
     try {
@@ -1441,13 +1441,13 @@ export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_
 key_down: number; key_up: number; flags_changed: number; mouse: number; duration_ms: number }
 export type KeyboardImplementation = "tauri" | "handy_keys" | 
 /**
- * No built-in global shortcuts; trigger Handy via CLI flags or signals
+ * No built-in global shortcuts; trigger murmur via CLI flags or signals
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
- * When Handy's spoken-language detector picks the language for Auto.
+ * When murmur's spoken-language detector picks the language for Auto.
  */
 export type LanguageDetectionMode = 
 /**
@@ -1473,11 +1473,11 @@ export type LanguageSource =
  */
 "model" | 
 /**
- * Handy's detector picked it.
+ * murmur's detector picked it.
  */
 "detected" | 
 /**
- * Handy had to pick without detecting (too little speech, detection
+ * murmur had to pick without detecting (too little speech, detection
  * failed or unavailable, or Auto can't work for these languages).
  */
 "fallback"
@@ -1492,11 +1492,11 @@ export type LanguageStatus =
  */
 { kind: "selected"; language: string } | 
 /**
- * Decided per transcription: the model's own detection, or Handy's.
+ * Decided per transcription: the model's own detection, or murmur's.
  */
 { kind: "auto" } | 
 /**
- * Auto needs Handy's detector, which isn't downloaded; `fallback` (the
+ * Auto needs murmur's detector, which isn't downloaded; `fallback` (the
  * first preferred language) is used until it is.
  */
 { kind: "detector_missing"; fallback: string } | 
@@ -1542,7 +1542,7 @@ revision: number }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
- * Where a model comes from and how Handy obtains it — the routing discriminant
+ * Where a model comes from and how murmur obtains it: the routing discriminant
  * for downloading and on-disk resolution.
  */
 export type ModelSource = 
@@ -1577,7 +1577,7 @@ detail: string | null }
 export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
 export type NoticeLevel = 
 /**
- * Nothing came out, or Handy can't do its job.
+ * Nothing came out, or murmur can't do its job.
  */
 "error" | 
 /**
@@ -1748,7 +1748,7 @@ export type StreamWorkKind = "transcribing" | "polishing"
 export type TextReplacement = { from: string; to: string }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
- * and `Dark` force one of the two palettes Handy already ships.
+ * and `Dark` force one of the two palettes murmur already ships.
  */
 export type Theme = "system" | "light" | "dark"
 /**

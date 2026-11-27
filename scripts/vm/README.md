@@ -23,8 +23,12 @@ try-compile, NSIS) are redirected away from it and fail with "no such file".
 `env.cmd` turns LTO off: a first build takes about 6 minutes on 4 cores. The
 installer lands in `C:\m\src-tauri\target\release\bundle\nsis`.
 
+The installer puts the app in `%LOCALAPPDATA%\murmur` (`murmur.exe`); its
+settings, models and logs live under `%APPDATA%\fr.murmur.desktop` and
+`%LOCALAPPDATA%\fr.murmur.desktop`.
+
 Headless check, no microphone needed:
-`handy.exe --transcribe-file some.wav --json`.
+`murmur.exe --transcribe-file some.wav --json`.
 
 ## Checking the meetings in the VM
 
@@ -32,12 +36,12 @@ The VM's sound comes out of the Mac and its line-in is the Mac's microphone:
 mute the VM first and keep the microphone closed.
 
 - `rec-user.cmd`: mutes the output (`mute.ps1 on`), plays a WAV and runs
-  `handy.exe --record-meeting 10 --skip-microphone`. WASAPI's loopback still
+  `murmur.exe --record-meeting 10 --skip-microphone`. WASAPI's loopback still
   captures a muted output at full level. The JSON it prints gives each track's
   length and peak. Unmute with `mute.ps1 off` when done.
-- `proc-user.cmd`: `handy.exe --process-meeting <dir>` transcribes
+- `proc-user.cmd`: `murmur.exe --process-meeting <dir>` transcribes
   `<dir>/autres/*.wav` and `<dir>/moi/*.wav` into the library and prints counts,
-  never text. Run the installed `handy.exe`: the one in `target\release` has no
+  never text. Run the installed `murmur.exe`: the one in `target\release` has no
   `resources\models` next to it.
 - `ui.sh <name> [x y ...]`: clicks at screen points in the user's session, then
   pulls a screenshot. The task runs under `conhost.exe --headless` so no

@@ -16,7 +16,7 @@ set CL=/EHsc
 set RC=llvm-rc
 if not defined MURMUR_ARM_ARCH set MURMUR_ARM_ARCH=armv8.2-a+dotprod+fp16
 set TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_CPU_ARM_ARCH=%MURMUR_ARM_ARCH%
-for /d %%d in ("%VS%\VC\Redist\MSVC\*") do if exist "%%d\arm64" for /d %%c in ("%%d\arm64\Microsoft.VC*.CRT") do set HANDY_VC_REDIST_DIRS=%%c
+for /d %%d in ("%VS%\VC\Redist\MSVC\*") do if exist "%%d\arm64" for /d %%c in ("%%d\arm64\Microsoft.VC*.CRT") do set MURMUR_VC_REDIST_DIRS=%%c
 for /d %%d in ("C:\Program Files (x86)\Windows Kits\10\bin\10.0.*") do if exist "%%d\arm64\signtool.exe" set TAURI_WINDOWS_SIGNTOOL_PATH=%%d\arm64\signtool.exe
 rem Essai local : pas de LTO, pour une compilation plus courte que celle de la CI.
 set CARGO_PROFILE_RELEASE_LTO=false

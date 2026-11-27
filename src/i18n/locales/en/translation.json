@@ -753,7 +753,7 @@
       "updateChecks": {
         "label": "Check for Updates",
         "description": "Automatically check for new versions of murmur",
-        "lockedDescription": "Disabled by system configuration (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Disabled by system configuration (MURMUR_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Preview What's New",
@@ -898,7 +898,7 @@
       },
       "supportDevelopment": {
         "title": "Support Development",
-        "description": "Help us continue building Handy",
+        "description": "murmur is built on Handy: support its developers",
         "button": "Donate"
       },
       "acknowledgments": {
@@ -906,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "High-performance tensor library for on-device machine learning inference",
-          "details": "murmur's local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
+          "details": "murmur is a fork of Handy by CJ Pais and its contributors (MIT license). Its local speech-to-text is built on transcribe.cpp and ggml. Thanks to the amazing work by Georgi Gerganov and contributors."
         }
       }
     }

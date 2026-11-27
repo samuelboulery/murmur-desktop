@@ -753,7 +753,7 @@
       "updateChecks": {
         "label": "Vérifier les mises à jour",
         "description": "Vérifier automatiquement les nouvelles versions de murmur",
-        "lockedDescription": "Désactivé par la configuration système (HANDY_DISABLE_UPDATER)"
+        "lockedDescription": "Désactivé par la configuration système (MURMUR_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
         "title": "Aperçu des nouveautés",
@@ -898,7 +898,7 @@
       },
       "supportDevelopment": {
         "title": "Soutenir le développement",
-        "description": "Aidez-nous à continuer à construire Handy",
+        "description": "murmur repose sur Handy : soutenez ses développeurs",
         "button": "Faire un don"
       },
       "acknowledgments": {
@@ -906,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Inférence haute performance du modèle de reconnaissance vocale automatique Whisper d'OpenAI",
-          "details": "murmur utilise ggml pour un traitement rapide et local de la parole en texte. Merci au travail incroyable de Georgi Gerganov et des contributeurs."
+          "details": "murmur est un fork de Handy, de CJ Pais et ses contributeurs (licence MIT). Il utilise ggml pour un traitement rapide et local de la parole en texte. Merci au travail incroyable de Georgi Gerganov et des contributeurs."
         }
       }
     }

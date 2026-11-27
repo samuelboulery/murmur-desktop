@@ -1,7 +1,7 @@
 @echo off
 rem Mesure la coupe courte : chaque morceau transcrit entier, puis coupe aux pauses (deux seuils).
 del C:\murmur-test\eval.done 2>nul
-set EXE=%LOCALAPPDATA%\murmur\handy.exe
+set EXE=%LOCALAPPDATA%\murmur\murmur.exe
 if not exist C:\murmur-test\eval mkdir C:\murmur-test\eval
 del /q C:\murmur-test\eval\* 2>nul
 for %%f in (C:\murmur-test\lot2\moi\0*.wav) do (

@@ -72,8 +72,8 @@ ICONS = {
     "tray_recording_dark": dict(colour=DARK, centre=RED),
     "tray_transcribing": dict(colour=WHITE, centre=BLUE, flat=True),
     "tray_transcribing_dark": dict(colour=DARK, centre=BLUE, flat=True),
-    "handy": dict(colour=WHITE, centre=BLUE),
-    "handy_warning": dict(colour=WHITE, centre=BLUE, badge=True),
+    "murmur": dict(colour=WHITE, centre=BLUE),
+    "murmur_warning": dict(colour=WHITE, centre=BLUE, badge=True),
     "recording": dict(colour=WHITE, centre=RED),
     "transcribing": dict(colour=WHITE, centre=BLUE, flat=True),
 }
