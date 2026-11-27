@@ -45,3 +45,6 @@ result
 
 # Python bytecode (scripts/)
 __pycache__/
+
+# llama-server and its libraries, staged by scripts/fetch-sidecars.mjs
+/src-tauri/resources/llama/*/

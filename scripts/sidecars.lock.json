@@ -1,0 +1,21 @@
+{
+  "llama.cpp": {
+    "repo": "ggml-org/llama.cpp",
+    "tag": "b12752",
+    "license": "MIT",
+    "targets": {
+      "win-arm64": {
+        "file": "llama-b12752-bin-win-cpu-arm64.zip",
+        "sha256": "2d52d2aa802ade5f0066ae1bd30504ad6e6ac9834f1165c395c1bfa165dbaefa"
+      },
+      "win-x64": {
+        "file": "llama-b12752-bin-win-cpu-x64.zip",
+        "sha256": "30bd52fcb55679398d122598361a5e63a680e95537c24280dc40d8130db77611"
+      },
+      "macos-arm64": {
+        "file": "llama-b12752-bin-macos-arm64.tar.gz",
+        "sha256": "6224f8d19d2bb49d99eeeb16d1b9b76b9b2f4c11c9d2f188dba4f8086e589404"
+      }
+    }
+  }
+}
