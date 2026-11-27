@@ -77,3 +77,28 @@ State on 2026-11-27: the ARM64 build fails at link time (unresolved
 `__std_find_trivial_1` and 23 more, see the crate README). `voix-x64-user.cmd`
 builds the x86_64 binary instead, which runs emulated in the VM and gives the
 same results as the Mac.
+
+## Full installer and end-to-end checks (2026-11-27)
+
+`installeur-user.cmd` builds the NSIS installer with the helper binaries in it.
+Before it: stage `llama-server` for both Windows targets on the Mac
+(`node scripts/fetch-sidecars.mjs --target win-arm64`, then `win-x64`), push
+`src-tauri/resources/llama/` with the tree, and build `murmur-voix` once with
+`voix-x64-user.cmd`. `env.cmd` points `LOCALAPPDATA` and `APPDATA` at `C:\b`
+for the build: set them back before installing or launching the app from the
+same script.
+
+- `texte-user.cmd`: `murmur.exe --text-model-check <gguf>`, reads
+  `C:\murmur-test\texte.json`. On this VM the ARM64 llama build crashes and the
+  app falls back to x64 by itself.
+- `voix-proc-user.cmd`: puts the two voice models in the app's `modeles`
+  folder and runs `--process-meeting` on a two-voice test dialogue. Expect
+  `"voices":{"tool":"separated","speakers":2}`.
+- `ui.ps1` also types and scrolls: `ui.sh <name> 400 300 "k=text" "k={ENTER}"
+  "w=-1200"` (`k=` is a SendKeys string, `w=` a wheel delta at the cursor,
+  negative scrolls down). `^` is eaten by `cmd`: select a field with
+  `{HOME}+{END}` instead of `^a`.
+
+The transcription models live in the Hugging Face cache of the `test` account
+(`C:\Users\test\.cache\huggingface`), not in the app's data folder: a fresh
+data folder only needs the model chosen again in Models.
