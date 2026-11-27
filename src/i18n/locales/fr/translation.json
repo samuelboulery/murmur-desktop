@@ -934,9 +934,7 @@
     "description": "Changer la langue de l'interface de murmur"
   },
   "overlay": {
-    "transcribing": "Transcription...",
-    "processing": "Traitement...",
-    "loadingModel": "Chargement du modèle..."
+    "transcribing": "Transcription..."
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

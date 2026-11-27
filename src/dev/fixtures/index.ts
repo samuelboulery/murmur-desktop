@@ -6,6 +6,11 @@ import { history } from "./dictees";
 import { models } from "./modeles";
 import { settings } from "./reglages";
 import { meetings, meetingsState } from "./reunions";
+import {
+  hudState,
+  modes,
+  murmurSettings,
+} from "./fenetres";
 
 export type Args = Record<string, unknown>;
 
@@ -77,6 +82,11 @@ export const commandFixtures: CommandFixtures = {
   // Réunions
   getMeetingsState: () => meetingsState,
   listMeetings: () => meetings,
+
+  // Fenêtres (HUD, pastille, carnet, panneau)
+  getHudState: hudState,
+  listModes: () => ({ modes, active_id: murmurSettings.active_mode_id }),
+  getMurmurSettings: () => murmurSettings,
 };
 
 /** Plugin commands, by their full name ("plugin:window|is_decorated"). */
