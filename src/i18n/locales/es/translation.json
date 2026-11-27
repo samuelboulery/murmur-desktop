@@ -14,6 +14,7 @@
   },
   "sidebar": {
     "general": "General",
+    "meetings": "Meetings",
     "models": "Modelos",
     "advanced": "Avanzado",
     "postProcessing": "Post proceso",
@@ -25,7 +26,7 @@
     "customModelDescription": "Sin soporte oficial",
     "migration": {
       "title": "Tus modelos necesitan una actualización",
-      "description": "Handy ahora usa un tipo de modelo más nuevo. Descarga la nueva versión para seguir transcribiendo. Las versiones antiguas se eliminarán.",
+      "description": "murmur ahora usa un tipo de modelo más nuevo. Descarga la nueva versión para seguir transcribiendo. Las versiones antiguas se eliminarán.",
       "replaces": "Reemplaza a {{name}}",
       "oldFormat": "Formato antiguo",
       "failed": "Error en la descarga",
@@ -62,11 +63,11 @@
     "permissions": {
       "microphone": {
         "name": "Micrófono",
-        "why": "Para que Handy pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte."
+        "why": "Para que murmur pueda escucharte. El audio se convierte en texto en este equipo y nunca se sube a ninguna parte."
       },
       "accessibility": {
         "name": "Accesibilidad",
-        "why": "Para que tu atajo funcione en cualquier app y Handy pueda escribir el texto donde está tu cursor."
+        "why": "Para que tu atajo funcione en cualquier app y murmur pueda escribir el texto donde está tu cursor."
       },
       "errors": {
         "checkFailed": "Error al verificar permisos. Por favor, inténtalo de nuevo.",
@@ -80,12 +81,12 @@
       "openSettings": "Abrir configuración",
       "allowed": "Permitido",
       "waiting": "En espera",
-      "turnOnMac": "Activa Handy en Ajustes del Sistema y vuelve aquí.",
+      "turnOnMac": "Activa murmur en Ajustes del Sistema y vuelve aquí.",
       "turnOnWindows": "Activa el acceso al micrófono en Configuración de Windows y vuelve aquí.",
       "hintBoth": "Permite ambos para continuar",
       "hintMicrophone": "Permite el micrófono para continuar",
       "welcomeBack": "Te damos la bienvenida de nuevo. Seguimos donde lo dejaste.",
-      "relaunch": "¿El atajo no responde después de esto? <relaunch>Reinicia Handy</relaunch> y volverás justo aquí."
+      "relaunch": "¿El atajo no responde después de esto? <relaunch>Reinicia murmur</relaunch> y volverás justo aquí."
     },
     "shell": {
       "back": "Atrás",
@@ -96,11 +97,11 @@
       "title": "Habla en lugar de escribir, en cualquier app",
       "subtitle": "Elige los idiomas en los que vas a dictar",
       "languagesLabel": "Idiomas",
-      "noMatch": "Ningún idioma coincide con «{{query}}». Los modelos de Handy cubren unos 100 idiomas; hay más en la configuración.",
+      "noMatch": "Ningún idioma coincide con «{{query}}». Los modelos de murmur cubren unos 100 idiomas; hay más en la configuración.",
       "appLanguage": "Idioma de la app",
       "menusIn": "Menús en <b>{{language}}</b>",
       "chinese": {
-        "question": "Hablas {{languages}}. ¿Qué caracteres debe escribir Handy?",
+        "question": "Hablas {{languages}}. ¿Qué caracteres debe escribir murmur?",
         "label": "Caracteres chinos",
         "zh-Hans": "Simplificado",
         "zh-Hant": "Taiwán",
@@ -170,7 +171,7 @@
     },
     "try": {
       "title": "¡Pruébalo!",
-      "subtitle": "Handy está en la esquina para guiarte",
+      "subtitle": "murmur está en la esquina para guiarte",
       "noteLabel": "Nota",
       "placeholder": "Nueva nota",
       "hold": "Mantén pulsado <keys/> y habla.",
@@ -198,14 +199,14 @@
     },
     "done": {
       "title": "Todo listo",
-      "subMac": "Handy ya está en la barra de menús. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
-      "subTray": "Handy ya está en la bandeja del sistema. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
+      "subMac": "murmur ya está en la barra de menús. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
+      "subTray": "murmur ya está en la bandeja del sistema. Mantén pulsado o toca <keys/> en cualquier app para hablar.",
       "hint": "Puedes cambiar esto más tarde en Configuración",
       "highFiveLabel": "Choca esos cinco",
-      "atLogin": "Iniciar Handy al iniciar sesión",
+      "atLogin": "Iniciar murmur al iniciar sesión",
       "finish": "Listo",
       "panel": {
-        "name": "Handy",
+        "name": "murmur",
         "ready": "Listo",
         "languages": "Idiomas",
         "model": "Modelo de voz",
@@ -330,7 +331,7 @@
     "general": {
       "title": "General",
       "shortcut": {
-        "title": "Atajos de Handy",
+        "title": "Atajos de murmur",
         "description": "Configura atajos de teclado para activar la grabación de voz a texto",
         "loading": "Cargando atajos...",
         "none": "No hay atajos configurados",
@@ -372,7 +373,7 @@
       },
       "preferredLanguages": {
         "title": "Idiomas preferidos",
-        "description": "Los idiomas que hablas. Handy los usa para recomendar modelos.",
+        "description": "Los idiomas que hablas. murmur los usa para recomendar modelos.",
         "noMatch": "Ningún idioma coincide con «{{query}}»",
         "weak": "Ningún modelo reconoce bien {{languages}} todavía."
       },
@@ -399,17 +400,17 @@
         "fits": "Para tus idiomas",
         "untested": "Sin probar"
       },
-      "untestedNote": "No probados con Handy. Pueden ser más lentos o cometer más errores.",
+      "untestedNote": "No probados con murmur. Pueden ser más lentos o cometer más errores.",
       "untestedHidden_one": "{{count}} modelo más no está optimizado para dictado. Búscalo para encontrarlo.",
       "untestedHidden_other": "{{count}} modelos más no están optimizados para dictado. Busca para encontrar uno.",
-      "emptyYours": "Aún no hay modelos. Elige uno abajo: se descarga y Handy lo usa.",
+      "emptyYours": "Aún no hay modelos. Elige uno abajo: se descarga y murmur lo usa.",
       "showMore": "Mostrar {{count}} más",
       "showFewer": "Mostrar menos",
       "download": "Descargar y usar",
       "downloadingThenUse": "{{percent}} % de {{total}}, luego se activa",
       "loading": "Cargando…",
       "deleteAsk": "¿Eliminar {{name}}? Libera {{size}}.",
-      "deleteAskActive": "¿Eliminar {{name}}? Handy no podrá transcribir hasta que elijas otro.",
+      "deleteAskActive": "¿Eliminar {{name}}? murmur no podrá transcribir hasta que elijas otro.",
       "cancel": "Cancelar",
       "deleteModel": "Eliminar {{name}}",
       "cancelDownload": "Detener la descarga de {{name}}",
@@ -423,14 +424,14 @@
         "marks": "? aún no se ha medido. — no entiende ese idioma."
       },
       "retiredNotice": {
-        "title": "Los modelos antiguos ya no funcionan con Handy",
+        "title": "Los modelos antiguos ya no funcionan con murmur",
         "description": "Ocupan {{size}} en tu equipo.",
         "delete": "Eliminar modelos",
         "deleteFailed": "No se pudieron eliminar algunos modelos antiguos. Consulta el registro para más detalles."
       },
       "rescan": {
         "label": "Volver a escanear",
-        "tooltip": "Vuelve a escanear en busca de modelos añadidos a la carpeta de modelos o a la caché de Hugging Face fuera de Handy"
+        "tooltip": "Vuelve a escanear en busca de modelos añadidos a la carpeta de modelos o a la caché de Hugging Face fuera de murmur"
       }
     },
     "languages": {
@@ -500,11 +501,11 @@
       },
       "autostart": {
         "label": "Iniciar al arranque",
-        "description": "Iniciar Handy automáticamente cuando inicies sesión en tu computadora."
+        "description": "Iniciar murmur automáticamente cuando inicies sesión en tu computadora."
       },
       "showTrayIcon": {
         "label": "Mostrar icono de bandeja",
-        "description": "Mostrar el icono de Handy en la bandeja del sistema."
+        "description": "Mostrar el icono de murmur en la bandeja del sistema."
       },
       "overlay": {
         "style": {
@@ -589,6 +590,16 @@
         "add": "Agregar",
         "remove": "Eliminar {{word}}",
         "duplicate": "\"{{word}}\" ya existe"
+      },
+      "textReplacements": {
+        "title": "Replacements",
+        "description": "Words rewritten after transcription, whole words only, ignoring case and accents. Leave the right side empty to remove a word.",
+        "from": "Heard",
+        "to": "Written",
+        "add": "Add",
+        "remove": "Remove the replacement for {{from}}",
+        "duplicate": "\"{{from}}\" already has a replacement",
+        "nothing": "(removed)"
       },
       "voiceActivityDetection": {
         "title": "Detección de actividad de voz",
@@ -741,7 +752,7 @@
       },
       "updateChecks": {
         "label": "Buscar actualizaciones",
-        "description": "Buscar automáticamente nuevas versiones de Handy",
+        "description": "Buscar automáticamente nuevas versiones de murmur",
         "lockedDescription": "Deshabilitado por la configuración del sistema (HANDY_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -847,7 +858,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Diagnóstico del teclado",
-        "description": "Comprueba si los eventos de teclado llegan a Handy. Solo se registra el número de eventos, nunca qué teclas pulsas.",
+        "description": "Comprueba si los eventos de teclado llegan a murmur. Solo se registra el número de eventos, nunca qué teclas pulsas.",
         "run": "Ejecutar diagnóstico de 10 s",
         "running": "Escuchando… pulsa tu atajo varias veces (p. ej. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -861,7 +872,7 @@
         "mouse": "Ratón",
         "verdictBlocked": "Secure Input está bloqueando los eventos de teclado: los atajos que incluyen una tecla normal no pueden funcionar hasta que se resuelva.",
         "verdictSuspicious": "Llegaron eventos de modificadores, pero ningún evento de tecla: algo está suprimiendo las teclas aunque Secure Input aparezca como desactivado. Por favor, repórtalo en GitHub.",
-        "verdictOk": "Los eventos de teclado llegan a Handy con normalidad.",
+        "verdictOk": "Los eventos de teclado llegan a murmur con normalidad.",
         "verdictNoEvents": "No se capturó ningún evento: ¿pulsaste alguna tecla durante la prueba?",
         "failed": "El diagnóstico falló: {{error}}"
       }
@@ -870,15 +881,15 @@
       "title": "Acerca de",
       "version": {
         "title": "Versión",
-        "description": "Versión actual de Handy"
+        "description": "Versión actual de murmur"
       },
       "whatsNewUpdates": {
         "label": "Mostrar novedades",
-        "description": "Mostrar notas de la versión después de las actualizaciones de Handy"
+        "description": "Mostrar notas de la versión después de las actualizaciones de murmur"
       },
       "appDataDirectory": {
         "title": "Directorio de datos de la aplicación",
-        "description": "Ubicación donde Handy almacena sus datos"
+        "description": "Ubicación donde murmur almacena sus datos"
       },
       "sourceCode": {
         "title": "Código fuente",
@@ -895,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Biblioteca de tensores de alto rendimiento para inferencia de aprendizaje automático en el dispositivo",
-          "details": "El habla a texto local de Handy está construido sobre transcribe.cpp y ggml. Gracias al increíble trabajo de Georgi Gerganov y colaboradores."
+          "details": "El habla a texto local de murmur está construido sobre transcribe.cpp y ggml. Gracias al increíble trabajo de Georgi Gerganov y colaboradores."
         }
       }
     }
@@ -916,7 +927,7 @@
     "portableUpdateBrowseButton": "Abrir GitHub Releases"
   },
   "whatsNew": {
-    "title": "Nuevo en Handy v{{version}}"
+    "title": "Nuevo en murmur v{{version}}"
   },
   "common": {
     "playbackPosition": "Posición de reproducción",
@@ -943,7 +954,7 @@
     "microphoneSilentTitle": "El micrófono está en silencio",
     "microphoneSilent": "Tu micrófono solo envió silencio. Comprueba que no esté silenciado o elige otro micrófono en Configuración.",
     "recordingFailedTitle": "Error al iniciar la grabación",
-    "modelLoadFailed": "Handy no pudo cargar este modelo. Inténtalo de nuevo o elige otro.",
+    "modelLoadFailed": "murmur no pudo cargar este modelo. Inténtalo de nuevo o elige otro.",
     "modelLoadFailedTitle": "Error al cargar el modelo",
     "noModelSelected": "Descarga o elige un modelo en Configuración > Modelos.",
     "noModelSelectedTitle": "Ningún modelo seleccionado",
@@ -951,7 +962,7 @@
     "pasteFailedTitle": "Error al pegar el texto",
     "pasteFailed": "No se pudo pegar el texto en la aplicación activa.",
     "pasteBlockedElevatedTitle": "No se puede pegar en apps admin",
-    "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que Handy no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
+    "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que murmur no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
     "postProcessFailedTitle": "Pegado sin post proceso",
     "postProcessFailed": "El post proceso no terminó, así que la transcripción se pegó tal cual.",
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
@@ -968,11 +979,11 @@
   },
   "appLanguage": {
     "title": "Idioma de la aplicación",
-    "description": "Cambia el idioma de la interfaz de Handy"
+    "description": "Cambia el idioma de la interfaz de murmur"
   },
   "theme": {
     "title": "Tema de la aplicación",
-    "description": "Elige si Handy sigue el tema del sistema o permanece claro u oscuro",
+    "description": "Elige si murmur sigue el tema del sistema o permanece claro u oscuro",
     "options": {
       "system": "Sistema",
       "light": "Claro",
@@ -994,5 +1005,100 @@
     "learnMore": "Cómo solucionarlo",
     "recorderBlocked": "Ahora mismo no se pueden grabar atajos: Secure Input de macOS está bloqueando los eventos de teclado. Resuelve primero el aviso de Secure Input.",
     "dismiss": "Descartar"
+  },
+  "meetings": {
+    "record": {
+      "title": "Recording",
+      "namePlaceholder": "Meeting name (optional)",
+      "start": "Record a meeting",
+      "stop": "Stop",
+      "untitled": "Untitled meeting",
+      "hint": "Two tracks: your microphone, and the sound the computer plays. When you stop, the meeting is transcribed, then summarized if a text model is set up.",
+      "trackProblem": "The device stopped, trying again",
+      "trackSilent": "No sound on this track",
+      "missing": "Track not recorded: {{tracks}}"
+    },
+    "jobs": {
+      "title": "In progress",
+      "waiting": "Waiting",
+      "transcribing": "Transcribing the {{track}} track: {{percent}}%",
+      "summarizing": "Writing the summary",
+      "retry": "Try again",
+      "dismiss": "Give up"
+    },
+    "list": {
+      "search": "Search the meetings",
+      "empty": "No meetings yet.",
+      "noMatch": "No meeting matches.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "noSummary": "no summary",
+      "actionsLeft_one": "{{count}} action left",
+      "actionsLeft_other": "{{count}} actions left"
+    },
+    "templates": {
+      "decisions": "Summary and actions",
+      "general": "Short summary",
+      "equipe": "Team update",
+      "entretien": "Interview",
+      "cours": "Lecture"
+    },
+    "options": {
+      "title": "Meeting settings",
+      "autoSummary": {
+        "title": "Summarize after transcribing",
+        "description": "Writes the summary as soon as the meeting is transcribed, with the text model set up below."
+      },
+      "template": {
+        "title": "Summary form",
+        "description": "The form new meetings' summaries take."
+      },
+      "notesDir": {
+        "title": "Summaries folder",
+        "description": "Each summary is written there as Markdown, never replacing a file.",
+        "choose": "Choose",
+        "clear": "None"
+      },
+      "recordings": {
+        "title": "Recordings",
+        "description": "Each meeting's audio, one file per track. Deleting a meeting does not delete its audio.",
+        "open": "Open folder"
+      },
+      "textModel": {
+        "title": "Summary text model",
+        "description": "The service that writes the summaries: the same one as post-processing. The meeting's text is sent to it."
+      }
+    },
+    "detail": {
+      "back": "Back to the meetings",
+      "rename": "Rename the meeting",
+      "export": "Export",
+      "exportAs": {
+        "md": "Full report (Markdown)",
+        "txt": "Transcript (text)",
+        "srt": "Subtitles (SRT)"
+      },
+      "exported": "Meeting exported",
+      "delete": "Delete",
+      "deleteTitle": "Delete this meeting?",
+      "deleteDescription": "Its file moves to the library's \"corbeille\" folder. The audio stays in the recordings folder.",
+      "cancel": "Cancel",
+      "audio": "Audio",
+      "summary": "Summary",
+      "noSummary": "No summary yet.",
+      "noTextModel": "No text model is set up. Choose a service and a model in the meeting settings.",
+      "summarize": "Write the summary",
+      "summarizeAgain": "Write the summary again",
+      "copyReport": "Copy",
+      "copyTranscript": "Copy the transcript",
+      "copied": "Copied",
+      "actions": "Actions",
+      "voices": "Who was speaking?",
+      "voicesHint": "Click a name to change it everywhere: transcript, summary and actions.",
+      "renameVoice": "Rename {{name}}",
+      "transcript": "Transcript",
+      "noSpeech": "No speech was recognized.",
+      "speakerSeparator": ": "
+    }
   }
 }

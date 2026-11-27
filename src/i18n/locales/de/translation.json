@@ -14,6 +14,7 @@
   },
   "sidebar": {
     "general": "Allgemein",
+    "meetings": "Meetings",
     "models": "Modelle",
     "advanced": "Erweitert",
     "postProcessing": "Nachbearbeitung",
@@ -25,7 +26,7 @@
     "customModelDescription": "Nicht offiziell unterstützt",
     "migration": {
       "title": "Deine Modelle brauchen ein Update",
-      "description": "Handy verwendet jetzt eine neuere Art von Modellen. Lade die neue Version herunter, um weiter zu transkribieren. Alte Versionen werden entfernt.",
+      "description": "murmur verwendet jetzt eine neuere Art von Modellen. Lade die neue Version herunter, um weiter zu transkribieren. Alte Versionen werden entfernt.",
       "replaces": "Ersetzt {{name}}",
       "oldFormat": "Altes Format",
       "failed": "Download fehlgeschlagen",
@@ -62,11 +63,11 @@
     "permissions": {
       "microphone": {
         "name": "Mikrofon",
-        "why": "Damit Handy dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen."
+        "why": "Damit murmur dich hören kann. Audio wird auf diesem Computer in Text umgewandelt und nie hochgeladen."
       },
       "accessibility": {
         "name": "Bedienungshilfen",
-        "why": "Damit dein Tastenkürzel in jeder App funktioniert und Handy den Text dort eintippen kann, wo dein Cursor steht."
+        "why": "Damit dein Tastenkürzel in jeder App funktioniert und murmur den Text dort eintippen kann, wo dein Cursor steht."
       },
       "errors": {
         "checkFailed": "Berechtigungsprüfung fehlgeschlagen. Bitte erneut versuchen.",
@@ -80,12 +81,12 @@
       "openSettings": "Einstellungen öffnen",
       "allowed": "Erlaubt",
       "waiting": "Warten",
-      "turnOnMac": "Aktiviere Handy in den Systemeinstellungen und komm dann hierher zurück.",
+      "turnOnMac": "Aktiviere murmur in den Systemeinstellungen und komm dann hierher zurück.",
       "turnOnWindows": "Aktiviere den Mikrofonzugriff in den Windows-Einstellungen und komm dann hierher zurück.",
       "hintBoth": "Erlaube beides, um fortzufahren",
       "hintMicrophone": "Erlaube das Mikrofon, um fortzufahren",
       "welcomeBack": "Willkommen zurück. Es geht dort weiter, wo du aufgehört hast.",
-      "relaunch": "Tastenkürzel reagiert danach nicht? <relaunch>Handy neu starten</relaunch> und du landest direkt wieder hier."
+      "relaunch": "Tastenkürzel reagiert danach nicht? <relaunch>murmur neu starten</relaunch> und du landest direkt wieder hier."
     },
     "shell": {
       "back": "Zurück",
@@ -96,11 +97,11 @@
       "title": "Sprechen statt tippen, in jeder App",
       "subtitle": "Wähle die Sprachen, in denen du diktierst",
       "languagesLabel": "Sprachen",
-      "noMatch": "Keine Sprache passt zu „{{query}}“. Die Modelle von Handy decken etwa 100 Sprachen ab; weitere findest du in den Einstellungen.",
+      "noMatch": "Keine Sprache passt zu „{{query}}“. Die Modelle von murmur decken etwa 100 Sprachen ab; weitere findest du in den Einstellungen.",
       "appLanguage": "App-Sprache",
       "menusIn": "Menüs auf <b>{{language}}</b>",
       "chinese": {
-        "question": "Du sprichst {{languages}}. Welche Schriftzeichen soll Handy schreiben?",
+        "question": "Du sprichst {{languages}}. Welche Schriftzeichen soll murmur schreiben?",
         "label": "Chinesische Schriftzeichen",
         "zh-Hans": "Vereinfacht",
         "zh-Hant": "Taiwan",
@@ -170,7 +171,7 @@
     },
     "try": {
       "title": "Probier es aus!",
-      "subtitle": "Handy ist in der Ecke und führt dich durch",
+      "subtitle": "murmur ist in der Ecke und führt dich durch",
       "noteLabel": "Notiz",
       "placeholder": "Neue Notiz",
       "hold": "Halte <keys/> gedrückt und sprich.",
@@ -198,14 +199,14 @@
     },
     "done": {
       "title": "Alles bereit",
-      "subMac": "Handy ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
-      "subTray": "Handy ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
+      "subMac": "murmur ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
+      "subTray": "murmur ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern",
       "highFiveLabel": "High Five",
-      "atLogin": "Handy beim Anmelden starten",
+      "atLogin": "murmur beim Anmelden starten",
       "finish": "Fertig",
       "panel": {
-        "name": "Handy",
+        "name": "murmur",
         "ready": "Bereit",
         "languages": "Sprachen",
         "model": "Sprachmodell",
@@ -330,7 +331,7 @@
     "general": {
       "title": "Allgemein",
       "shortcut": {
-        "title": "Handy-Tastenkürzel",
+        "title": "murmur-Tastenkürzel",
         "description": "Tastenkürzel für die Sprachaufnahme konfigurieren",
         "loading": "Tastenkürzel werden geladen...",
         "none": "Keine Tastenkürzel konfiguriert",
@@ -372,7 +373,7 @@
       },
       "preferredLanguages": {
         "title": "Bevorzugte Sprachen",
-        "description": "Die Sprachen, die du sprichst. Handy nutzt sie, um Modelle zu empfehlen.",
+        "description": "Die Sprachen, die du sprichst. murmur nutzt sie, um Modelle zu empfehlen.",
         "noMatch": "Keine Sprache passt zu „{{query}}“",
         "weak": "Noch kein Modell erkennt {{languages}} gut."
       },
@@ -399,17 +400,17 @@
         "fits": "Für deine Sprachen",
         "untested": "Ungetestet"
       },
-      "untestedNote": "Nicht mit Handy getestet. Sie könnten langsamer sein oder mehr Fehler machen.",
+      "untestedNote": "Nicht mit murmur getestet. Sie könnten langsamer sein oder mehr Fehler machen.",
       "untestedHidden_one": "{{count}} weiteres Modell ist nicht für Diktat optimiert. Suche danach, um es zu finden.",
       "untestedHidden_other": "{{count}} weitere Modelle sind nicht für Diktat optimiert. Suche danach, um eines zu finden.",
-      "emptyYours": "Noch keine Modelle. Wähle unten eines aus: Es wird heruntergeladen, dann nutzt Handy es.",
+      "emptyYours": "Noch keine Modelle. Wähle unten eines aus: Es wird heruntergeladen, dann nutzt murmur es.",
       "showMore": "{{count}} weitere anzeigen",
       "showFewer": "Weniger anzeigen",
       "download": "Herunterladen und verwenden",
       "downloadingThenUse": "{{percent}} % von {{total}}, dann wird gewechselt",
       "loading": "Wird geladen…",
       "deleteAsk": "{{name}} löschen? Das gibt {{size}} frei.",
-      "deleteAskActive": "{{name}} löschen? Handy kann erst wieder transkribieren, wenn du ein anderes wählst.",
+      "deleteAskActive": "{{name}} löschen? murmur kann erst wieder transkribieren, wenn du ein anderes wählst.",
       "cancel": "Abbrechen",
       "deleteModel": "{{name}} löschen",
       "cancelDownload": "Download von {{name}} abbrechen",
@@ -423,14 +424,14 @@
         "marks": "? wurde noch nicht gemessen. — versteht diese Sprache nicht."
       },
       "retiredNotice": {
-        "title": "Alte Modelle funktionieren nicht mehr mit Handy",
+        "title": "Alte Modelle funktionieren nicht mehr mit murmur",
         "description": "Sie belegen {{size}} auf deinem Computer.",
         "delete": "Modelle löschen",
         "deleteFailed": "Einige alte Modelle konnten nicht gelöscht werden. Details findest du im Protokoll."
       },
       "rescan": {
         "label": "Neu scannen",
-        "tooltip": "Erneut nach Modellen scannen, die außerhalb von Handy zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
+        "tooltip": "Erneut nach Modellen scannen, die außerhalb von murmur zum Modellordner oder Hugging-Face-Cache hinzugefügt wurden"
       }
     },
     "languages": {
@@ -500,11 +501,11 @@
       },
       "autostart": {
         "label": "Beim Start ausführen",
-        "description": "Handy automatisch beim Anmelden starten."
+        "description": "murmur automatisch beim Anmelden starten."
       },
       "showTrayIcon": {
         "label": "Taskleistensymbol anzeigen",
-        "description": "Das Handy-Symbol in der Taskleiste anzeigen."
+        "description": "Das murmur-Symbol in der Taskleiste anzeigen."
       },
       "overlay": {
         "style": {
@@ -589,6 +590,16 @@
         "add": "Hinzufügen",
         "remove": "{{word}} entfernen",
         "duplicate": "\"{{word}}\" existiert bereits"
+      },
+      "textReplacements": {
+        "title": "Replacements",
+        "description": "Words rewritten after transcription, whole words only, ignoring case and accents. Leave the right side empty to remove a word.",
+        "from": "Heard",
+        "to": "Written",
+        "add": "Add",
+        "remove": "Remove the replacement for {{from}}",
+        "duplicate": "\"{{from}}\" already has a replacement",
+        "nothing": "(removed)"
       },
       "voiceActivityDetection": {
         "title": "Sprachaktivitätserkennung (VAD)",
@@ -741,7 +752,7 @@
       },
       "updateChecks": {
         "label": "Nach Updates suchen",
-        "description": "Automatisch nach neuen Versionen von Handy suchen",
+        "description": "Automatisch nach neuen Versionen von murmur suchen",
         "lockedDescription": "Durch Systemkonfiguration deaktiviert (HANDY_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -847,7 +858,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Tastatur-Diagnose",
-        "description": "Prüft, ob Tastaturereignisse Handy erreichen. Es wird nur die Anzahl der Ereignisse erfasst — niemals, welche Tasten du drückst.",
+        "description": "Prüft, ob Tastaturereignisse murmur erreichen. Es wird nur die Anzahl der Ereignisse erfasst — niemals, welche Tasten du drückst.",
         "run": "10-Sekunden-Diagnose starten",
         "running": "Lauscht… drücke dein Tastenkürzel ein paar Mal (z. B. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -861,7 +872,7 @@
         "mouse": "Maus",
         "verdictBlocked": "Secure Input blockiert Tastenereignisse — Tastenkürzel mit einer normalen Taste können erst wieder funktionieren, wenn das behoben ist.",
         "verdictSuspicious": "Es kamen Modifikator-Ereignisse an, aber keine Tastenereignisse — irgendetwas unterdrückt Tasten, obwohl Secure Input als deaktiviert gemeldet wird. Bitte melde das auf GitHub.",
-        "verdictOk": "Tastenereignisse erreichen Handy normal.",
+        "verdictOk": "Tastenereignisse erreichen murmur normal.",
         "verdictNoEvents": "Keine Ereignisse erfasst — hast du während des Tests Tasten gedrückt?",
         "failed": "Diagnose fehlgeschlagen: {{error}}"
       }
@@ -870,15 +881,15 @@
       "title": "Info",
       "version": {
         "title": "Version",
-        "description": "Aktuelle Version von Handy"
+        "description": "Aktuelle Version von murmur"
       },
       "whatsNewUpdates": {
         "label": "Neuerungen anzeigen",
-        "description": "Versionshinweise nach Handy-Updates anzeigen"
+        "description": "Versionshinweise nach murmur-Updates anzeigen"
       },
       "appDataDirectory": {
         "title": "App-Datenverzeichnis",
-        "description": "Speicherort der Handy-Daten"
+        "description": "Speicherort der murmur-Daten"
       },
       "sourceCode": {
         "title": "Quellcode",
@@ -895,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Hochleistungs-Inferenz des Whisper-Spracherkennungsmodells von OpenAI",
-          "details": "Handy verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
+          "details": "murmur verwendet ggml für schnelle, lokale Sprach-zu-Text-Verarbeitung. Dank an Georgi Gerganov und die Mitwirkenden für ihre großartige Arbeit."
         }
       }
     }
@@ -916,7 +927,7 @@
     "portableUpdateBrowseButton": "GitHub Releases öffnen"
   },
   "whatsNew": {
-    "title": "Neu in Handy v{{version}}"
+    "title": "Neu in murmur v{{version}}"
   },
   "common": {
     "playbackPosition": "Wiedergabeposition",
@@ -943,7 +954,7 @@
     "microphoneSilentTitle": "Mikrofon ist stumm",
     "microphoneSilent": "Dein Mikrofon hat nur Stille geliefert. Prüfe, ob es stummgeschaltet ist, oder wähle unter Einstellungen ein anderes Mikrofon.",
     "recordingFailedTitle": "Aufnahmestart fehlgeschlagen",
-    "modelLoadFailed": "Handy konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
+    "modelLoadFailed": "murmur konnte dieses Modell nicht laden. Versuche es erneut oder wähle ein anderes.",
     "modelLoadFailedTitle": "Modell konnte nicht geladen werden",
     "noModelSelected": "Lade ein Modell herunter oder wähle eines unter Einstellungen > Modelle.",
     "noModelSelectedTitle": "Kein Modell ausgewählt",
@@ -951,7 +962,7 @@
     "pasteFailedTitle": "Text konnte nicht eingefügt werden",
     "pasteFailed": "Der Text konnte nicht in die aktive Anwendung eingefügt werden.",
     "pasteBlockedElevatedTitle": "Kein Einfügen in Admin-Apps",
-    "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann Handy dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
+    "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann murmur dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung eingefügt",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt.",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
@@ -968,11 +979,11 @@
   },
   "appLanguage": {
     "title": "Anwendungssprache",
-    "description": "Sprache der Handy-Oberfläche ändern"
+    "description": "Sprache der murmur-Oberfläche ändern"
   },
   "theme": {
     "title": "Anwendungsdesign",
-    "description": "Wählen Sie, ob Handy dem Systemthema folgt oder hell bzw. dunkel bleibt",
+    "description": "Wählen Sie, ob murmur dem Systemthema folgt oder hell bzw. dunkel bleibt",
     "options": {
       "system": "System",
       "light": "Hell",
@@ -994,5 +1005,100 @@
     "learnMore": "So behebst du das",
     "recorderBlocked": "Tastenkürzel können gerade nicht aufgezeichnet werden — macOS Secure Input blockiert Tastenereignisse. Behebe zuerst die Secure-Input-Warnung.",
     "dismiss": "Ausblenden"
+  },
+  "meetings": {
+    "record": {
+      "title": "Recording",
+      "namePlaceholder": "Meeting name (optional)",
+      "start": "Record a meeting",
+      "stop": "Stop",
+      "untitled": "Untitled meeting",
+      "hint": "Two tracks: your microphone, and the sound the computer plays. When you stop, the meeting is transcribed, then summarized if a text model is set up.",
+      "trackProblem": "The device stopped, trying again",
+      "trackSilent": "No sound on this track",
+      "missing": "Track not recorded: {{tracks}}"
+    },
+    "jobs": {
+      "title": "In progress",
+      "waiting": "Waiting",
+      "transcribing": "Transcribing the {{track}} track: {{percent}}%",
+      "summarizing": "Writing the summary",
+      "retry": "Try again",
+      "dismiss": "Give up"
+    },
+    "list": {
+      "search": "Search the meetings",
+      "empty": "No meetings yet.",
+      "noMatch": "No meeting matches.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "noSummary": "no summary",
+      "actionsLeft_one": "{{count}} action left",
+      "actionsLeft_other": "{{count}} actions left"
+    },
+    "templates": {
+      "decisions": "Summary and actions",
+      "general": "Short summary",
+      "equipe": "Team update",
+      "entretien": "Interview",
+      "cours": "Lecture"
+    },
+    "options": {
+      "title": "Meeting settings",
+      "autoSummary": {
+        "title": "Summarize after transcribing",
+        "description": "Writes the summary as soon as the meeting is transcribed, with the text model set up below."
+      },
+      "template": {
+        "title": "Summary form",
+        "description": "The form new meetings' summaries take."
+      },
+      "notesDir": {
+        "title": "Summaries folder",
+        "description": "Each summary is written there as Markdown, never replacing a file.",
+        "choose": "Choose",
+        "clear": "None"
+      },
+      "recordings": {
+        "title": "Recordings",
+        "description": "Each meeting's audio, one file per track. Deleting a meeting does not delete its audio.",
+        "open": "Open folder"
+      },
+      "textModel": {
+        "title": "Summary text model",
+        "description": "The service that writes the summaries: the same one as post-processing. The meeting's text is sent to it."
+      }
+    },
+    "detail": {
+      "back": "Back to the meetings",
+      "rename": "Rename the meeting",
+      "export": "Export",
+      "exportAs": {
+        "md": "Full report (Markdown)",
+        "txt": "Transcript (text)",
+        "srt": "Subtitles (SRT)"
+      },
+      "exported": "Meeting exported",
+      "delete": "Delete",
+      "deleteTitle": "Delete this meeting?",
+      "deleteDescription": "Its file moves to the library's \"corbeille\" folder. The audio stays in the recordings folder.",
+      "cancel": "Cancel",
+      "audio": "Audio",
+      "summary": "Summary",
+      "noSummary": "No summary yet.",
+      "noTextModel": "No text model is set up. Choose a service and a model in the meeting settings.",
+      "summarize": "Write the summary",
+      "summarizeAgain": "Write the summary again",
+      "copyReport": "Copy",
+      "copyTranscript": "Copy the transcript",
+      "copied": "Copied",
+      "actions": "Actions",
+      "voices": "Who was speaking?",
+      "voicesHint": "Click a name to change it everywhere: transcript, summary and actions.",
+      "renameVoice": "Rename {{name}}",
+      "transcript": "Transcript",
+      "noSpeech": "No speech was recognized.",
+      "speakerSeparator": ": "
+    }
   }
 }

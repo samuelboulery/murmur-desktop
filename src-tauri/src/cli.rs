@@ -58,6 +58,26 @@ pub struct CliArgs {
     #[arg(long, value_name = "N")]
     pub repeat: Option<usize>,
 
+    /// murmur: transcribe the recording in this folder (`autres/*.wav`,
+    /// `moi/*.wav`) headlessly, save it to the meeting library and exit.
+    #[arg(long, value_name = "DIR")]
+    pub process_meeting: Option<PathBuf>,
+
+    /// murmur: record both meeting tracks for this many seconds (under
+    /// --meeting-root, or a temporary folder), print what each track holds
+    /// and exit.
+    #[arg(long, value_name = "SECONDS")]
+    pub record_meeting: Option<u64>,
+
+    /// murmur: where --record-meeting writes its recording.
+    #[arg(long, value_name = "DIR")]
+    pub meeting_root: Option<PathBuf>,
+
+    /// murmur: with --record-meeting, record the computer's sound only and
+    /// leave the microphone closed.
+    #[arg(long)]
+    pub skip_microphone: bool,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,

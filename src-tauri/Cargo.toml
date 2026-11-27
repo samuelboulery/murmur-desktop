@@ -66,6 +66,10 @@ symphonia-adapter-libopus = "0.2.9"
 # Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
 rubato = "5"
 handy-recorder = "0.1.1"
+# murmur: the meeting logic shared with the Mac app (library format, summary,
+# exports), with nothing of Tauri or Windows in it.
+murmur-core = { path = "../crates/murmur-core" }
+uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 futures-util = "0.3"
 rustfft = "6.4.0"

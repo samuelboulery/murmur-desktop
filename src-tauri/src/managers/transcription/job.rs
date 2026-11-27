@@ -10,7 +10,7 @@ use super::{
     agreed_language, engine_error, post_process_transcription_text, real_time_factor, BatchContext,
     Transcription, TranscriptionManager,
 };
-use crate::audio_toolkit::chunking::Chunker;
+use crate::audio_toolkit::chunking::{speech_spans, Chunker};
 use crate::engine_supervisor::EngineError;
 use crate::managers::audio::create_detector;
 
@@ -21,6 +21,26 @@ const MAX_CHUNK_ATTEMPTS: usize = 3;
 /// without scoring the whole file first. Cuts match the whole-file plan (a
 /// rare short blip at a feed boundary can nudge one within its pause).
 const FEED_SAMPLES: usize = 60 * 16_000;
+
+/// Frames scored between two checks of [`ChunkControl::proceed`]: about a
+/// minute of audio.
+const SCORE_FRAMES: usize = 2_000;
+
+/// murmur: one stretch of speech in a long recording and what was said in it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpokenSpan {
+    /// In samples of 16 kHz audio.
+    pub start: usize,
+    pub end: usize,
+    pub text: String,
+}
+
+/// murmur: the speech of a recording, span by span.
+pub struct SpeechTranscription {
+    pub spans: Vec<SpokenSpan>,
+    /// The language it ran in.
+    pub language: String,
+}
 
 /// What a background transcription asks of whoever runs it.
 pub trait ChunkControl {
@@ -133,6 +153,111 @@ impl TranscriptionManager {
         Ok(Some(Transcription {
             text: paragraphs.join("\n\n"),
             language: Some(language),
+        }))
+    }
+
+    /// murmur: transcribe the speech of a recording that is mostly silence,
+    /// such as one track of a meeting. The spans where a voice is heard are
+    /// each decoded on their own, so silence is never decoded and every text
+    /// keeps its place in the recording. Spans with no text are left out.
+    /// `None` if `control` stopped it.
+    pub fn transcribe_speech(
+        &self,
+        audio: &[f32],
+        control: &dyn ChunkControl,
+    ) -> Result<Option<SpeechTranscription>> {
+        let started = Instant::now();
+        let total = audio.len();
+        self.touch_activity();
+        self.initiate_model_load(false);
+        let BatchContext {
+            settings,
+            active_model,
+            setup,
+            ..
+        } = self.batch_context(audio)?;
+
+        // Where the speech is.
+        let mut scorer = create_detector(settings.vad_backend, &self.app_handle)?;
+        let frame = scorer.frame_samples();
+        let mut probs: Vec<f32> = Vec::with_capacity(total / frame + 1);
+        for block in audio.chunks(SCORE_FRAMES * frame) {
+            if !control.proceed() {
+                return Ok(None);
+            }
+            let whole = block.len() / frame * frame;
+            probs.extend(scorer.score(&block[..whole])?);
+            if whole < block.len() {
+                // Only the recording's last frame can be partial.
+                let mut tail = block[whole..].to_vec();
+                tail.resize(frame, 0.0);
+                probs.extend(scorer.score(&tail)?);
+            }
+        }
+        let spans = speech_spans(&probs, frame, total);
+        debug!(
+            "Found {} speech spans in {:.1}s of audio",
+            spans.len(),
+            total as f64 / 16_000.0
+        );
+
+        let mut spoken = Vec::new();
+        let mut languages: Vec<Transcript> = Vec::new();
+        control.progress(0, total);
+        for span in spans {
+            let mut attempts = 0;
+            let transcript = loop {
+                if !control.proceed() {
+                    return Ok(None);
+                }
+                attempts += 1;
+                let mark = self.engine.cancel_mark();
+                match self.run_batch(
+                    mark,
+                    audio[span.clone()].to_vec(),
+                    &setup.run_options,
+                    &active_model,
+                ) {
+                    Ok(transcript) => break transcript,
+                    Err(EngineError::Cancelled) if attempts < MAX_CHUNK_ATTEMPTS => {
+                        warn!("A background span was cancelled; trying it again");
+                    }
+                    Err(e) => return Err(engine_error(e)),
+                }
+            };
+            let output_language = setup.output_language(&settings, transcript.language.clone());
+            let text = post_process_transcription_text(
+                transcript.text.clone(),
+                &settings,
+                setup.custom_words_prompted(),
+                &output_language,
+                &setup.languages,
+            );
+            languages.push(transcript);
+            if !text.trim().is_empty() {
+                spoken.push(SpokenSpan {
+                    start: span.start,
+                    end: span.end,
+                    text: text.trim().to_string(),
+                });
+            }
+            control.progress(span.end, total);
+        }
+        control.progress(total, total);
+
+        let language = setup
+            .spoken_language(agreed_language(&languages).as_deref())
+            .intent()
+            .to_string();
+        info!(
+            "Speech transcription of {:.1}s of audio in {} spans took {:.1}s",
+            total as f64 / 16_000.0,
+            spoken.len(),
+            started.elapsed().as_secs_f64()
+        );
+        Ok(Some(SpeechTranscription {
+            spans: spoken,
+            language,
         }))
     }
 }

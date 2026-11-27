@@ -2480,6 +2480,7 @@ dependencies = [
  "isolang",
  "libc",
  "log",
+ "murmur-core",
  "natural",
  "objc2",
  "objc2-app-kit",
@@ -2525,6 +2526,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "transcribe-cpp",
+ "uuid",
  "webkit2gtk-sys",
  "webview2-com",
  "whatlang",
@@ -3587,6 +3589,19 @@ dependencies = [
  "serde",
  "thiserror 2.0.18",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "murmur-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "once_cell",
+ "regex",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.18",
+ "uuid",
 ]
 
 [[package]]

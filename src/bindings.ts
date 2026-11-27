@@ -345,6 +345,182 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
 }
 },
 /**
+ * murmur: the words rewritten after transcription. Empty sources are
+ * dropped: a rule with nothing to find would match nowhere.
+ */
+async updateTextReplacements(replacements: TextReplacement[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("update_text_replacements", { replacements }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async getMeetingsState() : Promise<MeetingsState> {
+    return await TAURI_INVOKE("get_meetings_state");
+},
+async startMeetingRecording(title: string | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_meeting_recording", { title }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async stopMeetingRecording() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("stop_meeting_recording") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The meetings of the library, the latest first. `query` searches titles,
+ * tags and what was said.
+ */
+async listMeetings(query: string) : Promise<MeetingListItem[]> {
+    return await TAURI_INVOKE("list_meetings", { query });
+},
+async getMeeting(id: string) : Promise<Result<MeetingDetail, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_meeting", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async renameMeeting(id: string, title: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_meeting", { id, title }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves the meeting's file to the library's `corbeille` folder. Its audio
+ * stays where it was recorded.
+ */
+async deleteMeeting(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("delete_meeting", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async setMeetingActionDone(id: string, index: number, done: boolean) : Promise<Result<MeetingDetail, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_meeting_action_done", { id, index, done }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Names a voice everywhere it speaks: the transcript, the summary and the
+ * actions. Naming a whole track ("Autres") turns its prefix into the name.
+ */
+async renameMeetingSpeaker(id: string, from: string, to: string) : Promise<Result<MeetingDetail, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_meeting_speaker", { id, from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Queues a summary of the meeting, in `template` or the one it has.
+ */
+async summarizeMeeting(id: string, template: string | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("summarize_meeting", { id, template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async retryMeetingJob(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retry_meeting_job", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async dismissMeetingJob(id: string) : Promise<void> {
+    await TAURI_INVOKE("dismiss_meeting_job", { id });
+},
+/**
+ * The meeting's text in `format`, for the clipboard.
+ */
+async meetingText(id: string, format: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_text", { id, format }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes the meeting to `path`, which the user picked in a save dialog.
+ */
+async exportMeeting(id: string, format: string, path: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("export_meeting", { id, format, path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A file name for the meeting's export, without its extension.
+ */
+async meetingFileName(id: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_file_name", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows the folder the meetings' audio is recorded in.
+ */
+async openMeetingRecordingsFolder() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_meeting_recordings_folder") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeMeetingTemplateSetting(template: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_template_setting", { template }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeMeetingNotesDirSetting(dir: string | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_notes_dir_setting", { dir }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async changeMeetingAutoSummarySetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_meeting_auto_summary_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Temporarily unregister all bindings while the user is recording a
  * shortcut in the UI. This avoids firing actions while keys are recorded.
  */
@@ -1059,6 +1235,7 @@ async dismissOverlayNotice() : Promise<void> {
 
 export const events = __makeEvents__<{
 historyUpdatePayload: HistoryUpdatePayload,
+meetingsState: MeetingsState,
 noticesChanged: NoticesChanged,
 recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
@@ -1067,6 +1244,7 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
 historyUpdatePayload: "history-update-payload",
+meetingsState: "meetings-state",
 noticesChanged: "notices-changed",
 recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
@@ -1130,7 +1308,22 @@ spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: bo
 /**
  * "from becomes to" rules applied to every transcription, in order.
  */
-text_replacements?: TextReplacement[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+text_replacements?: TextReplacement[]; 
+/**
+ * murmur: the form of a meeting's summary, one of murmur-core's
+ * templates (`decisions`, `general`, `equipe`, `entretien`, `cours`).
+ */
+meeting_template?: string; 
+/**
+ * murmur: folder each meeting's Markdown report is written to. `None`:
+ * no file is written.
+ */
+meeting_notes_dir?: string | null; 
+/**
+ * murmur: summarize a meeting as soon as it is transcribed, when a text
+ * model is set up.
+ */
+meeting_auto_summary?: boolean; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1163,7 +1356,13 @@ vad_backend?: VadBackend;
  * degrades on long audio. Independent of `vad_enabled`, which only
  * decides whether silence is dropped from recordings.
  */
-long_form_chunking?: boolean; eager_chunks?: boolean; language_detection?: LanguageDetectionMode; 
+long_form_chunking?: boolean; 
+/**
+ * murmur: also cut a dictation at its short pauses and decode each chunk
+ * while the key is still held, so less is left to decode at release.
+ * Needs `long_form_chunking`. Off: every chunk keeps up to 40 s of context.
+ */
+eager_chunks?: boolean; language_detection?: LanguageDetectionMode; 
 /**
  * Seconds of speech the language detector hears (debug). Read through
  * [`AppSettings::language_detection_window_samples`], which clamps it.
@@ -1306,6 +1505,40 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
+export type MeetingActionView = { text: string; done: boolean }
+export type MeetingDetail = { id: string; title: string; started_at: string; duration_secs: number | null; language: string; template: string; summary: string | null; actions: MeetingActionView[]; segments: MeetingSegmentView[]; 
+/**
+ * The audio still on disk.
+ */
+tracks: MeetingTrackFile[] }
+/**
+ * A meeting on its way to the library, or one being summarized again.
+ */
+export type MeetingJob = { 
+/**
+ * The recording's folder name, or the meeting's id for a new summary.
+ */
+id: string; title: string; step: MeetingStep }
+export type MeetingListItem = { id: string; title: string; 
+/**
+ * RFC 3339, UTC.
+ */
+started_at: string; duration_secs: number | null; has_summary: boolean; actions_left: number }
+export type MeetingSegmentView = { 
+/**
+ * A named voice, or the track ("Moi", "Autres"); `None` for a lone track.
+ */
+speaker: string | null; text: string; start_ms: number; end_ms: number }
+export type MeetingStep = { state: "waiting" } | { state: "transcribing"; track: string; percent: number } | { state: "summarizing"; step: number; total: number } | { state: "failed"; message: string }
+export type MeetingTrackFile = { label: string; path: string }
+/**
+ * Everything the interface shows of the meetings that are in motion.
+ */
+export type MeetingsState = { recording: RecordingStatus | null; jobs: MeetingJob[]; 
+/**
+ * Grows each time the library changes: the list is then read again.
+ */
+revision: number }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
@@ -1414,6 +1647,11 @@ export type RecordingPhase =
 "cancelled"
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days_3" | "weeks_2" | "months_3"
 export type RecordingStateEvent = { phase: RecordingPhase }
+export type RecordingStatus = { title: string; elapsed_secs: number; tracks: TrackStatus[]; 
+/**
+ * Tracks left out because their device could not open.
+ */
+missing: string[] }
 /**
  * A retired ONNX model found on disk.
  */
@@ -1504,15 +1742,27 @@ export type StreamTextEvent = { committed: string; tentative: string }
  */
 export type StreamWorkKind = "transcribing" | "polishing"
 /**
- * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
- * and `Dark` force one of the two palettes Handy already ships.
- */
-/**
  * One "from becomes to" rule. `from` matches a whole word or phrase, ignoring
  * case and accents; `to` is inserted as written.
  */
 export type TextReplacement = { from: string; to: string }
+/**
+ * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
+ * and `Dark` force one of the two palettes Handy already ships.
+ */
 export type Theme = "system" | "light" | "dark"
+/**
+ * One track of the meeting being recorded.
+ */
+export type TrackStatus = { label: string; 
+/**
+ * Loudest sample since the last report, 0 to 1.
+ */
+level: number; 
+/**
+ * Whether anything but silence ever came.
+ */
+heard: boolean; problem: string | null }
 export type TranscribeAcceleratorSetting = "auto" | "cpu" | "gpu"
 /**
  * Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.

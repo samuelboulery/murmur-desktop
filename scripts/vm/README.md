@@ -25,3 +25,24 @@ installer lands in `C:\m\src-tauri\target\release\bundle\nsis`.
 
 Headless check, no microphone needed:
 `handy.exe --transcribe-file some.wav --json`.
+
+## Checking the meetings in the VM
+
+The VM's sound comes out of the Mac and its line-in is the Mac's microphone:
+mute the VM first and keep the microphone closed.
+
+- `rec-user.cmd`: mutes the output (`mute.ps1 on`), plays a WAV and runs
+  `handy.exe --record-meeting 10 --skip-microphone`. WASAPI's loopback still
+  captures a muted output at full level. The JSON it prints gives each track's
+  length and peak. Unmute with `mute.ps1 off` when done.
+- `proc-user.cmd`: `handy.exe --process-meeting <dir>` transcribes
+  `<dir>/autres/*.wav` and `<dir>/moi/*.wav` into the library and prints counts,
+  never text. Run the installed `handy.exe`: the one in `target\release` has no
+  `resources\models` next to it.
+- `ui.sh <name> [x y ...]`: clicks at screen points in the user's session, then
+  pulls a screenshot. The task runs under `conhost.exe --headless` so no
+  console window covers the app.
+
+Do not click "Record a meeting" in the VM: it opens the line-in, and disabling
+that endpoint with `Disable-PnpDevice` does not stop a running app from opening
+it.

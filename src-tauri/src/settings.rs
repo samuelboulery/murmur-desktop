@@ -481,6 +481,18 @@ pub struct AppSettings {
     /// "from becomes to" rules applied to every transcription, in order.
     #[serde(default)]
     pub text_replacements: Vec<TextReplacement>,
+    /// murmur: the form of a meeting's summary, one of murmur-core's
+    /// templates (`decisions`, `general`, `equipe`, `entretien`, `cours`).
+    #[serde(default = "default_meeting_template")]
+    pub meeting_template: String,
+    /// murmur: folder each meeting's Markdown report is written to. `None`:
+    /// no file is written.
+    #[serde(default)]
+    pub meeting_notes_dir: Option<String>,
+    /// murmur: summarize a meeting as soon as it is transcribed, when a text
+    /// model is set up.
+    #[serde(default = "default_meeting_auto_summary")]
+    pub meeting_auto_summary: bool,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -663,6 +675,14 @@ fn default_long_form_chunking() -> bool {
 }
 
 fn default_eager_chunks() -> bool {
+    true
+}
+
+fn default_meeting_template() -> String {
+    "decisions".to_string()
+}
+
+fn default_meeting_auto_summary() -> bool {
     true
 }
 
@@ -1059,6 +1079,9 @@ pub fn get_default_settings() -> AppSettings {
         log_level: default_log_level(),
         custom_words: Vec::new(),
         text_replacements: Vec::new(),
+        meeting_template: default_meeting_template(),
+        meeting_notes_dir: None,
+        meeting_auto_summary: default_meeting_auto_summary(),
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),

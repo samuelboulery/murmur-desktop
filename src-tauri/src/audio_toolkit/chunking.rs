@@ -243,6 +243,50 @@ fn plan_eager_cuts(
     cuts
 }
 
+/// murmur: where the speech is in a recording that is mostly silence, such as
+/// one track of a meeting. Each span is decoded on its own, so silence is
+/// never decoded and a span's position dates its text.
+///
+/// Speech segments are joined across pauses shorter than `SPAN_GAP`, and a
+/// span still under `SPAN_MIN` also takes a segment up to `SPAN_REACH` away,
+/// so that a lone "oui" keeps some context. No span is longer than
+/// `SPAN_MAX`; a longer stretch of unbroken speech is split evenly.
+pub fn speech_spans(probs: &[f32], frame_samples: usize, samples: usize) -> Vec<Range<usize>> {
+    const SPAN_MAX: usize = 30 * RATE;
+    const SPAN_MIN: usize = 3 * RATE;
+    const SPAN_GAP: usize = 400 * RATE / 1000;
+    const SPAN_REACH: usize = 2 * RATE;
+    const SPAN_PAD: usize = 200 * RATE / 1000;
+
+    let mut spans: Vec<Range<usize>> = Vec::new();
+    for segment in speech_segments(probs, frame_samples, samples) {
+        let pieces = segment.len().div_ceil(SPAN_MAX).max(1);
+        let piece = segment.len().div_ceil(pieces);
+        for i in 0..pieces {
+            let part =
+                segment.start + i * piece..(segment.start + (i + 1) * piece).min(segment.end);
+            match spans.last_mut() {
+                Some(span)
+                    if part.end - span.start <= SPAN_MAX
+                        && (part.start - span.end < SPAN_GAP
+                            || (span.len() < SPAN_MIN && part.start - span.end < SPAN_REACH)) =>
+                {
+                    span.end = part.end
+                }
+                _ => spans.push(part),
+            }
+        }
+    }
+    // A little air around each span, never into its neighbours.
+    for i in 0..spans.len() {
+        let floor = if i == 0 { 0 } else { spans[i - 1].end };
+        let ceiling = spans.get(i + 1).map_or(samples, |next| next.start);
+        spans[i].start = spans[i].start.saturating_sub(SPAN_PAD).max(floor);
+        spans[i].end = (spans[i].end + SPAN_PAD).min(ceiling);
+    }
+    spans
+}
+
 /// Makes a fresh scorer for one clip.
 pub type MakeScorer = Box<dyn Fn() -> Result<Box<dyn SpeechScorer>> + Send>;
 
@@ -715,6 +759,48 @@ mod tests {
         before_the_end.extend(live.finish());
         assert_eq!(lengths(&before_the_end), lengths(&offline));
         assert_eq!(before_the_end.concat(), pcm, "every sample once, in order");
+    }
+
+    #[test]
+    fn speech_spans_skip_silence_and_keep_their_place() {
+        // Speech at 10-12 s and 12.2-16 s (one span: the pause is short), a
+        // lone word at 60-60.5 s, then 70 s of unbroken speech from 100 s.
+        let probs: Vec<f32> = (0..s(180.0) / FRAME)
+            .map(|i| {
+                let at = (i * FRAME) as f64 / RATE as f64;
+                let speech = (10.0..12.0).contains(&at)
+                    || (12.2..16.0).contains(&at)
+                    || (60.0..60.5).contains(&at)
+                    || (100.0..170.0).contains(&at);
+                if speech {
+                    1.0
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let spans = speech_spans(&probs, FRAME, s(180.0));
+        let seconds: Vec<(f64, f64)> = spans
+            .iter()
+            .map(|span| {
+                (
+                    (span.start as f64 / RATE as f64).round(),
+                    (span.end as f64 / RATE as f64).round(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            seconds,
+            vec![
+                (10.0, 16.0),
+                (60.0, 61.0),
+                (100.0, 123.0),
+                (123.0, 147.0),
+                (147.0, 170.0)
+            ]
+        );
+        assert!(spans.iter().all(|span| span.len() <= 31 * RATE));
+        assert!(spans.windows(2).all(|pair| pair[0].end <= pair[1].start));
     }
 
     #[test]

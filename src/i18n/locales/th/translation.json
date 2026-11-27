@@ -14,6 +14,7 @@
   },
   "sidebar": {
     "general": "ทั่วไป",
+    "meetings": "Meetings",
     "models": "โมเดล",
     "advanced": "ขั้นสูง",
     "postProcessing": "การปรับแต่งข้อความ",
@@ -25,7 +26,7 @@
     "customModelDescription": "ไม่รองรับอย่างเป็นทางการ",
     "migration": {
       "title": "โมเดลของคุณต้องอัปเดต",
-      "description": "ตอนนี้ Handy ใช้โมเดลรูปแบบใหม่แล้ว ดาวน์โหลดเวอร์ชันใหม่เพื่อถอดเสียงต่อ เวอร์ชันเก่าจะถูกลบออก",
+      "description": "ตอนนี้ murmur ใช้โมเดลรูปแบบใหม่แล้ว ดาวน์โหลดเวอร์ชันใหม่เพื่อถอดเสียงต่อ เวอร์ชันเก่าจะถูกลบออก",
       "replaces": "แทนที่ {{name}}",
       "oldFormat": "รูปแบบเก่า",
       "failed": "ดาวน์โหลดไม่สำเร็จ",
@@ -62,11 +63,11 @@
     "permissions": {
       "microphone": {
         "name": "ไมโครโฟน",
-        "why": "เพื่อให้ Handy ได้ยินเสียงของคุณ เสียงจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์เครื่องนี้และจะไม่ถูกอัปโหลด"
+        "why": "เพื่อให้ murmur ได้ยินเสียงของคุณ เสียงจะถูกแปลงเป็นข้อความบนคอมพิวเตอร์เครื่องนี้และจะไม่ถูกอัปโหลด"
       },
       "accessibility": {
         "name": "การช่วยการเข้าถึง",
-        "why": "เพื่อให้ปุ่มลัดใช้งานได้ในทุกแอป และ Handy สามารถพิมพ์ข้อความตรงตำแหน่งเคอร์เซอร์ของคุณได้"
+        "why": "เพื่อให้ปุ่มลัดใช้งานได้ในทุกแอป และ murmur สามารถพิมพ์ข้อความตรงตำแหน่งเคอร์เซอร์ของคุณได้"
       },
       "errors": {
         "checkFailed": "ตรวจสอบสิทธิ์ไม่สำเร็จ โปรดลองอีกครั้ง",
@@ -80,12 +81,12 @@
       "openSettings": "เปิดการตั้งค่า",
       "allowed": "อนุญาตแล้ว",
       "waiting": "กำลังรอ",
-      "turnOnMac": "เปิดใช้งาน Handy ในการตั้งค่าระบบ แล้วกลับมาที่นี่",
+      "turnOnMac": "เปิดใช้งาน murmur ในการตั้งค่าระบบ แล้วกลับมาที่นี่",
       "turnOnWindows": "เปิดสิทธิ์เข้าถึงไมโครโฟนในการตั้งค่า Windows แล้วกลับมาที่นี่",
       "hintBoth": "อนุญาตทั้งสองอย่างเพื่อดำเนินการต่อ",
       "hintMicrophone": "อนุญาตไมโครโฟนเพื่อดำเนินการต่อ",
       "welcomeBack": "ยินดีต้อนรับกลับมา ทำต่อจากที่ค้างไว้ได้เลย",
-      "relaunch": "หลังจากนี้ปุ่มลัดยังไม่ทำงานใช่ไหม <relaunch>เปิด Handy ใหม่</relaunch> แล้วระบบจะพากลับมาที่หน้านี้"
+      "relaunch": "หลังจากนี้ปุ่มลัดยังไม่ทำงานใช่ไหม <relaunch>เปิด murmur ใหม่</relaunch> แล้วระบบจะพากลับมาที่หน้านี้"
     },
     "shell": {
       "back": "ย้อนกลับ",
@@ -96,11 +97,11 @@
       "title": "พูดแทนการพิมพ์ ในแอปไหนก็ได้",
       "subtitle": "เลือกภาษาที่คุณจะใช้พิมพ์ด้วยเสียง",
       "languagesLabel": "ภาษา",
-      "noMatch": "ไม่พบภาษาที่ตรงกับ “{{query}}” โมเดลของ Handy รองรับประมาณ 100 ภาษา ดูเพิ่มเติมได้ในการตั้งค่า",
+      "noMatch": "ไม่พบภาษาที่ตรงกับ “{{query}}” โมเดลของ murmur รองรับประมาณ 100 ภาษา ดูเพิ่มเติมได้ในการตั้งค่า",
       "appLanguage": "ภาษาของแอป",
       "menusIn": "แสดงเมนูเป็นภาษา <b>{{language}}</b>",
       "chinese": {
-        "question": "คุณพูดภาษา{{languages}} ต้องการให้ Handy พิมพ์เป็นตัวอักษรแบบใด",
+        "question": "คุณพูดภาษา{{languages}} ต้องการให้ murmur พิมพ์เป็นตัวอักษรแบบใด",
         "label": "อักษรจีน",
         "zh-Hans": "ตัวย่อ",
         "zh-Hant": "ไต้หวัน",
@@ -170,7 +171,7 @@
     },
     "try": {
       "title": "ลองใช้ดูเลย!",
-      "subtitle": "Handy อยู่ที่มุมหน้าจอเพื่อคอยแนะนำวิธีใช้",
+      "subtitle": "murmur อยู่ที่มุมหน้าจอเพื่อคอยแนะนำวิธีใช้",
       "noteLabel": "โน้ต",
       "placeholder": "โน้ตใหม่",
       "hold": "กด <keys/> ค้างไว้แล้วพูด",
@@ -198,14 +199,14 @@
     },
     "done": {
       "title": "พร้อมใช้งานแล้ว",
-      "subMac": "ตอนนี้ Handy อยู่ที่แถบเมนูแล้ว กดค้างหรือกดครั้งเดียวที่ <keys/> ในแอปไหนก็ได้เพื่อพูด",
-      "subTray": "ตอนนี้ Handy อยู่ที่ถาดระบบแล้ว กดค้างหรือกดครั้งเดียวที่ <keys/> ในแอปไหนก็ได้เพื่อพูด",
+      "subMac": "ตอนนี้ murmur อยู่ที่แถบเมนูแล้ว กดค้างหรือกดครั้งเดียวที่ <keys/> ในแอปไหนก็ได้เพื่อพูด",
+      "subTray": "ตอนนี้ murmur อยู่ที่ถาดระบบแล้ว กดค้างหรือกดครั้งเดียวที่ <keys/> ในแอปไหนก็ได้เพื่อพูด",
       "hint": "คุณเปลี่ยนค่าเหล่านี้ได้ภายหลังในการตั้งค่า",
       "highFiveLabel": "แปะมือ",
-      "atLogin": "เปิด Handy เมื่อเข้าสู่ระบบ",
+      "atLogin": "เปิด murmur เมื่อเข้าสู่ระบบ",
       "finish": "เสร็จสิ้น",
       "panel": {
-        "name": "Handy",
+        "name": "murmur",
         "ready": "พร้อมใช้งาน",
         "languages": "ภาษา",
         "model": "โมเดลรู้จำเสียง",
@@ -330,7 +331,7 @@
     "general": {
       "title": "ทั่วไป",
       "shortcut": {
-        "title": "ปุ่มลัด Handy",
+        "title": "ปุ่มลัด murmur",
         "description": "ตั้งค่าปุ่มลัดบนแป้นพิมพ์เพื่อเริ่มการบันทึกเสียงและแปลงเป็นข้อความ",
         "loading": "กำลังโหลดปุ่มลัด...",
         "none": "ยังไม่ได้ตั้งค่าปุ่มลัด",
@@ -372,7 +373,7 @@
       },
       "preferredLanguages": {
         "title": "ภาษาที่ต้องการ",
-        "description": "ภาษาที่คุณพูด Handy จะใช้ข้อมูลนี้เพื่อแนะนำโมเดล",
+        "description": "ภาษาที่คุณพูด murmur จะใช้ข้อมูลนี้เพื่อแนะนำโมเดล",
         "noMatch": "ไม่พบภาษาที่ตรงกับ “{{query}}”",
         "weak": "ยังไม่มีโมเดลใดที่รู้จำ {{languages}} ได้ดี"
       },
@@ -399,17 +400,17 @@
         "fits": "เหมาะกับภาษาของคุณ",
         "untested": "ยังไม่ได้ทดสอบ"
       },
-      "untestedNote": "ยังไม่ได้ทดสอบกับ Handy อาจทำงานช้ากว่าปกติหรือถอดเสียงผิดพลาดมากขึ้น",
+      "untestedNote": "ยังไม่ได้ทดสอบกับ murmur อาจทำงานช้ากว่าปกติหรือถอดเสียงผิดพลาดมากขึ้น",
       "untestedHidden_one": "มีอีก {{count}} โมเดลที่ไม่ได้ปรับแต่งสำหรับการพิมพ์ด้วยเสียง ค้นหาเพื่อเลือกใช้งาน",
       "untestedHidden_other": "มีอีก {{count}} โมเดลที่ไม่ได้ปรับแต่งสำหรับการพิมพ์ด้วยเสียง ค้นหาเพื่อเลือกใช้งาน",
-      "emptyYours": "ยังไม่มีโมเดล เลือกจากรายการด้านล่างเพื่อดาวน์โหลดและเริ่มใช้งานกับ Handy",
+      "emptyYours": "ยังไม่มีโมเดล เลือกจากรายการด้านล่างเพื่อดาวน์โหลดและเริ่มใช้งานกับ murmur",
       "showMore": "แสดงอีก {{count}} รายการ",
       "showFewer": "แสดงน้อยลง",
       "download": "ดาวน์โหลดและใช้งาน",
       "downloadingThenUse": "{{percent}}% จาก {{total}} จากนั้นจะสลับไปใช้งาน",
       "loading": "กำลังโหลด…",
       "deleteAsk": "ลบ {{name}} หรือไม่ จะได้พื้นที่ว่างคืน {{size}}",
-      "deleteAskActive": "ลบ {{name}} หรือไม่ Handy จะถอดเสียงไม่ได้จนกว่าคุณจะเลือกโมเดลอื่น",
+      "deleteAskActive": "ลบ {{name}} หรือไม่ murmur จะถอดเสียงไม่ได้จนกว่าคุณจะเลือกโมเดลอื่น",
       "cancel": "ยกเลิก",
       "deleteModel": "ลบ {{name}}",
       "cancelDownload": "หยุดดาวน์โหลด {{name}}",
@@ -423,14 +424,14 @@
         "marks": "“?” หมายถึงยังไม่ได้วัดผล ส่วน “—” หมายถึงไม่รองรับภาษานั้น"
       },
       "retiredNotice": {
-        "title": "โมเดลเก่าไม่สามารถใช้งานกับ Handy ได้แล้ว",
+        "title": "โมเดลเก่าไม่สามารถใช้งานกับ murmur ได้แล้ว",
         "description": "โมเดลเหล่านี้ใช้พื้นที่ {{size}} บนคอมพิวเตอร์ของคุณ",
         "delete": "ลบโมเดล",
         "deleteFailed": "ลบโมเดลเก่าบางรายการไม่สำเร็จ ดูรายละเอียดเพิ่มเติมในบันทึกการทำงาน"
       },
       "rescan": {
         "label": "สแกนใหม่",
-        "tooltip": "สแกนหาโมเดลที่เพิ่มในโฟลเดอร์โมเดลหรือแคชของ Hugging Face นอก Handy"
+        "tooltip": "สแกนหาโมเดลที่เพิ่มในโฟลเดอร์โมเดลหรือแคชของ Hugging Face นอก murmur"
       }
     },
     "languages": {
@@ -500,11 +501,11 @@
       },
       "autostart": {
         "label": "เปิดอัตโนมัติเมื่อเริ่มระบบ",
-        "description": "เปิด Handy โดยอัตโนมัติเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์"
+        "description": "เปิด murmur โดยอัตโนมัติเมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์"
       },
       "showTrayIcon": {
         "label": "แสดงไอคอนในถาดระบบ",
-        "description": "แสดงไอคอน Handy ในถาดระบบ"
+        "description": "แสดงไอคอน murmur ในถาดระบบ"
       },
       "overlay": {
         "style": {
@@ -589,6 +590,16 @@
         "add": "เพิ่ม",
         "remove": "ลบ {{word}}",
         "duplicate": "มี \"{{word}}\" อยู่แล้ว"
+      },
+      "textReplacements": {
+        "title": "Replacements",
+        "description": "Words rewritten after transcription, whole words only, ignoring case and accents. Leave the right side empty to remove a word.",
+        "from": "Heard",
+        "to": "Written",
+        "add": "Add",
+        "remove": "Remove the replacement for {{from}}",
+        "duplicate": "\"{{from}}\" already has a replacement",
+        "nothing": "(removed)"
       },
       "voiceActivityDetection": {
         "title": "การตรวจจับเสียงพูด (VAD)",
@@ -741,7 +752,7 @@
       },
       "updateChecks": {
         "label": "ตรวจสอบการอัปเดต",
-        "description": "ตรวจสอบเวอร์ชันใหม่ของ Handy โดยอัตโนมัติ",
+        "description": "ตรวจสอบเวอร์ชันใหม่ของ murmur โดยอัตโนมัติ",
         "lockedDescription": "ถูกปิดใช้งานโดยการตั้งค่าระบบ (HANDY_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -847,7 +858,7 @@
       },
       "keyboardDiagnostic": {
         "title": "ตรวจสอบการทำงานของคีย์บอร์ด",
-        "description": "ตรวจสอบว่าเหตุการณ์จากคีย์บอร์ดส่งมาถึง Handy หรือไม่ โดยจะบันทึกเฉพาะจำนวนเหตุการณ์เท่านั้น ไม่มีการบันทึกว่าคุณกดปุ่มใด",
+        "description": "ตรวจสอบว่าเหตุการณ์จากคีย์บอร์ดส่งมาถึง murmur หรือไม่ โดยจะบันทึกเฉพาะจำนวนเหตุการณ์เท่านั้น ไม่มีการบันทึกว่าคุณกดปุ่มใด",
         "run": "เริ่มตรวจสอบ 10 วินาที",
         "running": "กำลังรอรับสัญญาณ… ลองกดปุ่มลัดของคุณสักสองสามครั้ง (เช่น Option+Space)",
         "secureInputLabel": "การป้อนข้อมูลแบบปลอดภัย (Secure Input)",
@@ -861,7 +872,7 @@
         "mouse": "เมาส์",
         "verdictBlocked": "Secure Input กำลังบล็อกเหตุการณ์จากคีย์บอร์ด — ปุ่มลัดที่ใช้คีย์บอร์ดจะใช้งานไม่ได้จนกว่าจะแก้ไข",
         "verdictSuspicious": "ได้รับเหตุการณ์จากปุ่มร่วมแต่ไม่ได้รับเหตุการณ์จากปุ่มอื่น — มีบางอย่างกำลังสกัดกั้นการกดปุ่มแม้ว่า Secure Input จะรายงานว่าปิดอยู่ โปรดรายงานปัญหานี้บน GitHub",
-        "verdictOk": "เหตุการณ์จากคีย์บอร์ดส่งมาถึง Handy ตามปกติ",
+        "verdictOk": "เหตุการณ์จากคีย์บอร์ดส่งมาถึง murmur ตามปกติ",
         "verdictNoEvents": "ไม่พบเหตุการณ์ใดๆ — คุณได้กดปุ่มระหว่างการทดสอบหรือไม่",
         "failed": "ตรวจสอบไม่สำเร็จ: {{error}}"
       }
@@ -870,15 +881,15 @@
       "title": "เกี่ยวกับ",
       "version": {
         "title": "เวอร์ชัน",
-        "description": "เวอร์ชันปัจจุบันของ Handy"
+        "description": "เวอร์ชันปัจจุบันของ murmur"
       },
       "whatsNewUpdates": {
         "label": "แสดงหน้า “มีอะไรใหม่”",
-        "description": "แสดงบันทึกประจำรุ่นหลังอัปเดต Handy"
+        "description": "แสดงบันทึกประจำรุ่นหลังอัปเดต murmur"
       },
       "appDataDirectory": {
         "title": "โฟลเดอร์ข้อมูลแอป",
-        "description": "ตำแหน่งที่ Handy จัดเก็บข้อมูล"
+        "description": "ตำแหน่งที่ murmur จัดเก็บข้อมูล"
       },
       "sourceCode": {
         "title": "ซอร์สโค้ด",
@@ -895,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "ไลบรารีเทนเซอร์ประสิทธิภาพสูงสำหรับการประมวลผลแมชชีนเลิร์นนิงบนอุปกรณ์",
-          "details": "ระบบแปลงเสียงเป็นข้อความบนเครื่องของ Handy พัฒนาขึ้นบน transcribe.cpp และ ggml ขอขอบคุณผลงานอันยอดเยี่ยมจาก Georgi Gerganov และผู้ร่วมพัฒนาทุกคน"
+          "details": "ระบบแปลงเสียงเป็นข้อความบนเครื่องของ murmur พัฒนาขึ้นบน transcribe.cpp และ ggml ขอขอบคุณผลงานอันยอดเยี่ยมจาก Georgi Gerganov และผู้ร่วมพัฒนาทุกคน"
         }
       }
     }
@@ -916,7 +927,7 @@
     "portableUpdateBrowseButton": "เปิด GitHub Releases"
   },
   "whatsNew": {
-    "title": "มีอะไรใหม่ใน Handy v{{version}}"
+    "title": "มีอะไรใหม่ใน murmur v{{version}}"
   },
   "common": {
     "playbackPosition": "ตำแหน่งการเล่น",
@@ -943,7 +954,7 @@
     "microphoneSilentTitle": "ไมโครโฟนไม่มีเสียง",
     "microphoneSilent": "ไมโครโฟนของคุณไม่มีเสียงส่งเข้ามา ตรวจสอบว่าไม่ได้ปิดเสียงไว้ หรือเลือกไมโครโฟนอื่นในการตั้งค่า",
     "recordingFailedTitle": "เริ่มการบันทึกเสียงไม่สำเร็จ",
-    "modelLoadFailed": "Handy ไม่สามารถโหลดโมเดลนี้ได้ ลองอีกครั้งหรือเลือกโมเดลอื่น",
+    "modelLoadFailed": "murmur ไม่สามารถโหลดโมเดลนี้ได้ ลองอีกครั้งหรือเลือกโมเดลอื่น",
     "modelLoadFailedTitle": "โหลดโมเดลไม่สำเร็จ",
     "noModelSelected": "ดาวน์โหลดหรือเลือกโมเดลใน การตั้งค่า > โมเดล",
     "noModelSelectedTitle": "ยังไม่ได้เลือกโมเดล",
@@ -951,7 +962,7 @@
     "pasteFailedTitle": "วางข้อความไม่สำเร็จ",
     "pasteFailed": "ไม่สามารถวางข้อความลงในแอปที่กำลังใช้งานอยู่ได้",
     "pasteBlockedElevatedTitle": "ไม่สามารถวางลงในแอปที่ใช้สิทธิ์ผู้ดูแลระบบ",
-    "pasteBlockedElevated": "แอปที่กำลังใช้งานทำงานด้วยสิทธิ์ผู้ดูแลระบบ Handy จึงไม่สามารถวางข้อความลงไปได้ คุณสามารถคัดลอกข้อความที่ถอดได้จากประวัติ",
+    "pasteBlockedElevated": "แอปที่กำลังใช้งานทำงานด้วยสิทธิ์ผู้ดูแลระบบ murmur จึงไม่สามารถวางข้อความลงไปได้ คุณสามารถคัดลอกข้อความที่ถอดได้จากประวัติ",
     "postProcessFailedTitle": "วางโดยไม่มีการปรับแต่งข้อความ",
     "postProcessFailed": "การปรับแต่งข้อความไม่เสร็จสมบูรณ์ จึงวางข้อความที่ถอดได้ตามเดิม",
     "filePostProcessFailedTitle": "ถอดเสียงโดยไม่มีการปรับแต่งข้อความ",
@@ -968,11 +979,11 @@
   },
   "appLanguage": {
     "title": "ภาษาของแอป",
-    "description": "เปลี่ยนภาษาของอินเทอร์เฟซ Handy"
+    "description": "เปลี่ยนภาษาของอินเทอร์เฟซ murmur"
   },
   "theme": {
     "title": "ธีมของแอป",
-    "description": "เลือกว่าจะให้ Handy ใช้ธีมตามระบบ หรือใช้ธีมสว่างหรือธีมมืด",
+    "description": "เลือกว่าจะให้ murmur ใช้ธีมตามระบบ หรือใช้ธีมสว่างหรือธีมมืด",
     "options": {
       "system": "ตามระบบ",
       "light": "สว่าง",
@@ -994,5 +1005,100 @@
     "learnMore": "วิธีแก้ไข",
     "recorderBlocked": "ไม่สามารถเปลี่ยนปุ่มลัดได้ในขณะนี้ — Secure Input ของ macOS กำลังบล็อกการกดปุ่มอยู่ โปรดแก้ไขคำเตือน Secure Input ก่อน",
     "dismiss": "ปิด"
+  },
+  "meetings": {
+    "record": {
+      "title": "Recording",
+      "namePlaceholder": "Meeting name (optional)",
+      "start": "Record a meeting",
+      "stop": "Stop",
+      "untitled": "Untitled meeting",
+      "hint": "Two tracks: your microphone, and the sound the computer plays. When you stop, the meeting is transcribed, then summarized if a text model is set up.",
+      "trackProblem": "The device stopped, trying again",
+      "trackSilent": "No sound on this track",
+      "missing": "Track not recorded: {{tracks}}"
+    },
+    "jobs": {
+      "title": "In progress",
+      "waiting": "Waiting",
+      "transcribing": "Transcribing the {{track}} track: {{percent}}%",
+      "summarizing": "Writing the summary",
+      "retry": "Try again",
+      "dismiss": "Give up"
+    },
+    "list": {
+      "search": "Search the meetings",
+      "empty": "No meetings yet.",
+      "noMatch": "No meeting matches.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "noSummary": "no summary",
+      "actionsLeft_one": "{{count}} action left",
+      "actionsLeft_other": "{{count}} actions left"
+    },
+    "templates": {
+      "decisions": "Summary and actions",
+      "general": "Short summary",
+      "equipe": "Team update",
+      "entretien": "Interview",
+      "cours": "Lecture"
+    },
+    "options": {
+      "title": "Meeting settings",
+      "autoSummary": {
+        "title": "Summarize after transcribing",
+        "description": "Writes the summary as soon as the meeting is transcribed, with the text model set up below."
+      },
+      "template": {
+        "title": "Summary form",
+        "description": "The form new meetings' summaries take."
+      },
+      "notesDir": {
+        "title": "Summaries folder",
+        "description": "Each summary is written there as Markdown, never replacing a file.",
+        "choose": "Choose",
+        "clear": "None"
+      },
+      "recordings": {
+        "title": "Recordings",
+        "description": "Each meeting's audio, one file per track. Deleting a meeting does not delete its audio.",
+        "open": "Open folder"
+      },
+      "textModel": {
+        "title": "Summary text model",
+        "description": "The service that writes the summaries: the same one as post-processing. The meeting's text is sent to it."
+      }
+    },
+    "detail": {
+      "back": "Back to the meetings",
+      "rename": "Rename the meeting",
+      "export": "Export",
+      "exportAs": {
+        "md": "Full report (Markdown)",
+        "txt": "Transcript (text)",
+        "srt": "Subtitles (SRT)"
+      },
+      "exported": "Meeting exported",
+      "delete": "Delete",
+      "deleteTitle": "Delete this meeting?",
+      "deleteDescription": "Its file moves to the library's \"corbeille\" folder. The audio stays in the recordings folder.",
+      "cancel": "Cancel",
+      "audio": "Audio",
+      "summary": "Summary",
+      "noSummary": "No summary yet.",
+      "noTextModel": "No text model is set up. Choose a service and a model in the meeting settings.",
+      "summarize": "Write the summary",
+      "summarizeAgain": "Write the summary again",
+      "copyReport": "Copy",
+      "copyTranscript": "Copy the transcript",
+      "copied": "Copied",
+      "actions": "Actions",
+      "voices": "Who was speaking?",
+      "voicesHint": "Click a name to change it everywhere: transcript, summary and actions.",
+      "renameVoice": "Rename {{name}}",
+      "transcript": "Transcript",
+      "noSpeech": "No speech was recognized.",
+      "speakerSeparator": ": "
+    }
   }
 }

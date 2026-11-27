@@ -2,6 +2,28 @@
 
 This file provides guidance to AI coding assistants working with code in this repository.
 
+## murmur (this fork)
+
+This is murmur for Windows, a fork of Handy. What the fork adds:
+
+- **pnpm, not bun**: `pnpm install`, `pnpm build`, `pnpm lint`. The commands
+  below are Handy's; read `bun` as `pnpm`.
+- `crates/murmur-core`: the meeting logic, pure Rust, no Tauri. Its library
+  files are the macOS app's format (French JSON keys, same file names). Test it
+  alone with `cargo test` in that folder.
+- `src-tauri/src/meetings/`: `recorder.rs` (two tracks: microphone and WASAPI
+  loopback), `pipeline.rs` (transcription, merge, summary), `mod.rs` (the
+  manager and its queue), `commands.rs` (Tauri commands), `headless.rs`
+  (`--record-meeting`, `--process-meeting`).
+- `src/components/settings/meetings/`: the Meetings screen.
+- Regenerate `src/bindings.ts` without launching the app:
+  `cd src-tauri && cargo test --lib export_bindings -- --ignored`.
+- Never launch the app on the Mac to try it: it grabs global shortcuts and the
+  microphone. Windows builds and checks happen in the VM, see
+  `scripts/vm/README.md`.
+- Handy's self-update is off (`FORK_UPDATES_DISABLED`). Nothing is pushed to
+  `upstream`.
+
 ## Development Commands
 
 **Prerequisites:**

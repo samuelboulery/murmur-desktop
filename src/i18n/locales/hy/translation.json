@@ -14,6 +14,7 @@
   },
   "sidebar": {
     "general": "Ընդհանուր",
+    "meetings": "Meetings",
     "models": "Մոդելներ",
     "advanced": "Լրացուցիչ",
     "postProcessing": "Հետմշակում",
@@ -25,7 +26,7 @@
     "customModelDescription": "Պաշտոնապես չի աջակցվում",
     "migration": {
       "title": "Ձեր մոդելները թարմացման կարիք ունեն",
-      "description": "Handy-ն այժմ օգտագործում է ավելի նոր տեսակի մոդելներ։ Տառադարձումը շարունակելու համար ներբեռնեք նոր տարբերակը։ Հին տարբերակները կջնջվեն։",
+      "description": "murmur-ն այժմ օգտագործում է ավելի նոր տեսակի մոդելներ։ Տառադարձումը շարունակելու համար ներբեռնեք նոր տարբերակը։ Հին տարբերակները կջնջվեն։",
       "replaces": "Փոխարինում է {{name}}-ին",
       "oldFormat": "Հին ձևաչափ",
       "failed": "Ներբեռնումը ձախողվեց",
@@ -62,11 +63,11 @@
     "permissions": {
       "microphone": {
         "name": "Խոսափող",
-        "why": "Որպեսզի Handy-ն կարողանա լսել ձեզ։ Ձայնը տեքստի է վերածվում հենց այս համակարգչում և երբեք չի վերբեռնվում։"
+        "why": "Որպեսզի murmur-ն կարողանա լսել ձեզ։ Ձայնը տեքստի է վերածվում հենց այս համակարգչում և երբեք չի վերբեռնվում։"
       },
       "accessibility": {
         "name": "Մատչելիություն",
-        "why": "Որպեսզի ձեր դյուրանցումն աշխատի բոլոր հավելվածներում, և Handy-ն կարողանա տեքստը մուտքագրել այնտեղ, որտեղ կուրսորն է։"
+        "why": "Որպեսզի ձեր դյուրանցումն աշխատի բոլոր հավելվածներում, և murmur-ն կարողանա տեքստը մուտքագրել այնտեղ, որտեղ կուրսորն է։"
       },
       "errors": {
         "checkFailed": "Չհաջողվեց ստուգել թույլտվությունները։ Խնդրում ենք կրկին փորձել։",
@@ -80,12 +81,12 @@
       "openSettings": "Բացել կարգավորումները",
       "allowed": "Թույլատրված է",
       "waiting": "Սպասում է",
-      "turnOnMac": "Միացրեք Handy-ն Համակարգի կարգավորումներում, ապա վերադարձեք այստեղ։",
+      "turnOnMac": "Միացրեք murmur-ն Համակարգի կարգավորումներում, ապա վերադարձեք այստեղ։",
       "turnOnWindows": "Միացրեք խոսափողից օգտվելու թույլտվությունը Windows-ի Կարգավորումներում, ապա վերադարձեք այստեղ։",
       "hintBoth": "Տվեք երկու թույլտվությունն էլ՝ շարունակելու համար",
       "hintMicrophone": "Թույլ տվեք օգտագործել խոսափողը՝ շարունակելու համար",
       "welcomeBack": "Բարի վերադարձ։ Շարունակում ենք այնտեղից, որտեղ կանգ էիք առել։",
-      "relaunch": "Դրանից հետո դյուրանցումը չի՞ արձագանքում։ <relaunch>Վերագործարկեք Handy-ն</relaunch>, և կվերադառնաք հենց այստեղ։"
+      "relaunch": "Դրանից հետո դյուրանցումը չի՞ արձագանքում։ <relaunch>Վերագործարկեք murmur-ն</relaunch>, և կվերադառնաք հենց այստեղ։"
     },
     "shell": {
       "back": "Հետ",
@@ -96,11 +97,11 @@
       "title": "Խոսեք մուտքագրելու փոխարեն՝ ցանկացած հավելվածում",
       "subtitle": "Ընտրեք լեզուները, որոնցով թելադրելու եք",
       "languagesLabel": "Լեզուներ",
-      "noMatch": "«{{query}}»-ին համապատասխանող լեզու չկա։ Handy-ի մոդելներն ընդգրկում են մոտ 100 լեզու․ մյուսները Կարգավորումներում են։",
+      "noMatch": "«{{query}}»-ին համապատասխանող լեզու չկա։ murmur-ի մոդելներն ընդգրկում են մոտ 100 լեզու․ մյուսները Կարգավորումներում են։",
       "appLanguage": "Հավելվածի լեզու",
       "menusIn": "Ընտրացանկերը՝ <b>{{language}}</b>",
       "chinese": {
-        "question": "Դուք խոսում եք {{languages}}։ Ո՞ր հիերոգլիֆներով պետք է գրի Handy-ն։",
+        "question": "Դուք խոսում եք {{languages}}։ Ո՞ր հիերոգլիֆներով պետք է գրի murmur-ն։",
         "label": "Չինական հիերոգլիֆներ",
         "zh-Hans": "Պարզեցված",
         "zh-Hant": "Թայվան",
@@ -170,7 +171,7 @@
     },
     "try": {
       "title": "Փորձե՜ք",
-      "subtitle": "Handy-ն անկյունում է՝ ձեզ ուղեկցելու համար",
+      "subtitle": "murmur-ն անկյունում է՝ ձեզ ուղեկցելու համար",
       "noteLabel": "Նշում",
       "placeholder": "Նոր նշում",
       "hold": "Սեղմած պահեք <keys/> և խոսեք։",
@@ -198,14 +199,14 @@
     },
     "done": {
       "title": "Ամեն ինչ պատրաստ է",
-      "subMac": "Handy-ն այժմ ձեր ընտրացանկի գոտում է։ Խոսելու համար ցանկացած հավելվածում սեղմած պահեք կամ սեղմեք <keys/>։",
-      "subTray": "Handy-ն այժմ ձեր համակարգային վահանակում է։ Խոսելու համար ցանկացած հավելվածում սեղմած պահեք կամ սեղմեք <keys/>։",
+      "subMac": "murmur-ն այժմ ձեր ընտրացանկի գոտում է։ Խոսելու համար ցանկացած հավելվածում սեղմած պահեք կամ սեղմեք <keys/>։",
+      "subTray": "murmur-ն այժմ ձեր համակարգային վահանակում է։ Խոսելու համար ցանկացած հավելվածում սեղմած պահեք կամ սեղմեք <keys/>։",
       "hint": "Սրանք կարող եք հետագայում փոխել Կարգավորումներում",
       "highFiveLabel": "Տվեք հինգ",
-      "atLogin": "Գործարկել Handy-ն մուտք գործելիս",
+      "atLogin": "Գործարկել murmur-ն մուտք գործելիս",
       "finish": "Պատրաստ է",
       "panel": {
-        "name": "Handy",
+        "name": "murmur",
         "ready": "Պատրաստ է",
         "languages": "Լեզուներ",
         "model": "Խոսքի մոդել",
@@ -330,7 +331,7 @@
     "general": {
       "title": "Ընդհանուր",
       "shortcut": {
-        "title": "Handy-ի դյուրանցումներ",
+        "title": "murmur-ի դյուրանցումներ",
         "description": "Կարգավորեք ստեղնային դյուրանցումները՝ խոսքից տեքստ ձայնագրումը սկսելու համար",
         "loading": "Բեռնվում են դյուրանցումները…",
         "none": "Դյուրանցումներ սահմանված չեն",
@@ -372,7 +373,7 @@
       },
       "preferredLanguages": {
         "title": "Նախընտրելի լեզուներ",
-        "description": "Լեզուները, որոնցով խոսում եք։ Handy-ն դրանք օգտագործում է մոդելներ առաջարկելու համար։",
+        "description": "Լեզուները, որոնցով խոսում եք։ murmur-ն դրանք օգտագործում է մոդելներ առաջարկելու համար։",
         "noMatch": "«{{query}}»-ին համապատասխանող լեզու չկա",
         "weak": "Դեռևս ոչ մի մոդել լավ չի ճանաչում {{languages}}։"
       },
@@ -399,17 +400,17 @@
         "fits": "Ձեր լեզուների համար",
         "untested": "Չփորձարկված"
       },
-      "untestedNote": "Handy-ի հետ չեն փորձարկվել։ Կարող են ավելի դանդաղ լինել կամ ավելի շատ սխալներ թույլ տալ։",
+      "untestedNote": "murmur-ի հետ չեն փորձարկվել։ Կարող են ավելի դանդաղ լինել կամ ավելի շատ սխալներ թույլ տալ։",
       "untestedHidden_one": "Եվս {{count}} մոդել հարմարեցված չէ թելադրման համար։ Որոնեք՝ այն գտնելու համար։",
       "untestedHidden_other": "Եվս {{count}} մոդել հարմարեցված չէ թելադրման համար։ Որոնեք՝ դրանցից մեկը գտնելու համար։",
-      "emptyYours": "Մոդելներ դեռ չկան։ Ստորև ընտրեք մեկը՝ կներբեռնվի, և Handy-ն կօգտագործի այն։",
+      "emptyYours": "Մոդելներ դեռ չկան։ Ստորև ընտրեք մեկը՝ կներբեռնվի, և murmur-ն կօգտագործի այն։",
       "showMore": "Ցույց տալ ևս {{count}}",
       "showFewer": "Ցույց տալ ավելի քիչ",
       "download": "Ներբեռնել և օգտագործել",
       "downloadingThenUse": "{{percent}}%՝ {{total}}-ից, ապա կանցնի դրան",
       "loading": "Բեռնվում է…",
       "deleteAsk": "Ջնջե՞լ {{name}}-ը։ Կազատվի {{size}}։",
-      "deleteAskActive": "Ջնջե՞լ {{name}}-ը։ Handy-ն չի կարողանա տառադարձել, մինչև մեկ այլ մոդել չընտրեք։",
+      "deleteAskActive": "Ջնջե՞լ {{name}}-ը։ murmur-ն չի կարողանա տառադարձել, մինչև մեկ այլ մոդել չընտրեք։",
       "cancel": "Չեղարկել",
       "deleteModel": "Ջնջել {{name}}-ը",
       "cancelDownload": "Դադարեցնել {{name}}-ի ներբեռնումը",
@@ -423,14 +424,14 @@
         "marks": "«?» — դեռ չի չափվել։ «—» — չի հասկանում այդ լեզուն։"
       },
       "retiredNotice": {
-        "title": "Հին մոդելներն այլևս չեն աշխատում Handy-ի հետ",
+        "title": "Հին մոդելներն այլևս չեն աշխատում murmur-ի հետ",
         "description": "Դրանք ձեր համակարգչում զբաղեցնում են {{size}}։",
         "delete": "Ջնջել մոդելները",
         "deleteFailed": "Որոշ հին մոդելներ չհաջողվեց ջնջել։ Մանրամասների համար ստուգեք մատյանը։"
       },
       "rescan": {
         "label": "Կրկին սկանավորել",
-        "tooltip": "Կրկին սկանավորել՝ Handy-ից դուրս մոդելների պանակում կամ Hugging Face-ի քեշում ավելացված մոդելները գտնելու համար"
+        "tooltip": "Կրկին սկանավորել՝ murmur-ից դուրս մոդելների պանակում կամ Hugging Face-ի քեշում ավելացված մոդելները գտնելու համար"
       }
     },
     "languages": {
@@ -500,11 +501,11 @@
       },
       "autostart": {
         "label": "Գործարկել համակարգի հետ",
-        "description": "Ավտոմատ գործարկել Handy-ն համակարգիչ մուտք գործելիս։"
+        "description": "Ավտոմատ գործարկել murmur-ն համակարգիչ մուտք գործելիս։"
       },
       "showTrayIcon": {
         "label": "Ցուցադրել համակարգային վահանակի պատկերակը",
-        "description": "Ցուցադրել Handy-ի պատկերակը համակարգային վահանակում։"
+        "description": "Ցուցադրել murmur-ի պատկերակը համակարգային վահանակում։"
       },
       "overlay": {
         "style": {
@@ -589,6 +590,16 @@
         "add": "Ավելացնել",
         "remove": "Հեռացնել «{{word}}» բառը",
         "duplicate": "«{{word}}» բառն արդեն կա"
+      },
+      "textReplacements": {
+        "title": "Replacements",
+        "description": "Words rewritten after transcription, whole words only, ignoring case and accents. Leave the right side empty to remove a word.",
+        "from": "Heard",
+        "to": "Written",
+        "add": "Add",
+        "remove": "Remove the replacement for {{from}}",
+        "duplicate": "\"{{from}}\" already has a replacement",
+        "nothing": "(removed)"
       },
       "voiceActivityDetection": {
         "title": "Ձայնային ակտիվության հայտնաբերում",
@@ -741,7 +752,7 @@
       },
       "updateChecks": {
         "label": "Ստուգել թարմացումները",
-        "description": "Ավտոմատ ստուգել Handy-ի նոր տարբերակների առկայությունը",
+        "description": "Ավտոմատ ստուգել murmur-ի նոր տարբերակների առկայությունը",
         "lockedDescription": "Անջատված է համակարգի կարգավորմամբ (HANDY_DISABLE_UPDATER)"
       },
       "whatsNewPreview": {
@@ -847,7 +858,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Ստեղնաշարի ախտորոշում",
-        "description": "Ստուգում է՝ արդյոք ստեղնաշարի իրադարձությունները հասնում են Handy-ին։ Գրանցվում է միայն իրադարձությունների քանակը, և երբեք չի գրանցվում, թե որ ստեղներն եք սեղմում։",
+        "description": "Ստուգում է՝ արդյոք ստեղնաշարի իրադարձությունները հասնում են murmur-ին։ Գրանցվում է միայն իրադարձությունների քանակը, և երբեք չի գրանցվում, թե որ ստեղներն եք սեղմում։",
         "run": "Գործարկել 10 վայրկյանանոց ախտորոշում",
         "running": "Լսում է… մի քանի անգամ սեղմեք ձեր դյուրանցումը (օր․՝ Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -861,7 +872,7 @@
         "mouse": "Մկնիկ",
         "verdictBlocked": "Secure Input-ն արգելափակում է ստեղների իրադարձությունները — ստեղնային դյուրանցումները չեն կարող աշխատել, մինչև խնդիրը չլուծվի։",
         "verdictSuspicious": "Փոփոխիչ ստեղների իրադարձությունները հասել են, բայց ստեղների իրադարձություններ չկան — ինչ-որ բան արգելափակում է ստեղները, թեև Secure Input-ը հաղորդում է, որ անջատված է։ Խնդրում ենք հայտնել այս մասին GitHub-ում։",
-        "verdictOk": "Ստեղների իրադարձությունները բնականոն կերպով հասնում են Handy-ին։",
+        "verdictOk": "Ստեղների իրադարձությունները բնականոն կերպով հասնում են murmur-ին։",
         "verdictNoEvents": "Ոչ մի իրադարձություն չի գրանցվել — թեստի ընթացքում ստեղներ սեղմե՞լ եք։",
         "failed": "Ախտորոշումը ձախողվեց՝ {{error}}"
       }
@@ -870,15 +881,15 @@
       "title": "Ծրագրի մասին",
       "version": {
         "title": "Տարբերակ",
-        "description": "Handy-ի ընթացիկ տարբերակը"
+        "description": "murmur-ի ընթացիկ տարբերակը"
       },
       "whatsNewUpdates": {
         "label": "Ցուցադրել նորույթները",
-        "description": "Ցուցադրել թողարկման նշումները Handy-ի թարմացումից հետո"
+        "description": "Ցուցադրել թողարկման նշումները murmur-ի թարմացումից հետո"
       },
       "appDataDirectory": {
         "title": "Հավելվածի տվյալների պանակ",
-        "description": "Վայրը, որտեղ Handy-ն պահում է իր տվյալները"
+        "description": "Վայրը, որտեղ murmur-ն պահում է իր տվյալները"
       },
       "sourceCode": {
         "title": "Ելակետային կոդ",
@@ -895,7 +906,7 @@
         "ggml": {
           "title": "ggml",
           "description": "Բարձր արտադրողականությամբ թենզորային գրադարան՝ սարքի վրա մեքենայական ուսուցման արտածման համար",
-          "details": "Handy-ի տեղային խոսքից տեքստ փոխակերպումը կառուցված է transcribe.cpp-ի և ggml-ի վրա։ Շնորհակալություն Գեորգի Գերգանովին և մշակման մասնակիցներին՝ հրաշալի աշխատանքի համար։"
+          "details": "murmur-ի տեղային խոսքից տեքստ փոխակերպումը կառուցված է transcribe.cpp-ի և ggml-ի վրա։ Շնորհակալություն Գեորգի Գերգանովին և մշակման մասնակիցներին՝ հրաշալի աշխատանքի համար։"
         }
       }
     }
@@ -916,7 +927,7 @@
     "portableUpdateBrowseButton": "Բացել GitHub-ի թողարկումները"
   },
   "whatsNew": {
-    "title": "Նորույթներ Handy v{{version}}-ում"
+    "title": "Նորույթներ murmur v{{version}}-ում"
   },
   "common": {
     "playbackPosition": "Նվագարկման դիրք",
@@ -943,7 +954,7 @@
     "microphoneSilentTitle": "Խոսափողը լուռ է",
     "microphoneSilent": "Ձեր խոսափողից միայն լռություն է ստացվել։ Ստուգեք, որ այն անձայնացված չէ, կամ Կարգավորումներում ընտրեք այլ խոսափող։",
     "recordingFailedTitle": "Ձայնագրումը չսկսվեց",
-    "modelLoadFailed": "Handy-ն չկարողացավ բեռնել այս մոդելը։ Կրկին փորձեք կամ ընտրեք այլ մոդել։",
+    "modelLoadFailed": "murmur-ն չկարողացավ բեռնել այս մոդելը։ Կրկին փորձեք կամ ընտրեք այլ մոդել։",
     "modelLoadFailedTitle": "Մոդելը չբեռնվեց",
     "noModelSelected": "Ներբեռնեք կամ ընտրեք մոդել Կարգավորումներ > Մոդելներ բաժնում։",
     "noModelSelectedTitle": "Մոդել ընտրված չէ",
@@ -951,7 +962,7 @@
     "pasteFailedTitle": "Տեքստը չտեղադրվեց",
     "pasteFailed": "Տեքստը չհաջողվեց տեղադրել ակտիվ հավելվածում։",
     "pasteBlockedElevatedTitle": "Չի տեղադրվում ադմին հավելվածում",
-    "pasteBlockedElevated": "Ակտիվ հավելվածն աշխատում է ադմինիստրատորի իրավունքներով, ուստի Handy-ն չի կարող տեքստ տեղադրել դրանում։ Կարող եք պատճենել տառադարձումը Պատմությունից։",
+    "pasteBlockedElevated": "Ակտիվ հավելվածն աշխատում է ադմինիստրատորի իրավունքներով, ուստի murmur-ն չի կարող տեքստ տեղադրել դրանում։ Կարող եք պատճենել տառադարձումը Պատմությունից։",
     "postProcessFailedTitle": "Տեղադրվեց առանց հետմշակման",
     "postProcessFailed": "Հետմշակումը չավարտվեց, ուստի տառադարձումը տեղադրվեց ինչպես կա։",
     "filePostProcessFailedTitle": "Տառադարձվեց առանց հետմշակման",
@@ -968,11 +979,11 @@
   },
   "appLanguage": {
     "title": "Հավելվածի լեզու",
-    "description": "Փոխել Handy-ի միջերեսի լեզուն"
+    "description": "Փոխել murmur-ի միջերեսի լեզուն"
   },
   "theme": {
     "title": "Հավելվածի թեմա",
-    "description": "Ընտրեք՝ Handy-ն հետևի համակարգի թեմային, թե մնա բաց կամ մուգ",
+    "description": "Ընտրեք՝ murmur-ն հետևի համակարգի թեմային, թե մնա բաց կամ մուգ",
     "options": {
       "system": "Համակարգային",
       "light": "Բաց",
@@ -994,5 +1005,100 @@
     "learnMore": "Ինչպես ուղղել",
     "recorderBlocked": "Այս պահին հնարավոր չէ գրանցել դյուրանցումներ — macOS-ի Secure Input-ն արգելափակում է ստեղների իրադարձությունները։ Նախ լուծեք Secure Input-ի խնդիրը։",
     "dismiss": "Փակել"
+  },
+  "meetings": {
+    "record": {
+      "title": "Recording",
+      "namePlaceholder": "Meeting name (optional)",
+      "start": "Record a meeting",
+      "stop": "Stop",
+      "untitled": "Untitled meeting",
+      "hint": "Two tracks: your microphone, and the sound the computer plays. When you stop, the meeting is transcribed, then summarized if a text model is set up.",
+      "trackProblem": "The device stopped, trying again",
+      "trackSilent": "No sound on this track",
+      "missing": "Track not recorded: {{tracks}}"
+    },
+    "jobs": {
+      "title": "In progress",
+      "waiting": "Waiting",
+      "transcribing": "Transcribing the {{track}} track: {{percent}}%",
+      "summarizing": "Writing the summary",
+      "retry": "Try again",
+      "dismiss": "Give up"
+    },
+    "list": {
+      "search": "Search the meetings",
+      "empty": "No meetings yet.",
+      "noMatch": "No meeting matches.",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "noSummary": "no summary",
+      "actionsLeft_one": "{{count}} action left",
+      "actionsLeft_other": "{{count}} actions left"
+    },
+    "templates": {
+      "decisions": "Summary and actions",
+      "general": "Short summary",
+      "equipe": "Team update",
+      "entretien": "Interview",
+      "cours": "Lecture"
+    },
+    "options": {
+      "title": "Meeting settings",
+      "autoSummary": {
+        "title": "Summarize after transcribing",
+        "description": "Writes the summary as soon as the meeting is transcribed, with the text model set up below."
+      },
+      "template": {
+        "title": "Summary form",
+        "description": "The form new meetings' summaries take."
+      },
+      "notesDir": {
+        "title": "Summaries folder",
+        "description": "Each summary is written there as Markdown, never replacing a file.",
+        "choose": "Choose",
+        "clear": "None"
+      },
+      "recordings": {
+        "title": "Recordings",
+        "description": "Each meeting's audio, one file per track. Deleting a meeting does not delete its audio.",
+        "open": "Open folder"
+      },
+      "textModel": {
+        "title": "Summary text model",
+        "description": "The service that writes the summaries: the same one as post-processing. The meeting's text is sent to it."
+      }
+    },
+    "detail": {
+      "back": "Back to the meetings",
+      "rename": "Rename the meeting",
+      "export": "Export",
+      "exportAs": {
+        "md": "Full report (Markdown)",
+        "txt": "Transcript (text)",
+        "srt": "Subtitles (SRT)"
+      },
+      "exported": "Meeting exported",
+      "delete": "Delete",
+      "deleteTitle": "Delete this meeting?",
+      "deleteDescription": "Its file moves to the library's \"corbeille\" folder. The audio stays in the recordings folder.",
+      "cancel": "Cancel",
+      "audio": "Audio",
+      "summary": "Summary",
+      "noSummary": "No summary yet.",
+      "noTextModel": "No text model is set up. Choose a service and a model in the meeting settings.",
+      "summarize": "Write the summary",
+      "summarizeAgain": "Write the summary again",
+      "copyReport": "Copy",
+      "copyTranscript": "Copy the transcript",
+      "copied": "Copied",
+      "actions": "Actions",
+      "voices": "Who was speaking?",
+      "voicesHint": "Click a name to change it everywhere: transcript, summary and actions.",
+      "renameVoice": "Rename {{name}}",
+      "transcript": "Transcript",
+      "noSpeech": "No speech was recognized.",
+      "speakerSeparator": ": "
+    }
   }
 }
