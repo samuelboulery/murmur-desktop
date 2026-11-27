@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { MeetingsSettings } from "@/components/settings";
 import type { OnboardingStep } from "@/components/onboarding/onboardingStore";
 import { EtatVide, Icone, Page } from "@/ui";
 import { Dictees } from "@/ecrans/dictees/Dictees";
 import { Modes } from "@/ecrans/modes/Modes";
 import { EcranModeles } from "@/ecrans/modeles";
 import { EcranReglages } from "@/ecrans/reglages";
+import { Reunions } from "@/ecrans/reunions/Reunions";
 import { SYMBOLES_RUBRIQUES, type Rubrique } from "./navigation";
 
 /** What the Debug page needs from the app: replaying onboarding and migration. */
@@ -16,8 +16,7 @@ export interface OutilsDebug {
   onRunModelMigration: () => void;
 }
 
-// Each section still shows Handy's screen, kept whole inside a `Page`. A
-// rewritten screen lives under src/ecrans/<rubrique>/ and replaces its entry
+// A rewritten screen lives under src/ecrans/<rubrique>/ and replaces its entry
 // in ECRANS below; when the last one is replaced this file only maps
 // sections to screens.
 
@@ -38,36 +37,11 @@ const AVenir = ({ rubrique }: { rubrique: Rubrique }) => {
   );
 };
 
-const Existant = ({
-  rubrique,
-  fixe,
-  children,
-}: {
-  rubrique: Rubrique;
-  fixe?: boolean;
-  children: ReactNode;
-}) => {
-  const { t } = useTranslation("commun");
-  return (
-    <Page
-      titre={t(`rubriques.${rubrique}.titre`)}
-      sousTitre={t(`rubriques.${rubrique}.sousTitre`)}
-      fixe={fixe}
-    >
-      {children}
-    </Page>
-  );
-};
-
 const ECRANS: Record<Rubrique, (outils: OutilsDebug) => ReactNode> = {
   dictees: () => <Dictees />,
   modes: () => <Modes />,
   transcriptions: () => <AVenir rubrique="transcriptions" />,
-  reunions: () => (
-    <Existant rubrique="reunions">
-      <MeetingsSettings />
-    </Existant>
-  ),
+  reunions: () => <Reunions />,
   reglages: (outils) => <EcranReglages outils={outils} />,
   modeles: () => <EcranModeles />,
 };
