@@ -25,7 +25,6 @@ pub mod dictation;
 pub mod export;
 #[allow(dead_code, unused_variables)]
 pub mod files;
-#[allow(dead_code, unused_variables)]
 pub mod history;
 #[allow(dead_code, unused_variables)]
 pub mod library;
@@ -33,7 +32,6 @@ pub mod library;
 pub mod modes;
 #[allow(dead_code, unused_variables)]
 pub mod recording;
-#[allow(dead_code, unused_variables)]
 pub mod settings;
 #[allow(dead_code, unused_variables)]
 pub mod text_model;
