@@ -50,3 +50,15 @@ mute the VM first and keep the microphone closed.
 Do not click "Record a meeting" in the VM: it opens the line-in, and disabling
 that endpoint with `Disable-PnpDevice` does not stop a running app from opening
 it.
+
+## Building murmur-voix (helper binary)
+
+`voix-user.cmd` builds, tests and dumps the dependencies of
+`crates/murmur-voix` for Windows ARM64 (`build.sh voix-user.cmd`). It needs the
+crate in `C:\m\crates\murmur-voix` and the sherpa-onnx archive in
+`C:\m\voix-archive`; models and a test WAV go in `C:\murmur-test\voix`.
+
+State on 2026-11-27: the ARM64 build fails at link time (unresolved
+`__std_find_trivial_1` and 23 more, see the crate README). `voix-x64-user.cmd`
+builds the x86_64 binary instead, which runs emulated in the VM and gives the
+same results as the Mac.

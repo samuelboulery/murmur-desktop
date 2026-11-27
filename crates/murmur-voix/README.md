@@ -189,8 +189,8 @@ Prefer 2: download once, check the SHA-256, build offline.
 | `aarch64-pc-windows-msvc` | `sherpa-onnx-v2.0.3-win-arm64-static-MT-Release-lib.tar.bz2` | 151 255 089 | `5496543fcb89da9cfadb7115669d55677adc35e5e823e0858de2af826e74768c` |
 | `x86_64-pc-windows-msvc`  | `sherpa-onnx-v2.0.3-win-x64-static-MT-Release-lib.tar.bz2`   | 127 590 743 | `2dfaeacf899e8d21584caab54a55933b481b5dccbb3615e92daecc6f0618e781` |
 
-(Hashes as published by the GitHub release on 2026-11-27. Only the macOS one
-was downloaded and checked here.)
+(Hashes as published by the GitHub release on 2026-11-27. The macOS, ARM64 and
+x64 archives were downloaded and checked.)
 
 ### Windows
 
@@ -223,11 +223,34 @@ target\release\murmur-voix.exe --version
 or `onnxruntime.dll`. Copy the crate without its `target/`. Cargo still needs
 crates.io during the build, unless the crates are vendored.
 
-Known risk on Windows, not checked yet: sherpa-onnx takes model paths as
-narrow strings. A path outside the ANSI code page (a user folder with an
-accent, under a non-UTF-8 locale) may fail to load (exit code 1).
+**Windows ARM64 does not link yet (checked 2026-11-27).** The archive and
+models matched their SHA-256 in the table. With MSVC Build Tools 14.44.35207
+(`cargo build --release --locked` from `scripts/vm/voix-user.cmd`) everything
+compiles, then `link.exe` fails with LNK2019 on 24 unresolved symbols
+`__std_find_trivial_1`, `__std_search_1`, `__std_max_element_f_`,
+`__std_replace_1`, `__std_rotate`, `__std_unique_4`... These are the vectorized
+STL helpers that the prebuilt sherpa-onnx objects call. The ARM64 archive was
+built with a newer STL than 14.44: its `libcpmt.lib` holds an almost empty
+ARM64 `vector_algorithms.obj` (1 KB) and the real code only for ARM64EC. Linking
+`libcpmt` explicitly, whole-archive, and `/alternatename` to the `#__std_*`
+names changed nothing. Not tried: the MSVC 14.50 toolset (an opt-in component
+of VS 2022 17.14), which would probably fix it but changes the default toolset
+of the VM, so it needs a decision; or providing the 24 functions ourselves.
 
-Not built on Windows yet.
+**Windows x64 works** (`x86_64-pc-windows-msvc`, built in the same VM with
+`scripts/vm/voix-x64-user.cmd`, run emulated). Binary 18.9 MB, imports only
+system DLLs (`KERNEL32`, `ntdll`, `ADVAPI32`, `bcryptprimitives`, `dbghelp`,
+`SETUPAPI`, `dxgi`, `api-ms-win-core-*`): no VC runtime and no onnxruntime DLL.
+`--version` prints `{"sherpa_onnx":"2.0.3","version":"0.1.0"}`. On the 49.6 s
+dialogue: `analyse` gives the same 8 turns, same speakers and the same
+boundaries to the millisecond as the Mac; `empreintes` gives vectors with
+cosine 1.0000 to the Mac's. 12.9 s for `analyse` (27 s on the first, cold run)
+and 2.5 s for `empreintes`, emulated on 4 cores, so slower than native.
+
+**Accented path works**: models, WAV and spans in a folder named
+`voix é à`, under the ANSI code page 1252 of the VM, give byte-identical
+output (exit code 0). Not tried: characters outside the user's code page
+(Cyrillic, Greek or Turkish letters under a French locale).
 
 ## Models
 
