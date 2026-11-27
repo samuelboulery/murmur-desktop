@@ -30,6 +30,21 @@ settings, models and logs live under `%APPDATA%\fr.murmur.desktop` and
 Headless check, no microphone needed:
 `murmur.exe --transcribe-file some.wav --json`.
 
+## Checking the platform seams in the VM
+
+`murmur.exe --platform-check` prints, as one JSON object, what
+`src-tauri/src/platform/` answers: the processes holding the microphone, the
+foreground app and its window, the number of running apps, the length of the
+selected text (never the text). It opens no device and no window. Run it in
+the user's session, where the desktop and the audio sessions are:
+`build.sh platform-user.cmd`, then read `C:\murmur-test\platform.json`.
+
+`platform-essai-user.cmd` checks the positive paths without a microphone: a
+selection in Notepad (`selected_text_chars` is its length), then the registry
+fallback of `mic_users` with a made-up consent entry for `explorer.exe`, which
+it removes at the end. A real capture session can only be seen with a real
+call: leave that to a person.
+
 ## Checking the meetings in the VM
 
 The VM's sound comes out of the Mac and its line-in is the Mac's microphone:

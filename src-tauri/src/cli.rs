@@ -78,6 +78,12 @@ pub struct CliArgs {
     #[arg(long)]
     pub skip_microphone: bool,
 
+    /// murmur: print as JSON what the system seams answer (microphone users,
+    /// foreground app, number of running apps, length of the selected text)
+    /// and exit. Opens no device and no window.
+    #[arg(long)]
+    pub platform_check: bool,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,

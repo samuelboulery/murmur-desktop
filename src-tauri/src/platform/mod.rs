@@ -122,6 +122,8 @@ pub fn app_name(id: &str) -> String {
         "excel.exe" => Some("Excel"),
         "powerpnt.exe" => Some("PowerPoint"),
         "explorer.exe" => Some("Explorateur de fichiers"),
+        "windowsterminal.exe" => Some("Terminal"),
+        "notepad.exe" => Some("Bloc-notes"),
         _ => None,
     };
     if let Some(name) = known {
@@ -184,7 +186,7 @@ mod tests {
     fn apps_are_named_for_people() {
         assert_eq!(app_name("Teams.exe"), "Microsoft Teams");
         assert_eq!(app_name("ms-teams.exe"), "Microsoft Teams");
-        assert_eq!(app_name("notepad.exe"), "Notepad");
+        assert_eq!(app_name("mspaint.exe"), "Mspaint");
         assert_eq!(app_name("obs64"), "Obs64");
         assert_eq!(app_name(""), "");
     }
