@@ -1,1 +1,204 @@
-{}
+{
+  "annuler": "Cancel",
+  "fermer": "Close",
+  "reessayer": "Try again",
+  "chargement": "Loading…",
+  "recherche": {
+    "ouvrir": "Search",
+    "aide": "Search and replace (Ctrl+Shift+F)",
+    "chercher": "Search",
+    "remplacerPar": "Replace with",
+    "aucun": "0 results",
+    "position": "{{n}} of {{total}}",
+    "suivant": "Next",
+    "remplacer": "Replace",
+    "toutRemplacer": "Replace all",
+    "bilan_one": "{{count}} replacement.",
+    "bilan_other": "{{count}} replacements."
+  },
+  "retour": {
+    "transcriptions": "Transcriptions",
+    "reunions": "Meetings"
+  },
+  "explorateur": "File Explorer",
+  "fichiers": {
+    "choisir": "Transcribe a file",
+    "choisirAide": "An audio or video file to transcribe on this computer",
+    "pistes": "Several tracks…",
+    "pistesAide": "One file per person, transcribed then merged in time order, each line labelled",
+    "filtre": "Audio and video"
+  },
+  "filtres": {
+    "vue": "List view",
+    "tout": "All",
+    "favoris": "Favorites",
+    "type": "Type",
+    "fichiers": "Files",
+    "reunions": "Meetings",
+    "tousTypes": "All types",
+    "etiquette": "Tag",
+    "etiquettes": "Tags"
+  },
+  "tri": {
+    "titre": "List order",
+    "modified": "Modified",
+    "created": "Created",
+    "title": "Title"
+  },
+  "decompte_one": "{{count}} transcription",
+  "decompte_other": "{{count}} transcriptions",
+  "aucunResultat": {
+    "titre": "No results",
+    "texte": "No transcription matches these filters."
+  },
+  "vide": {
+    "titre": "No transcriptions",
+    "texte": "Choose an audio or video file, or drop it here."
+  },
+  "file": {
+    "titre_one": "Queue: {{count}} request",
+    "titre_other": "Queue: {{count}} requests",
+    "pistes_one": "{{noms}}",
+    "pistes_other": "{{count}} tracks: {{noms}}",
+    "transcription": "Transcribing {{nom}}…",
+    "attente": "Waiting",
+    "fini": "Transcription finished",
+    "annulee": "Transcription cancelled",
+    "echec": "Failed: {{message}}",
+    "ouvrir": "Open",
+    "retirer": "Remove"
+  },
+  "ligne": {
+    "mots_one": "{{count}} word",
+    "mots_other": "{{count}} words",
+    "favoris_one": "{{count}} favorite",
+    "favoris_other": "{{count}} favorites"
+  },
+  "menu": {
+    "ouvrir": "Open",
+    "renommer": "Rename…",
+    "reveler": "Show the media in {{gestionnaire}}",
+    "corbeille": "Move to trash…",
+    "actions": "Actions for {{titre}}"
+  },
+  "etiquettes": {
+    "titre": "Tags",
+    "nouvelle": "New tag…",
+    "aide": "A subject, a project, a client. Separate several tags with commas.",
+    "ajouter": "Add",
+    "exemple": "budget, client X"
+  },
+  "renommer": {
+    "titre": "Rename the transcription",
+    "action": "Rename",
+    "champ": "Title"
+  },
+  "corbeille": {
+    "titre": "Move “{{titre}}” to the trash?",
+    "texte": "The transcription goes to the library's trash. The transcribed media is not touched.",
+    "action": "Move to trash"
+  },
+  "erreurs": {
+    "not_found": "Not found.",
+    "busy": "Busy: the item is being processed.",
+    "no_transcription_model": "No transcription model is ready.",
+    "missing_model": "A model is missing.",
+    "io": "Cannot read or write.",
+    "unsupported": "Not supported.",
+    "permission_denied": "Access denied.",
+    "segmentVide": "A segment cannot be empty: delete it instead."
+  },
+  "ouverture": {
+    "echec": "Cannot open the transcription"
+  },
+  "occupe": "This project is being processed: it stays read only until it is done.",
+  "details": {
+    "transcritEn": "transcribed in {{duree}}"
+  },
+  "lecture": {
+    "lire": "Play",
+    "pause": "Pause",
+    "position": "Playback position",
+    "plusLent": "Slower playback",
+    "plusRapide": "Faster playback",
+    "vitesse": "Playback speed {{v}}",
+    "impossible": "Cannot play: {{chemin}}"
+  },
+  "affichage": {
+    "titre": "View and edit",
+    "millisecondes": "Milliseconds",
+    "suivre": "Follow playback",
+    "favorisSeuls": "Favorites only",
+    "tout": "Everyone",
+    "personne": "Person shown: {{nom}}",
+    "renommer": "Rename {{nom}}…",
+    "renommerTitre": "Rename “{{nom}}”"
+  },
+  "edition": {
+    "phrases": "Merge into sentences",
+    "nettoyer": "Clean up the text",
+    "decaler": "Shift everything by {{decalage}}",
+    "annuler": "Undo the edit",
+    "annulerAide": "Undo the last edit (Ctrl+Z)"
+  },
+  "segments": {
+    "liste": "Transcript segments",
+    "aucun": "No speech recognized",
+    "aucunVisible": "No segment matches this view"
+  },
+  "segment": {
+    "retirerFavori": "Remove from favorites",
+    "ajouterFavori": "Add to favorites",
+    "nouveauLocuteur": "New person…",
+    "retirerLocuteur": "Remove the person",
+    "assigner": "Assign",
+    "fusionner": "Merge with the next one",
+    "debut": "Start {{decalage}}",
+    "fin": "End {{decalage}}",
+    "inserer": "Add a segment after",
+    "supprimer": "Delete the segment",
+    "supprimerTout": "Delete all occurrences",
+    "lireDepuis": "Play from {{heure}}",
+    "champ": "Segment {{rang}}",
+    "locuteur": "Person",
+    "plus": "More actions"
+  },
+  "export": {
+    "titre": "Export",
+    "format": {
+      "txt": "Text .txt",
+      "md": "Markdown .md",
+      "srt": "Subtitles .srt",
+      "vtt": "Subtitles .vtt",
+      "docx": "Word .docx",
+      "json": "Segments .json",
+      "csv": "Spreadsheet .csv",
+      "html": "Web page .html",
+      "perso": "Custom format .txt"
+    },
+    "apercu": "Preview the custom format…",
+    "apercuTitre": "Custom format preview",
+    "apercuAide": "Template set in the Models section.",
+    "aCote": "Write next to the media",
+    "mots": "Segments and timed words .json",
+    "ecrit": "Written to {{chemin}}",
+    "copie": "Transcript copied.",
+    "copieEchec": "Cannot copy.",
+    "rienAExporter": "Nothing to export.",
+    "copier": "Copy",
+    "copierReunion": "Copy the transcript"
+  },
+  "depot": {
+    "titre": "Drop to transcribe",
+    "texte": "The file joins the transcription queue.",
+    "plusieurs_one": "{{count}} file dropped",
+    "plusieurs_other": "{{count}} files dropped",
+    "question": "How to transcribe them?",
+    "projets": "One project per file",
+    "projetsAide": "Each file gets its own transcription.",
+    "pistes": "The tracks of one project",
+    "pistesAide": "One file per person, merged in time order, each line labelled.",
+    "transcrire": "Transcribe"
+  },
+  "rechercheInvite": "Title, tag or text"
+}

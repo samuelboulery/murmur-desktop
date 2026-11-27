@@ -1,1 +1,204 @@
-{}
+{
+  "annuler": "Annuler",
+  "fermer": "Fermer",
+  "reessayer": "Réessayer",
+  "chargement": "Chargement…",
+  "recherche": {
+    "ouvrir": "Rechercher",
+    "aide": "Rechercher et remplacer (Ctrl+Maj+F)",
+    "chercher": "Rechercher",
+    "remplacerPar": "Remplacer par",
+    "aucun": "0 résultat",
+    "position": "{{n}} sur {{total}}",
+    "suivant": "Suivant",
+    "remplacer": "Remplacer",
+    "toutRemplacer": "Tout remplacer",
+    "bilan_one": "{{count}} remplacement.",
+    "bilan_other": "{{count}} remplacements."
+  },
+  "retour": {
+    "transcriptions": "Transcriptions",
+    "reunions": "Réunions"
+  },
+  "explorateur": "l'Explorateur",
+  "fichiers": {
+    "choisir": "Transcrire un fichier",
+    "choisirAide": "Un fichier audio ou vidéo à transcrire sur cet ordinateur",
+    "pistes": "Plusieurs pistes…",
+    "pistesAide": "Un fichier par personne, transcrits puis fusionnés dans l'ordre du temps, chaque ligne étiquetée",
+    "filtre": "Audio et vidéo"
+  },
+  "filtres": {
+    "vue": "Affichage de la liste",
+    "tout": "Tout",
+    "favoris": "Favoris",
+    "type": "Type",
+    "fichiers": "Fichiers",
+    "reunions": "Réunions",
+    "tousTypes": "Tous les types",
+    "etiquette": "Étiquette",
+    "etiquettes": "Étiquettes"
+  },
+  "tri": {
+    "titre": "Ordre de la liste",
+    "modified": "Modifié",
+    "created": "Créé",
+    "title": "Titre"
+  },
+  "decompte_one": "{{count}} transcription",
+  "decompte_other": "{{count}} transcriptions",
+  "aucunResultat": {
+    "titre": "Aucun résultat",
+    "texte": "Aucune transcription ne correspond à ces filtres."
+  },
+  "vide": {
+    "titre": "Aucune transcription",
+    "texte": "Choisissez un fichier audio ou vidéo, ou déposez-le ici."
+  },
+  "file": {
+    "titre_one": "File d'attente : {{count}} demande",
+    "titre_other": "File d'attente : {{count}} demandes",
+    "pistes_one": "{{noms}}",
+    "pistes_other": "{{count}} pistes : {{noms}}",
+    "transcription": "Transcription de {{nom}}…",
+    "attente": "En attente",
+    "fini": "Transcription terminée",
+    "annulee": "Transcription annulée",
+    "echec": "Échec : {{message}}",
+    "ouvrir": "Ouvrir",
+    "retirer": "Retirer"
+  },
+  "ligne": {
+    "mots_one": "{{count}} mot",
+    "mots_other": "{{count}} mots",
+    "favoris_one": "{{count}} favori",
+    "favoris_other": "{{count}} favoris"
+  },
+  "menu": {
+    "ouvrir": "Ouvrir",
+    "renommer": "Renommer…",
+    "reveler": "Afficher le média dans {{gestionnaire}}",
+    "corbeille": "Mettre à la corbeille…",
+    "actions": "Actions pour {{titre}}"
+  },
+  "etiquettes": {
+    "titre": "Étiquettes",
+    "nouvelle": "Nouvelle étiquette…",
+    "aide": "Un sujet, un projet, un client. Plusieurs étiquettes se séparent par des virgules.",
+    "ajouter": "Ajouter",
+    "exemple": "budget, client X"
+  },
+  "renommer": {
+    "titre": "Renommer la transcription",
+    "action": "Renommer",
+    "champ": "Titre"
+  },
+  "corbeille": {
+    "titre": "Mettre « {{titre}} » à la corbeille ?",
+    "texte": "La transcription va dans la corbeille de la bibliothèque. Le média transcrit n'est pas touché.",
+    "action": "Mettre à la corbeille"
+  },
+  "erreurs": {
+    "not_found": "Introuvable.",
+    "busy": "Occupé : l'élément est en cours de traitement.",
+    "no_transcription_model": "Aucun modèle de transcription n'est prêt.",
+    "missing_model": "Un modèle manque.",
+    "io": "Lecture ou écriture impossible.",
+    "unsupported": "Non pris en charge.",
+    "permission_denied": "Accès refusé.",
+    "segmentVide": "Un segment ne peut pas être vide : supprimez-le plutôt."
+  },
+  "ouverture": {
+    "echec": "Transcription impossible à ouvrir"
+  },
+  "occupe": "Ce projet est en cours de traitement : il reste en lecture seule jusqu'à la fin.",
+  "details": {
+    "transcritEn": "transcrit en {{duree}}"
+  },
+  "lecture": {
+    "lire": "Lire",
+    "pause": "Pause",
+    "position": "Position de lecture",
+    "plusLent": "Lecture plus lente",
+    "plusRapide": "Lecture plus rapide",
+    "vitesse": "Vitesse de lecture {{v}}",
+    "impossible": "Lecture impossible : {{chemin}}"
+  },
+  "affichage": {
+    "titre": "Affichage et édition",
+    "millisecondes": "Millisecondes",
+    "suivre": "Suivre la lecture",
+    "favorisSeuls": "Favoris seuls",
+    "tout": "Tout le monde",
+    "personne": "Personne affichée : {{nom}}",
+    "renommer": "Renommer {{nom}}…",
+    "renommerTitre": "Renommer « {{nom}} »"
+  },
+  "edition": {
+    "phrases": "Fusionner en phrases",
+    "nettoyer": "Nettoyer le texte",
+    "decaler": "Tout décaler de {{decalage}}",
+    "annuler": "Annuler la modification",
+    "annulerAide": "Annuler la dernière modification (Ctrl+Z)"
+  },
+  "segments": {
+    "liste": "Segments de la transcription",
+    "aucun": "Aucune parole reconnue",
+    "aucunVisible": "Aucun segment ne correspond à cet affichage"
+  },
+  "segment": {
+    "retirerFavori": "Retirer des favoris",
+    "ajouterFavori": "Ajouter aux favoris",
+    "nouveauLocuteur": "Nouvelle personne…",
+    "retirerLocuteur": "Retirer la personne",
+    "assigner": "Assigner",
+    "fusionner": "Fusionner avec le suivant",
+    "debut": "Début {{decalage}}",
+    "fin": "Fin {{decalage}}",
+    "inserer": "Ajouter un segment après",
+    "supprimer": "Supprimer le segment",
+    "supprimerTout": "Supprimer toutes les occurrences",
+    "lireDepuis": "Lire depuis {{heure}}",
+    "champ": "Segment {{rang}}",
+    "locuteur": "Personne",
+    "plus": "Autres actions"
+  },
+  "export": {
+    "titre": "Exporter",
+    "format": {
+      "txt": "Texte .txt",
+      "md": "Markdown .md",
+      "srt": "Sous-titres .srt",
+      "vtt": "Sous-titres .vtt",
+      "docx": "Word .docx",
+      "json": "Segments .json",
+      "csv": "Tableur .csv",
+      "html": "Page web .html",
+      "perso": "Format personnalisé .txt"
+    },
+    "apercu": "Aperçu du format personnalisé…",
+    "apercuTitre": "Aperçu du format personnalisé",
+    "apercuAide": "Modèle réglé dans la rubrique Modèles.",
+    "aCote": "Écrire à côté du média",
+    "mots": "Segments et mots horodatés .json",
+    "ecrit": "Écrit dans {{chemin}}",
+    "copie": "Transcription copiée.",
+    "copieEchec": "Copie impossible.",
+    "rienAExporter": "Rien à exporter.",
+    "copier": "Copier",
+    "copierReunion": "Copier la transcription"
+  },
+  "depot": {
+    "titre": "Déposez pour transcrire",
+    "texte": "Le fichier rejoint la file d'attente des transcriptions.",
+    "plusieurs_one": "{{count}} fichier déposé",
+    "plusieurs_other": "{{count}} fichiers déposés",
+    "question": "Comment les transcrire ?",
+    "projets": "Un projet par fichier",
+    "projetsAide": "Chaque fichier a sa transcription.",
+    "pistes": "Les pistes d'un même projet",
+    "pistesAide": "Un fichier par personne, fusionnés dans l'ordre du temps, chaque ligne étiquetée.",
+    "transcrire": "Transcrire"
+  },
+  "rechercheInvite": "Titre, étiquette ou texte"
+}
