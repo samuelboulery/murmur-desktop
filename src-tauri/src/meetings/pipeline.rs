@@ -267,6 +267,9 @@ fn summarize_with(
     let vocabulary = known_terms(settings);
     let mut options = SummaryOptions::new(&project.language, limit);
     options.template = template;
+    // The `perso` template reads the user's own instructions
+    // (`consigneCompteRendu`, Traitements.swift); other templates ignore them.
+    options.custom = &settings.murmur.meeting.summary_instructions;
     options.notes = project.notes.as_deref();
     options.vocabulary = &vocabulary;
 
@@ -539,5 +542,27 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(project.summary.is_none());
+    }
+
+    #[test]
+    fn the_own_instructions_reach_the_perso_template() {
+        let mut settings = AppSettings::default();
+        settings.murmur.meeting.summary_instructions = "trois lignes, ton neutre".into();
+        let mut project = Project::new("Point", "fr", Utc::now());
+        project.segments = vec![Segment::new("Moi : On avance.", 0, 4)];
+        let sent = std::cell::RefCell::new(Vec::new());
+        summarize_with(
+            &settings,
+            &mut project,
+            Template::Custom,
+            false,
+            |_, _| {},
+            |instructions, _| {
+                sent.borrow_mut().push(instructions.to_string());
+                Ok("Fait.".into())
+            },
+        )
+        .unwrap();
+        assert!(sent.borrow()[0].contains("trois lignes, ton neutre"));
     }
 }

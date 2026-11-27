@@ -150,7 +150,7 @@ pub fn forget_known_person(name: String) -> ApiResult<()> {
 #[tauri::command]
 #[specta::specta]
 pub fn list_summary_templates() -> ApiResult<Vec<SummaryTemplate>> {
-    Err(not_implemented("list_summary_templates"))
+    Ok(super::questions::templates())
 }
 
 /// Asks the text model for a title, renames the project and returns the
@@ -158,8 +158,8 @@ pub fn list_summary_templates() -> ApiResult<Vec<SummaryTemplate>> {
 /// text model is taken by a job.
 #[tauri::command]
 #[specta::specta]
-pub fn title_meeting(id: String) -> ApiResult<String> {
-    Err(not_implemented("title_meeting"))
+pub async fn title_meeting(app: tauri::AppHandle, id: String) -> ApiResult<String> {
+    super::questions::title_meeting_async(app, id).await
 }
 
 /// Answers a free question from the project's text alone, in the project's
@@ -168,8 +168,8 @@ pub fn title_meeting(id: String) -> ApiResult<String> {
 /// `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
 #[tauri::command]
 #[specta::specta]
-pub fn ask_meeting(id: String, question: String) -> ApiResult<String> {
-    Err(not_implemented("ask_meeting"))
+pub async fn ask_meeting(app: tauri::AppHandle, id: String, question: String) -> ApiResult<String> {
+    super::questions::ask_meeting_async(app, id, question).await
 }
 
 /// A passage the answer to `ask_meetings` cites as `[n]`.
@@ -199,8 +199,8 @@ pub struct MeetingsAnswer {
 /// `InvalidInput` for an empty question; `NoTextModel`; `Busy`.
 #[tauri::command]
 #[specta::specta]
-pub fn ask_meetings(question: String) -> ApiResult<MeetingsAnswer> {
-    Err(not_implemented("ask_meetings"))
+pub async fn ask_meetings(app: tauri::AppHandle, question: String) -> ApiResult<MeetingsAnswer> {
+    super::questions::ask_meetings_async(app, question).await
 }
 
 /// Seam for workstream L, not a command: call it after every save of a
