@@ -57,7 +57,7 @@ interface OnboardingState extends Persisted {
   reset: (preview: boolean) => void;
 }
 
-const STORAGE_KEY = "handy.onboarding";
+const STORAGE_KEY = "murmur.onboarding";
 
 const fresh = (): Persisted => ({
   step: "welcome",

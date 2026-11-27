@@ -8,7 +8,6 @@ import {
   type SupportedLanguageCode,
 } from "../../i18n";
 import { useSettings } from "@/hooks/useSettings";
-import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 
 interface AppLanguageSelectorProps {
   descriptionMode?: "inline" | "tooltip";
@@ -27,7 +26,7 @@ export const AppLanguageSelector: React.FC<AppLanguageSelectorProps> =
       value: lang.code,
       label: (
         <>
-          <span lang={lang.code} className={cjkSubsetFont(lang.nativeName)}>
+          <span lang={lang.code}>
             {lang.nativeName}
           </span>{" "}
           ({lang.name})

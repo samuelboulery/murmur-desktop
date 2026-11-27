@@ -11,7 +11,6 @@ import { useSettings } from "@/hooks/useSettings";
 import { useShortcutCapture } from "@/hooks/useShortcutCapture";
 import { type OSType, spaceDoesNotClick } from "@/lib/utils/keyboard";
 import { prefersReducedMotion } from "@/lib/utils/motion";
-import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 import { Button } from "../../ui/Button";
 import { CapturedKeys, captureHintKey, Keycaps } from "../../shared/Keycaps";
 import { DesktopBar } from "../DesktopBar";
@@ -256,7 +255,7 @@ const DemoLaptop: React.FC<{
                   key={landKey}
                   dir="auto"
                   lang={lang}
-                  className={`${landed ? "demo-landed" : ""} ${cjkSubsetFont(text) ?? ""}`}
+                  className={`${landed ? "demo-landed" : ""}`}
                 >
                   {text}
                 </span>
@@ -285,8 +284,7 @@ const DemoLaptop: React.FC<{
             <svg width="14" height="20" viewBox="0 0 11 16" aria-hidden="true">
               <path
                 d="M1 1v12.2l3-2.9 1.9 4.5 2-.9-1.9-4.4h4.1z"
-                fill="#111"
-                stroke="#fff"
+                className="fill-fond-obsidienne stroke-blanc"
                 strokeWidth="1.1"
                 strokeLinejoin="round"
               />

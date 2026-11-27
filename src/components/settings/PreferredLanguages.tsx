@@ -6,7 +6,6 @@ import { suggestedLanguages } from "@/lib/utils/languageSuggestions";
 import { isWeakLanguage } from "@/lib/models/catalog";
 import { useSettings } from "../../hooks/useSettings";
 import { isComposingKeyEvent } from "@/lib/utils/keyboard";
-import { cjkSubsetFont } from "@/lib/utils/cjkFont";
 import { languageList } from "../../lib/constants/languages";
 
 interface PreferredLanguagesProps {
@@ -174,7 +173,7 @@ const LanguageMenu: React.FC<{
             >
               <span
                 lang={l.code}
-                className={`shrink-0 ${picked ? "font-semibold" : ""} ${cjkSubsetFont(l.native) ?? ""}`}
+                className={`shrink-0 ${picked ? "font-semibold" : ""}`}
               >
                 {l.native}
               </span>
