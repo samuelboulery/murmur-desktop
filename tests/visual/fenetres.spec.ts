@@ -508,3 +508,85 @@ test.describe("carnet", () => {
     await capturer(page, "carnet-vide", false);
   });
 });
+
+// ---------------------------------------------------------------- panneau
+
+test.describe("panneau", () => {
+  test("au repos, modes et dernière dictée", async ({ page }) => {
+    await ouvrir(page, "panneau");
+    await emettre(
+      page,
+      "hud-state",
+      hud({ state: "hidden" }, { mode_name: null }),
+    );
+    await expect(page.getByText("Prêt à dicter en français.")).toBeVisible();
+    await expect(page.getByText("Maintenir Ctrl+Espace")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Message" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByText("Je confirme le rendez-vous")).toBeVisible();
+    await page
+      .locator('[data-fenetre="panneau"]')
+      .screenshot({ path: `${DOSSIER}/fenetre-panneau-repos.png` });
+    expect(await rouges(page)).toEqual([]);
+    expect(await ambres(page)).toEqual([]);
+    const hauteur = await page
+      .locator('[data-fenetre="panneau"]')
+      .evaluate((e) => e.getBoundingClientRect().height);
+    console.log(`panneau au repos : ${Math.round(hauteur)} px de haut`);
+
+    await page.getByRole("button", { name: "Copier" }).click();
+    await expect(page.getByRole("button", { name: "Copié" })).toBeVisible();
+    await page.getByRole("button", { name: "Courriel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Courriel" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(await commandesSansFixture(page)).toEqual([]);
+  });
+
+  test("réunion en cours, écoute", async ({ page }) => {
+    await ouvrir(page, "panneau");
+    await emettre(page, "meetings-state", {
+      recording: {
+        title: "",
+        elapsed_secs: 767,
+        tracks: [],
+        missing: [],
+        paused: false,
+      },
+      jobs: [],
+      revision: 2,
+    });
+    await emettre(
+      page,
+      "hud-state",
+      hud(
+        { state: "listening", locked: false },
+        { listening_since_ms: Date.now() },
+      ),
+    );
+    await expect(
+      page.getByRole("button", { name: /Arrêter l'enregistrement/ }),
+    ).toContainText("12:47");
+    await expect(page.getByText("Écoute…")).toBeVisible();
+    await page
+      .locator('[data-fenetre="panneau"]')
+      .screenshot({ path: `${DOSSIER}/fenetre-panneau-reunion.png` });
+    expect((await ambres(page)).length).toBeGreaterThan(0);
+  });
+
+  test("erreur de la dictée", async ({ page }) => {
+    await ouvrir(page, "panneau");
+    await emettre(
+      page,
+      "hud-state",
+      hud({ state: "error", message: "Micro perdu. Rebranchez-le." }),
+    );
+    await expect(page.getByText("Micro perdu.", { exact: true })).toBeVisible();
+    await page
+      .locator('[data-fenetre="panneau"]')
+      .screenshot({ path: `${DOSSIER}/fenetre-panneau-erreur.png` });
+    expect(await ambres(page)).toEqual([]);
+  });
+});

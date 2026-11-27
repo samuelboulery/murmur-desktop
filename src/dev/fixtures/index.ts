@@ -8,6 +8,7 @@ import { settings } from "./reglages";
 import { meetings, meetingsState } from "./reunions";
 import {
   ajouterNote,
+  dernieresDictees,
   hudState,
   modes,
   murmurSettings,
@@ -91,6 +92,9 @@ export const commandFixtures: CommandFixtures = {
   getHudState: hudState,
   listModes: () => ({ modes, active_id: murmurSettings.active_mode_id }),
   getMurmurSettings: () => murmurSettings,
+  setActiveMode: ok,
+  listDictations: () => dernieresDictees,
+  copyDictation: ok,
   getPastilleState: () => pastilleState,
   answerMeetingProposal: ({ answer }) =>
     answer === "never_for_app" ? pasEncore("answer_meeting_proposal")() : null,
@@ -105,9 +109,11 @@ export const commandFixtures: CommandFixtures = {
   pastilleDragEnded: () => "top_center",
   getMeetingNotebook: () => notebook,
   addMeetingNote: ({ text }) => ajouterNote(text),
+  startMeeting: ok,
   openMainWindow: ok,
   openWindow: ok,
   closeWindow: ok,
+  quitApp: ok,
 };
 
 /** Plugin commands, by their full name ("plugin:window|is_decorated"). */
