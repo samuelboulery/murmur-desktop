@@ -16,6 +16,8 @@ pub mod recovery;
 pub mod summary;
 mod text;
 pub mod tracks;
+pub mod voiceprints;
+pub mod voices;
 
 pub use library::{
     Action, DetailedSegment, Library, LibraryError, MeetingInfo, Project, SavedTranslation,
