@@ -275,6 +275,9 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
+    /// murmur: held by the file queue (`api::files`) while it transcribes,
+    /// apart from `job_active` so the two queues never release each other's hold.
+    file_job_active: Arc<AtomicBool>,
     /// murmur's spoken-language detector, loaded in this process on first
     /// use and unloaded with the model.
     language_detector: Arc<LanguageDetector>,
@@ -298,6 +301,7 @@ impl TranscriptionManager {
             next_stream_worker_id: Arc::new(AtomicU64::new(1)),
             active_stream_worker: Arc::new(AtomicU64::new(0)),
             job_active: Arc::new(AtomicBool::new(false)),
+            file_job_active: Arc::new(AtomicBool::new(false)),
             language_detector: Arc::new(LanguageDetector::default()),
         };
 
@@ -780,7 +784,12 @@ impl TranscriptionManager {
 
     /// Whether a file job is queued or running, which holds the model.
     pub fn job_active(&self) -> bool {
-        self.job_active.load(Ordering::Acquire)
+        self.job_active.load(Ordering::Acquire) || self.file_job_active.load(Ordering::Acquire)
+    }
+
+    /// The file queue's hold on the model, see `file_job_active`.
+    pub fn set_file_job_active(&self, active: bool) {
+        self.file_job_active.store(active, Ordering::Release);
     }
 
     pub fn set_job_active(&self, active: bool) {
@@ -1069,14 +1078,15 @@ impl TranscriptionManager {
         // included) stops every run of this transcription.
         let mark = self.engine.cancel_mark();
         self.touch_activity();
-        let batch = self.batch_context(&audio)?;
+        let batch = self.batch_context(&audio, None)?;
         self.transcribe_cpp(mark, batch, audio)
     }
 
     /// Waits out any model load, then reads what a batch transcription of
     /// `audio` runs with: the loaded model, the settings, and the language
-    /// resolved for it.
-    fn batch_context(&self, audio: &[f32]) -> Result<BatchContext> {
+    /// resolved for it. `language` overrides the dictation's language for this
+    /// run (see `with_language`).
+    fn batch_context(&self, audio: &[f32], language: Option<&str>) -> Result<BatchContext> {
         {
             let mut is_loading = self.is_loading.lock().unwrap();
             while *is_loading {
@@ -1087,7 +1097,7 @@ impl TranscriptionManager {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
 
-        let settings = get_settings(&self.app_handle);
+        let settings = with_language(get_settings(&self.app_handle), language);
         // Validate against the model that's actually loaded (which can differ
         // from settings.selected_model when a caller loaded a specific model —
         // e.g. the --transcribe-file path's --model), not the persisted
@@ -1259,6 +1269,18 @@ struct RunOutcome {
     text: String,
     /// The language the model itself detected, if it reported one.
     model_detected_language: Option<String>,
+}
+
+/// murmur: the settings a run uses when its caller picked a language of its
+/// own (the files', as the Mac's `langueFichiers`). `None`, empty or "auto"
+/// keeps the dictation's language.
+pub(crate) fn with_language(mut settings: AppSettings, language: Option<&str>) -> AppSettings {
+    if let Some(language) = language.map(str::trim) {
+        if !language.is_empty() && language != "auto" {
+            settings.selected_language = language.to_string();
+        }
+    }
+    settings
 }
 
 /// One transcription's final text: its output language resolved, then
@@ -2053,6 +2075,16 @@ mod tests {
 
     fn languages(codes: &[&str]) -> Vec<String> {
         codes.iter().map(|code| (*code).to_string()).collect()
+    }
+
+    #[test]
+    fn a_files_language_replaces_the_dictations_unless_auto() {
+        let base = crate::settings::get_default_settings();
+        let kept = base.selected_language.clone();
+        for none in [None, Some(""), Some("auto"), Some("  ")] {
+            assert_eq!(with_language(base.clone(), none).selected_language, kept);
+        }
+        assert_eq!(with_language(base, Some("es")).selected_language, "es");
     }
 
     #[test]
