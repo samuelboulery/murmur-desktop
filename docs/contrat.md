@@ -124,16 +124,25 @@ audio retention, `meeting_template`, `meeting_notes_dir`,
 | Command | Does | Called from |
 | --- | --- | --- |
 | `get_hud_state() -> HudState` | the HUD now, for a window that opens late | HUD, panneau, Dictations |
+| `get_engine_state() -> EngineState` | the transcription engine now | panneau, Dictations |
 
 Events:
-- `HudState { phase, mode_name, preview, mode_list, listening_since_ms, audio_ms }`
+- `HudState { phase, mode_name, mode_id, preview, mode_list, listening_since_ms, audio_ms }`
   on every change, to every window. `phase`: `hidden`, `listening { locked }`,
   `transcribing`, `formatting`, `error { message }` (3 s, split at the first
   ". " into title and detail). `mode_name` is null for a raw mode (no chip, no
-  tint, as on the Mac). `mode_list`: show the list of modes for 2 s after
+  tint, as on the Mac); `mode_id` is the dictation's mode, raw ones included,
+  and marks it in the list. `mode_list`: show the list of modes for 2 s after
   `next_mode` during a dictation.
 - `HudLevel { level }` 0 to 1, at most 30 a second, to `recording_overlay`
   only; 22 bars.
+- `EngineState { status, model_name }` when it changes, to every window
+  (the Mac's `EtatApp.Moteur`). `status` (`state` tag): `missing` (no model
+  selected or not on disk), `loading`, `ready` (loaded, or loads at the first
+  press), `busy` (transcribing a dictation or a history retry),
+  `failed { message }` (the last load, Handy's English reason). Followed from
+  Handy's `model-state-changed`, `model-download-complete`, `model-deleted`,
+  `models-updated` and the HUD.
 
 Kept from Handy: `cancel_operation` (Esc), `change_binding`,
 `change_shortcut_activation_setting`, `update_text_replacements` (max 200,
@@ -169,6 +178,15 @@ pressed mode shortcut, then the first mode whose `apps` holds
 
 Event `ModesChanged { modes, active_id }`. `AppRef { id, name }`: `id` is the
 lowercase executable on Windows (`outlook.exe`), the bundle id on macOS.
+
+A mode's `shortcut` is a global shortcut (binding id `mode:<id>`, in
+`shortcut/murmur.rs`), set at startup and after every change of the modes or
+the settings, lifted by `suspend_all_bindings`. As on the Mac
+(`Coordinateur.basculer`): a press opens a dictation in that mode, the next
+press pastes it, whatever hold-or-toggle says; ignored while the text is
+finished. A shortcut already taken (dictation, next mode, another mode,
+marker, notebook; `option` and `alt` are one) or that the keyboard backend
+cannot register is refused with `invalid_input`.
 
 To retire (modes replace them): `change_post_process_enabled_setting`,
 `add_post_process_prompt`, `update_post_process_prompt`,
@@ -235,6 +253,10 @@ Events:
   marker, silent, starting, recording.
 - `NotebookChanged { lines: { id, position_ms, text | null }[] }`, null text is
   a marker.
+
+`meeting.marker_shortcut` and `notebook_shortcut` are set while a meeting
+records only (`add_meeting_marker`, `toggle_notebook`), and removed when it
+stops however it stops, so the keys stay free for other apps otherwise.
 
 Kept (`meetings::commands`): `get_meetings_state`, `stop_meeting_recording`,
 `retry_meeting_job`, `dismiss_meeting_job`, `open_meeting_recordings_folder`,
@@ -380,7 +402,8 @@ To retire: `meeting_text`, `export_meeting`, `meeting_file_name`.
 Labels: `main`, `recording_overlay` (HUD), `pastille`, `carnet`, `panneau`.
 Small windows are created hidden at startup and styled by
 `platform::style_window` (no taskbar button, no focus except the carnet,
-hidden from capture). Carnet: 380 x 460, min 300 x 220, frame kept.
+hidden from capture). The HUD lets every click through
+(`set_ignore_cursor_events`), as the Mac's does: it has no button. Carnet: 380 x 460, min 300 x 220, frame kept.
 
 | Command | Does | Errors | Called from |
 | --- | --- | --- | --- |

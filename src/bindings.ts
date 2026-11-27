@@ -1265,6 +1265,17 @@ async getHudState() : Promise<Result<HudState, ApiError>> {
 }
 },
 /**
+ * The engine now, for a window that opens after the last `EngineState`.
+ */
+async getEngineState() : Promise<Result<EngineState, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_engine_state") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The modes and the active one.
  */
 async listModes() : Promise<Result<ModesChanged, ApiError>> {
@@ -2248,6 +2259,7 @@ async quitApp() : Promise<Result<null, ApiError>> {
 
 export const events = __makeEvents__<{
 dictationHistoryChanged: DictationHistoryChanged,
+engineState: EngineState,
 fileJobsChanged: FileJobsChanged,
 historyUpdatePayload: HistoryUpdatePayload,
 hudLevel: HudLevel,
@@ -2269,6 +2281,7 @@ transcriptionCompleteEvent: TranscriptionCompleteEvent,
 transcriptionJob: TranscriptionJob
 }>({
 dictationHistoryChanged: "dictation-history-changed",
+engineState: "engine-state",
 fileJobsChanged: "file-jobs-changed",
 historyUpdatePayload: "history-update-payload",
 hudLevel: "hud-level",
@@ -2734,6 +2747,41 @@ export type EditOp =
  */
 { op: "clean" }
 /**
+ * The engine's state, emitted to every window when it changes.
+ */
+export type EngineState = { status: EngineStatus; 
+/**
+ * Displayed name of the selected transcription model, if it is known.
+ */
+model_name: string | null }
+/**
+ * Where the transcription model stands, as the Dictations screen and the
+ * panel say it (`VuePrincipale.libelle`).
+ */
+export type EngineStatus = 
+/**
+ * No transcription model is selected, or its file is not on disk:
+ * nothing can be dictated.
+ */
+{ state: "missing" } | 
+/**
+ * The model is loading into memory.
+ */
+{ state: "loading" } | 
+/**
+ * A press dictates: the model is loaded, or loads at the first press.
+ */
+{ state: "ready" } | 
+/**
+ * The model is transcribing (a dictation, or a file of the history).
+ */
+{ state: "busy" } | 
+/**
+ * The last load failed, with Handy's reason; the next press tries
+ * again.
+ */
+{ state: "failed"; message: string }
+/**
  * The export formats of the menus, with the Mac's raw values.
  */
 export type ExportFormat = "txt" | 
@@ -2914,6 +2962,11 @@ export type HudState = { phase: HudPhase;
  * tint ever).
  */
 mode_name: string | null; 
+/**
+ * Id of the mode of this dictation, raw ones included, for marking it
+ * in the list of modes (`mode_list`). `None` when hidden.
+ */
+mode_id: string | null; 
 /**
  * The text recognized so far, when the model streams; the HUD shows its
  * last two lines. `None` otherwise.

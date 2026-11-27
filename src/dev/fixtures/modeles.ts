@@ -1,5 +1,6 @@
 import type {
   AuxModel,
+  EngineState,
   KnownPerson,
   LocalTextModel,
   ModelInfo,
@@ -67,6 +68,22 @@ export const modelesSimules = (): ModelInfo[] =>
   );
 
 export const MODELE_COURANT = "canary-1b-v2";
+
+/**
+ * `get_engine_state`: no model at a first launch (`?accueil`), a load that
+ * failed under `?moteur=echec`, otherwise ready with the current model.
+ */
+export const engineState = (): EngineState => {
+  if (premierLancement())
+    return { status: { state: "missing" }, model_name: null };
+  if (location.search.includes("moteur=echec")) {
+    return {
+      status: { state: "failed", message: "Failed to load the model file" },
+      model_name: "Canary 1B v2",
+    };
+  }
+  return { status: { state: "ready" }, model_name: "Canary 1B v2" };
+};
 
 export const localTextModels: LocalTextModel[] = [
   {

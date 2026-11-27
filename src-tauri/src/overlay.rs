@@ -410,6 +410,16 @@ fn place_windows_overlay(
     Ok(())
 }
 
+/// The HUD takes no click, as on the Mac (`Fenetre.swift`,
+/// `ignoresMouseEvents`, its decision 8): its window, mostly transparent,
+/// must not block the apps under it. It has no button; Esc cancels through
+/// the shortcut.
+fn let_clicks_through(window: &tauri::webview::WebviewWindow) {
+    if let Err(e) = window.set_ignore_cursor_events(true) {
+        log::warn!("The dictation HUD will catch the clicks under it: {e}");
+    }
+}
+
 /// Creates the recording overlay window and keeps it hidden by default
 #[cfg(not(target_os = "macos"))]
 pub fn create_recording_overlay(app_handle: &AppHandle) {
@@ -462,9 +472,9 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
         builder = builder.data_directory(data_dir.join("webview"));
     }
 
-    #[allow(unused_variables)]
     match builder.build() {
         Ok(window) => {
+            let_clicks_through(&window);
             #[cfg(target_os = "linux")]
             {
                 // Try to initialize GTK layer shell, ignore errors if compositor doesn't support it
@@ -518,6 +528,12 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
         {
             Ok(panel) => {
                 panel.hide();
+                match app_handle.get_webview_window("recording_overlay") {
+                    Some(window) => let_clicks_through(&window),
+                    None => {
+                        log::warn!("The dictation HUD panel has no window to make click-through")
+                    }
+                }
             }
             Err(e) => {
                 log::error!("Failed to create recording overlay panel: {}", e);

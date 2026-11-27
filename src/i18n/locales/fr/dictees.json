@@ -88,5 +88,8 @@
   "sansModele": {
     "message": "Aucun modèle de transcription n'est installé : rien ne peut être dicté.",
     "action": "Ouvrir Modèles"
+  },
+  "echecModele": {
+    "message": "Le modèle de transcription n'a pas pu se charger : rien ne peut être dicté pour l'instant."
   }
 }

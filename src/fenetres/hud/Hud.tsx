@@ -190,12 +190,10 @@ export const Hud = () => {
       ? { raccourci: suivant, suite: t("hud.modeSuivant", { fin }) }
       : { raccourci: null, suite: fin.charAt(0).toUpperCase() + fin.slice(1) };
   })();
-  // The mode of this dictation; a raw mode has no name, it is the raw one.
+  // The mode of this dictation, by id (a raw mode has no name to show).
   const choisi = Math.max(
     0,
-    hud?.mode_name
-      ? modes.findIndex((m) => m.name === hud.mode_name)
-      : modes.findIndex((m) => (m.processing ?? "raw") === "raw"),
+    modes.findIndex((m) => m.id.toLowerCase() === hud?.mode_id?.toLowerCase()),
   );
   const apercu =
     !mini &&

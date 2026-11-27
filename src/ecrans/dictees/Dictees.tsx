@@ -2,7 +2,7 @@ import { save } from "@tauri-apps/plugin-dialog";
 import { Search, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { commands, events, type Dictation } from "@/bindings";
+import { commands, events, type Dictation, type EngineState } from "@/bindings";
 import {
   Bandeau,
   Bouton,
@@ -19,7 +19,6 @@ import {
   type ElementMenu,
 } from "@/ui";
 import { useNavigation } from "@/app/navigation";
-import { useModelStore } from "@/stores/modelStore";
 import { appeler, type Resultat } from "./appel";
 import { DetailDictee } from "./DetailDictee";
 import { LigneDictee } from "./LigneDictee";
@@ -103,6 +102,19 @@ export const Dictees = () => {
     };
     void lire();
     const ecoute = events.murmurSettingsChanged.listen(() => void lire());
+    return () => void ecoute.then((retirerEcoute) => retirerEcoute());
+  }, []);
+
+  // The engine's state: no model, or a model that did not load.
+  const [moteur, setMoteur] = useState<EngineState | null>(null);
+  useEffect(() => {
+    const lire = async () => {
+      const r = await appeler(commands.getEngineState());
+      if (r.ok) setMoteur(r.data);
+      else setErreurAction(r.message);
+    };
+    void lire();
+    const ecoute = events.engineState.listen((e) => setMoteur(e.payload));
     return () => void ecoute.then((retirerEcoute) => retirerEcoute());
   }, []);
 
@@ -204,10 +216,15 @@ export const Dictees = () => {
         ]),
   ];
 
-  // A first launch has no transcription model yet: say so, and lead to Models.
-  const sansModele = useModelStore(
-    (s) => s.initialized && !s.models.some((m) => m.is_downloaded),
-  );
+  // No model to dictate with, or one that did not load: say so, and lead to
+  // Models.
+  const etatMoteur = moteur?.status.state;
+  const alerteMoteur =
+    etatMoteur === "missing"
+      ? t("sansModele.message")
+      : etatMoteur === "failed"
+        ? t("echecModele.message")
+        : null;
   const aller = useNavigation((s) => s.aller);
 
   const message = erreur ?? erreurAction ?? erreurAnnexes;
@@ -232,9 +249,9 @@ export const Dictees = () => {
         <Menu titre={t("actions")} elements={elements} alignement="droite" />
       </div>
 
-      {sansModele && (
+      {alerteMoteur && (
         <Bandeau
-          message={t("sansModele.message")}
+          message={alerteMoteur}
           actions={
             <Bouton onClick={() => aller("modeles")}>
               {t("sansModele.action")}

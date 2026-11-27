@@ -246,3 +246,23 @@ test("premier lancement sans modèle : la bannière mène à Modèles", async ({
   await page.getByRole("button", { name: "Ouvrir Modèles" }).click();
   await expect(page.getByRole("heading", { name: "Modèles" })).toBeVisible();
 });
+
+test("modèle qui ne se charge pas : la bannière le dit et mène à Modèles", async ({
+  page,
+}) => {
+  await page.goto("/?moteur=echec");
+  await expect(page.locator('[data-coquille="barre-laterale"]')).toBeVisible();
+  await allerA(page, "Dictées");
+  await expect(
+    page.getByText("Le modèle de transcription n'a pas pu se charger"),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    window.murmurMock?.emit("engine-state", {
+      status: { state: "ready" },
+      model_name: "Canary 1B v2",
+    }),
+  );
+  await expect(
+    page.getByText("Le modèle de transcription n'a pas pu se charger"),
+  ).toHaveCount(0);
+});

@@ -11,6 +11,7 @@ import {
   type ApiError,
   type AppSettings,
   type Dictation,
+  type EngineState,
   type HudState,
   type MainRoute,
   type MeetingsState,
@@ -58,6 +59,7 @@ const PREMIERE_PAGE = { search: null, trashed: false, cursor: null, limit: 1 };
 export const Panneau = () => {
   const { t, i18n } = useTranslation("fenetres");
   const [hud, setHud] = useState<HudState | null>(null);
+  const [moteur, setMoteur] = useState<EngineState | null>(null);
   const [reunions, setReunions] = useState<MeetingsState | null>(null);
   const [modes, setModes] = useState<Mode[]>([]);
   const [actif, setActif] = useState<string | null>(null);
@@ -82,6 +84,9 @@ export const Panneau = () => {
   useEffect(() => {
     executer("get_hud_state", commands.getHudState(), surEchec).then(
       (h) => h && setHud(h),
+    );
+    executer("get_engine_state", commands.getEngineState(), surEchec).then(
+      (m) => m && setMoteur(m),
     );
     executer("list_modes", commands.listModes(), surEchec).then((m) => {
       if (!m) return;
@@ -108,6 +113,7 @@ export const Panneau = () => {
   }, []);
 
   useEvenement(events.hudState, setHud);
+  useEvenement(events.engineState, setMoteur);
   useEvenement(events.meetingsState, setReunions);
   useEvenement(events.modesChanged, (m) => {
     setModes(m.modes);
@@ -155,6 +161,8 @@ export const Panneau = () => {
   });
 
   const phase = hud?.phase.state ?? "hidden";
+  // At rest, the line says the engine (Mac: VuePrincipale.libelle, pastille).
+  const repos = phase === "hidden" ? (moteur?.status.state ?? "ready") : null;
   const message = (() => {
     switch (hud?.phase.state) {
       case "listening":
@@ -165,6 +173,16 @@ export const Panneau = () => {
         return `${hud.mode_name ?? t("hud.miseEnForme")}…`;
       case "error":
         return phraseErreur(hud.phase.message);
+    }
+    switch (moteur?.status.state) {
+      case "missing":
+        return t("panneau.sansModele");
+      case "loading":
+        return t("panneau.chargement");
+      case "busy":
+        return t("panneau.occupe");
+      case "failed":
+        return t("panneau.echecModele");
       default: {
         const code = reglages?.selected_language;
         if (!code || code === "auto") return t("panneau.pret");
@@ -204,10 +222,13 @@ export const Panneau = () => {
         <div className="flex items-start gap-petit">
           <span
             aria-hidden
-            data-point={phase}
+            data-point={repos ?? phase}
             className={cx(
               "mt-[5px] size-2 shrink-0 rounded-full",
-              phase === "hidden" && "bg-accent-obsidienne",
+              repos === "ready" && "bg-accent-obsidienne",
+              repos === "missing" && "bg-encre-eteinte",
+              (repos === "loading" || repos === "busy") && "bg-encre-second",
+              repos === "failed" && "bg-encre-titre",
               phase === "listening" && "bg-ambre-repli",
               (phase === "transcribing" || phase === "formatting") &&
                 "bg-encre-second",

@@ -15,16 +15,16 @@
 //! events `show-overlay`, `hide-overlay`, `mic-level`, `recording-ready` and
 //! `overlay-notice` of `overlay.rs`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use log::{debug, warn};
 use murmur_core::modes::{self as core, Answer, Applied, DictationContext, Prepared};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::AppHandle;
+use tauri::{AppHandle, Listener, Manager};
 use tauri_specta::Event;
 
 use super::modes::{self, AppRef, Mode, ModeProcessing};
@@ -72,6 +72,9 @@ pub struct HudState {
     /// mode is `ModeProcessing::Raw` (the Mac shows no chip then, and no
     /// tint ever).
     pub mode_name: Option<String>,
+    /// Id of the mode of this dictation, raw ones included, for marking it
+    /// in the list of modes (`mode_list`). `None` when hidden.
+    pub mode_id: Option<String>,
     /// The text recognized so far, when the model streams; the HUD shows its
     /// last two lines. `None` otherwise.
     pub preview: Option<String>,
@@ -120,6 +123,7 @@ impl HudState {
     const HIDDEN: HudState = HudState {
         phase: HudPhase::Hidden,
         mode_name: None,
+        mode_id: None,
         preview: None,
         mode_list: false,
         listening_since_ms: None,
@@ -130,13 +134,21 @@ impl HudState {
 /// Applies `change` and, when the state moved, sends it to every window,
 /// under the lock so that the last event is always the state.
 fn change(app: &AppHandle, change: impl FnOnce(&mut HudState)) {
-    let mut state = hud();
-    let before = state.clone();
-    change(&mut state);
-    if *state != before {
-        if let Err(e) = state.clone().emit(app) {
-            warn!("Failed to emit HudState: {e}");
+    let moved = {
+        let mut state = hud();
+        let before = state.clone();
+        change(&mut state);
+        let moved = *state != before;
+        if moved {
+            if let Err(e) = state.clone().emit(app) {
+                warn!("Failed to emit HudState: {e}");
+            }
         }
+        moved
+    };
+    // Transcribing and formatting make the engine busy.
+    if moved {
+        refresh_engine(app);
     }
 }
 
@@ -151,10 +163,11 @@ fn now_ms() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-fn listening(state: &mut HudState, mode_name: Option<String>, locked: bool, now_ms: i64) {
+fn listening(state: &mut HudState, mode: Option<&Mode>, locked: bool, now_ms: i64) {
     *state = HudState {
         phase: HudPhase::Listening { locked },
-        mode_name,
+        mode_name: chip(mode),
+        mode_id: mode.map(|m| m.id.clone()),
         listening_since_ms: Some(now_ms),
         ..HudState::HIDDEN
     };
@@ -200,6 +213,7 @@ pub(crate) fn hud_error(app: &AppHandle, message: String) {
         *s = HudState {
             phase: HudPhase::Error { message },
             mode_name: s.mode_name.take(),
+            mode_id: s.mode_id.take(),
             ..HudState::HIDDEN
         }
     });
@@ -254,6 +268,161 @@ fn spawn_named(name: &str, work: impl FnOnce() + Send + 'static) {
 }
 
 // ---------------------------------------------------------------------------
+// The dictation engine: can a press dictate now (the Mac's `EtatApp.Moteur`).
+
+/// Where the transcription model stands, as the Dictations screen and the
+/// panel say it (`VuePrincipale.libelle`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum EngineStatus {
+    /// No transcription model is selected, or its file is not on disk:
+    /// nothing can be dictated.
+    Missing,
+    /// The model is loading into memory.
+    Loading,
+    /// A press dictates: the model is loaded, or loads at the first press.
+    Ready,
+    /// The model is transcribing (a dictation, or a file of the history).
+    Busy,
+    /// The last load failed, with Handy's reason; the next press tries
+    /// again.
+    Failed { message: String },
+}
+
+/// The engine's state, emitted to every window when it changes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
+pub struct EngineState {
+    pub status: EngineStatus,
+    /// Displayed name of the selected transcription model, if it is known.
+    pub model_name: Option<String>,
+}
+
+/// The engine now, for a window that opens after the last `EngineState`.
+#[tauri::command]
+#[specta::specta]
+pub fn get_engine_state(app: AppHandle) -> ApiResult<EngineState> {
+    watch_engine(&app);
+    let state = engine_state(&app);
+    *last_engine() = Some(state.clone());
+    Ok(state)
+}
+
+/// The last load, as Handy's `model-state-changed` events tell it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Load {
+    Idle,
+    Loading,
+    Failed(String),
+}
+
+static LOAD: Mutex<Load> = Mutex::new(Load::Idle);
+static LAST_ENGINE: Mutex<Option<EngineState>> = Mutex::new(None);
+
+fn load() -> MutexGuard<'static, Load> {
+    LOAD.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn last_engine() -> MutexGuard<'static, Option<EngineState>> {
+    LAST_ENGINE.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What a `model-state-changed` event (`ModelStateEvent`) does to the load.
+/// `None`: nothing (an event this does not know).
+fn load_after(event_type: &str, error: Option<&str>) -> Option<Load> {
+    match event_type {
+        "loading_started" => Some(Load::Loading),
+        "loading_failed" => Some(Load::Failed(
+            error.unwrap_or("the model did not load").to_string(),
+        )),
+        "loading_completed" | "unloaded" | "selection_changed" => Some(Load::Idle),
+        _ => None,
+    }
+}
+
+/// Missing first (nothing else matters without a model), then a load under
+/// way, then work, then the last failure.
+fn status(present: bool, load: &Load, busy: bool) -> EngineStatus {
+    match load {
+        _ if !present => EngineStatus::Missing,
+        Load::Loading => EngineStatus::Loading,
+        _ if busy => EngineStatus::Busy,
+        Load::Failed(message) => EngineStatus::Failed {
+            message: message.clone(),
+        },
+        Load::Idle => EngineStatus::Ready,
+    }
+}
+
+fn engine_state(app: &AppHandle) -> EngineState {
+    use crate::managers::model::ModelManager;
+    use crate::managers::transcription::TranscriptionManager;
+    use std::sync::Arc;
+    let selected = crate::settings::get_settings(app).selected_model;
+    let models = app.try_state::<Arc<ModelManager>>();
+    let present = !selected.is_empty()
+        && models
+            .as_ref()
+            .is_some_and(|m| m.get_model_path(&selected).is_ok());
+    let model_name = models
+        .as_ref()
+        .and_then(|m| m.get_model_info(&selected))
+        .map(|info| info.name);
+    let transcribing = matches!(hud().phase, HudPhase::Transcribing | HudPhase::Formatting);
+    // ponytail: a history retry (`job_active`) is seen at the next HUD or
+    // model event, not the moment it starts; give the job queue an event
+    // if that shows.
+    let job = app
+        .try_state::<Arc<TranscriptionManager>>()
+        .is_some_and(|t| t.job_active());
+    let load = load().clone();
+    EngineState {
+        status: status(present, &load, transcribing || job),
+        model_name,
+    }
+}
+
+/// Emits `EngineState` when it changed since the last one sent.
+fn refresh_engine(app: &AppHandle) {
+    watch_engine(app);
+    let state = engine_state(app);
+    let mut last = last_engine();
+    if last.as_ref() == Some(&state) {
+        return;
+    }
+    if let Err(e) = state.clone().emit(app) {
+        warn!("Failed to emit EngineState: {e}");
+    }
+    *last = Some(state);
+}
+
+/// Follows Handy's model events, once: loads, downloads, deletions and a
+/// new selection change the engine's state. Started by the first
+/// `get_engine_state` or HUD change.
+pub(crate) fn watch_engine(app: &AppHandle) {
+    static STARTED: AtomicBool = AtomicBool::new(false);
+    if STARTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let listener = app.clone();
+    app.listen("model-state-changed", move |event| {
+        match serde_json::from_str::<serde_json::Value>(event.payload()) {
+            Ok(payload) => {
+                let kind = payload["event_type"].as_str().unwrap_or_default();
+                if let Some(next) = load_after(kind, payload["error"].as_str()) {
+                    *load() = next;
+                }
+            }
+            Err(e) => warn!("Unreadable model-state-changed event: {e}"),
+        }
+        refresh_engine(&listener);
+    });
+    for name in ["model-download-complete", "model-deleted", "models-updated"] {
+        let listener = app.clone();
+        app.listen(name, move |_| refresh_engine(&listener));
+    }
+}
+
+// ---------------------------------------------------------------------------
 // The dictation under way: its mode and its app, read at key press.
 
 /// What a dictation is for, read at key press as on the Mac
@@ -272,9 +441,10 @@ fn session() -> MutexGuard<'static, Option<DictationTarget>> {
     SESSION.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Key press: reads the app in front, resolves the mode, reads the context
-/// if the mode wants it, and shows the HUD listening. A failing
-/// `foreground_app` means no app, so no mode by app.
+/// Key press: reads the app in front, resolves the mode (the one of a mode
+/// shortcut just pressed first), reads the context if the mode wants it,
+/// and shows the HUD listening. A failing `foreground_app` means no app, so
+/// no mode by app.
 pub(crate) fn begin(app: &AppHandle, settings: &AppSettings) {
     let foreground = match crate::platform::foreground_app() {
         Ok(found) => found,
@@ -284,24 +454,105 @@ pub(crate) fn begin(app: &AppHandle, settings: &AppSettings) {
         }
     };
     let list = modes::ModeList::of(settings);
-    let mode = modes::resolve(
-        &list.modes,
-        list.active.as_deref(),
-        foreground.as_ref().map(|a| a.id.as_str()),
-    )
-    .cloned();
+    let forced = fresh(forced().take(), Instant::now())
+        .and_then(|id| list.modes.iter().find(|m| modes::same_id(&m.id, &id)));
+    let mode = forced
+        .or_else(|| {
+            modes::resolve(
+                &list.modes,
+                list.active.as_deref(),
+                foreground.as_ref().map(|a| a.id.as_str()),
+            )
+        })
+        .cloned();
     let context = mode
         .as_ref()
         .filter(|m| wants_context(m))
         .map(|_| read_context(app, foreground.as_ref()));
-    let chip = chip(mode.as_ref());
-    let locked = settings.shortcut_activation == ShortcutActivation::Toggle;
+    // A mode's shortcut is a toggle (`Coordinateur.basculer`).
+    let locked = forced.is_some() || settings.shortcut_activation == ShortcutActivation::Toggle;
     *session() = Some(DictationTarget {
         app: foreground,
-        mode,
+        mode: mode.clone(),
         context,
     });
-    change(app, |s| listening(s, chip, locked, now_ms()));
+    change(app, |s| listening(s, mode.as_ref(), locked, now_ms()));
+}
+
+/// How long the mode of a pressed mode shortcut waits for the dictation the
+/// press opens. Past it, the press is taken as refused (no model, no
+/// microphone) and the next dictation resolves its mode as usual.
+const FORCED_MODE_WINDOW: Duration = Duration::from_secs(2);
+
+/// The mode of the mode shortcut just pressed (the Mac's `modeImpose`),
+/// taken by the next `begin`.
+struct Forced {
+    id: String,
+    at: Instant,
+}
+
+static FORCED: Mutex<Option<Forced>> = Mutex::new(None);
+
+fn forced() -> MutexGuard<'static, Option<Forced>> {
+    FORCED.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The forced mode's id, unless it waited longer than `FORCED_MODE_WINDOW`.
+fn fresh(forced: Option<Forced>, now: Instant) -> Option<String> {
+    forced
+        .filter(|f| now.saturating_duration_since(f.at) < FORCED_MODE_WINDOW)
+        .map(|f| f.id)
+}
+
+/// What a press of a mode's shortcut does (`Coordinateur.basculer`).
+#[derive(Debug, PartialEq, Eq)]
+enum ModePress {
+    /// Nothing under way: a dictation opens in that mode.
+    Open,
+    /// Listening: the dictation ends and pastes, whatever opened it.
+    Close,
+    /// The text is being finished or pasted: no effect.
+    Ignore,
+}
+
+fn mode_press(phase: &HudPhase) -> ModePress {
+    match phase {
+        HudPhase::Hidden | HudPhase::Error { .. } => ModePress::Open,
+        HudPhase::Listening { .. } => ModePress::Close,
+        HudPhase::Transcribing | HudPhase::Formatting => ModePress::Ignore,
+    }
+}
+
+/// A mode's own shortcut was pressed: the first press opens a dictation in
+/// that mode, the next one pastes it, as the dictation key does in toggle
+/// mode. Goes through the transcription coordinator as a press of the
+/// dictation key.
+pub(crate) fn mode_shortcut_pressed(app: &AppHandle, mode_id: &str, hotkey: &str) {
+    let phase = hud().phase.clone();
+    match mode_press(&phase) {
+        ModePress::Ignore => {
+            debug!("Mode shortcut {hotkey} ignored while the text is finished");
+            return;
+        }
+        ModePress::Open => {
+            *forced() = Some(Forced {
+                id: mode_id.to_string(),
+                at: Instant::now(),
+            });
+        }
+        ModePress::Close => {}
+    }
+    let Some(coordinator) = app.try_state::<crate::TranscriptionCoordinator>() else {
+        warn!("Mode shortcut {hotkey}: the transcription coordinator is not ready");
+        return;
+    };
+    coordinator.send_input(
+        "transcribe",
+        hotkey,
+        true,
+        ShortcutActivation::Toggle,
+        Duration::ZERO,
+    );
 }
 
 /// `Coordinateur.lireContexte`: only for a mode that reworks the text and
@@ -360,6 +611,7 @@ pub(crate) fn next_mode_in_dictation(app: &AppHandle) -> Option<Mode> {
     let chip = chip(Some(&next));
     change(app, |s| {
         s.mode_name = chip;
+        s.mode_id = Some(next.id.clone());
         s.mode_list = true;
     });
     drop(session);
@@ -632,12 +884,76 @@ mod tests {
             ..HudState::HIDDEN
         };
         let modes = default_modes();
-        listening(&mut state, chip(Some(&modes[0])), false, 42);
+        listening(&mut state, Some(&modes[0]), false, 42);
         assert_eq!(state.phase, HudPhase::Listening { locked: false });
         assert_eq!(state.mode_name, None);
+        assert_eq!(state.mode_id.as_deref(), Some(modes[0].id.as_str()));
         assert_eq!(state.listening_since_ms, Some(42));
         assert_eq!((state.preview, state.audio_ms), (None, None));
         assert_eq!(chip(Some(&modes[1])).as_deref(), Some("Message"));
+    }
+
+    #[test]
+    fn the_engine_says_missing_first_then_loading_busy_failed_ready() {
+        let failed = Load::Failed("bad file".into());
+        assert_eq!(status(false, &Load::Loading, true), EngineStatus::Missing);
+        assert_eq!(status(true, &Load::Loading, true), EngineStatus::Loading);
+        assert_eq!(status(true, &Load::Idle, true), EngineStatus::Busy);
+        assert_eq!(status(true, &failed, true), EngineStatus::Busy);
+        assert_eq!(
+            status(true, &failed, false),
+            EngineStatus::Failed {
+                message: "bad file".into()
+            }
+        );
+        assert_eq!(status(true, &Load::Idle, false), EngineStatus::Ready);
+    }
+
+    #[test]
+    fn handy_model_events_move_the_load() {
+        assert_eq!(load_after("loading_started", None), Some(Load::Loading));
+        assert_eq!(
+            load_after("loading_failed", Some("no memory")),
+            Some(Load::Failed("no memory".into()))
+        );
+        assert!(matches!(
+            load_after("loading_failed", None),
+            Some(Load::Failed(_))
+        ));
+        for done in ["loading_completed", "unloaded", "selection_changed"] {
+            assert_eq!(load_after(done, None), Some(Load::Idle), "{done}");
+        }
+        assert_eq!(load_after("something_new", None), None);
+    }
+
+    #[test]
+    fn a_mode_shortcut_opens_closes_or_waits_as_on_the_mac() {
+        assert_eq!(mode_press(&HudPhase::Hidden), ModePress::Open);
+        let error = HudPhase::Error {
+            message: "x".into(),
+        };
+        assert_eq!(mode_press(&error), ModePress::Open);
+        let listening = HudPhase::Listening { locked: false };
+        assert_eq!(mode_press(&listening), ModePress::Close);
+        assert_eq!(mode_press(&HudPhase::Transcribing), ModePress::Ignore);
+        assert_eq!(mode_press(&HudPhase::Formatting), ModePress::Ignore);
+    }
+
+    #[test]
+    fn a_forced_mode_is_kept_for_the_dictation_it_opens_only() {
+        let at = Instant::now();
+        let forced = |id: &str| Some(Forced { id: id.into(), at });
+        assert_eq!(fresh(forced("a"), at).as_deref(), Some("a"));
+        assert_eq!(
+            fresh(
+                forced("a"),
+                at + FORCED_MODE_WINDOW - Duration::from_millis(1)
+            )
+            .as_deref(),
+            Some("a")
+        );
+        assert_eq!(fresh(forced("a"), at + FORCED_MODE_WINDOW), None);
+        assert_eq!(fresh(None, at), None);
     }
 
     #[test]

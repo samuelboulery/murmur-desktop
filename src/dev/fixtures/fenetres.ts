@@ -13,6 +13,7 @@ import type {
 export const hudState = (): HudState => ({
   phase: { state: "listening", locked: false },
   mode_name: "Message",
+  mode_id: "00000002-0000-4000-8000-000000000000",
   preview: null,
   mode_list: false,
   listening_since_ms: Date.now() - 12_000,
