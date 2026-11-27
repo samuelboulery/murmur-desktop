@@ -10,7 +10,7 @@ use super::{
     agreed_language, engine_error, post_process_transcription_text, real_time_factor, BatchContext,
     Transcription, TranscriptionManager,
 };
-use crate::audio_toolkit::chunking::{speech_spans, Chunker};
+use crate::audio_toolkit::chunking::{scoring_gain, speech_spans, Chunker};
 use crate::engine_supervisor::EngineError;
 use crate::managers::audio::create_detector;
 
@@ -181,22 +181,19 @@ impl TranscriptionManager {
         let mut scorer = create_detector(settings.vad_backend, &self.app_handle)?;
         let frame = scorer.frame_samples();
         let mut probs: Vec<f32> = Vec::with_capacity(total / frame + 1);
+        let gain = scoring_gain(audio);
         for block in audio.chunks(SCORE_FRAMES * frame) {
             if !control.proceed() {
                 return Ok(None);
             }
-            let whole = block.len() / frame * frame;
-            probs.extend(scorer.score(&block[..whole])?);
-            if whole < block.len() {
-                // Only the recording's last frame can be partial.
-                let mut tail = block[whole..].to_vec();
-                tail.resize(frame, 0.0);
-                probs.extend(scorer.score(&tail)?);
-            }
+            // Only the recording's last frame can be partial.
+            let mut block: Vec<f32> = block.iter().map(|sample| sample * gain).collect();
+            block.resize(block.len().div_ceil(frame) * frame, 0.0);
+            probs.extend(scorer.score(&block)?);
         }
         let spans = speech_spans(&probs, frame, total);
         debug!(
-            "Found {} speech spans in {:.1}s of audio",
+            "Found {} speech spans in {:.1}s of audio (scored at {gain:.1} times its level)",
             spans.len(),
             total as f64 / 16_000.0
         );

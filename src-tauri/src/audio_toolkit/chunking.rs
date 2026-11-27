@@ -243,6 +243,23 @@ fn plan_eager_cuts(
     cuts
 }
 
+/// murmur: what to multiply a recording by before the voice detector scores
+/// it. A quiet microphone (a peak of 3 % was seen on a line-in) scores under
+/// the detector's threshold and loses the soft start of each sentence. Only
+/// the scoring is amplified: the decoder gets the recording as it is.
+// ponytail: one gain for the whole track, from its peak; a single click keeps
+// a quiet track quiet. Use a high percentile if that shows up.
+pub fn scoring_gain(audio: &[f32]) -> f32 {
+    const TARGET_PEAK: f32 = 0.5;
+    const MAX_GAIN: f32 = 40.0;
+    const SILENCE: f32 = 1e-4;
+    let peak = audio.iter().fold(0.0f32, |max, x| max.max(x.abs()));
+    if peak < SILENCE {
+        return 1.0;
+    }
+    (TARGET_PEAK / peak).clamp(1.0, MAX_GAIN)
+}
+
 /// murmur: where the speech is in a recording that is mostly silence, such as
 /// one track of a meeting. Each span is decoded on its own, so silence is
 /// never decoded and a span's position dates its text.
@@ -836,5 +853,44 @@ mod tests {
         chunks.extend(chunker.finish());
         assert_eq!(cuts(&chunks), vec![29.5]);
         assert_eq!(chunks.concat(), pcm, "no audio lost");
+    }
+
+    #[test]
+    fn a_quiet_track_is_raised_for_scoring_and_a_normal_one_left_alone() {
+        assert_eq!(scoring_gain(&[0.0, 0.025, -0.02]), 20.0);
+        assert_eq!(scoring_gain(&[0.0, 0.001]), 40.0, "the gain has a ceiling");
+        assert_eq!(scoring_gain(&[0.3, -0.8]), 1.0, "never turned down");
+        assert_eq!(scoring_gain(&[0.0; 16]), 1.0, "silence stays silence");
+        assert_eq!(scoring_gain(&[]), 1.0);
+    }
+
+    /// Where the voice detector hears speech in a real recording, at its own
+    /// level and brought to a normal one. Says times and scores, never words.
+    /// `MURMUR_WAV=<file> cargo test spans_of_a_real_recording -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "needs a 16 kHz mono WAV in MURMUR_WAV"]
+    fn spans_of_a_real_recording() {
+        use crate::audio_toolkit::vad::{SileroVad, SpeechScorer};
+        let wav = std::env::var("MURMUR_WAV").expect("MURMUR_WAV names the file");
+        let audio = crate::audio_toolkit::read_wav_samples(&wav).unwrap();
+        for gain in [1.0, scoring_gain(&audio)] {
+            let mut vad =
+                SileroVad::new("resources/models/silero-vad-v6.2-F32.gguf", THRESHOLD).unwrap();
+            let frame = vad.frame_samples();
+            let mut scaled: Vec<f32> = audio.iter().map(|x| x * gain).collect();
+            scaled.resize(scaled.len().div_ceil(frame) * frame, 0.0);
+            let probs = vad.score(&scaled).unwrap();
+            let seconds = |n: usize| n as f64 / RATE as f64;
+            let spans: Vec<String> = speech_spans(&probs, frame, audio.len())
+                .iter()
+                .map(|span| format!("{:.1}-{:.1}", seconds(span.start), seconds(span.end)))
+                .collect();
+            // The best score of each two seconds.
+            let best: Vec<String> = probs
+                .chunks(2 * RATE / frame)
+                .map(|c| format!("{:.2}", c.iter().fold(0.0f32, |m, p| m.max(*p))))
+                .collect();
+            println!("gain {gain:.1}: spans {spans:?}\n  best score per 2 s {best:?}");
+        }
     }
 }
