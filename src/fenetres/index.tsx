@@ -7,7 +7,7 @@ import "../App.css";
 import "./fenetres.css";
 import "../i18n";
 
-export const FENETRES = ["hud"] as const;
+export const FENETRES = ["hud", "pastille", "carnet"] as const;
 export type Fenetre = (typeof FENETRES)[number];
 
 /** `?fenetre=` of the URL, checked: null for the main window or a value it does not know. */
@@ -18,6 +18,9 @@ export const fenetreDemandee = (recherche: string): Fenetre | null => {
 
 const VUES: Record<Fenetre, () => Promise<{ default: ComponentType }>> = {
   hud: () => import("./hud/Hud").then((m) => ({ default: m.Hud })),
+  pastille: () =>
+    import("./pastille/Pastille").then((m) => ({ default: m.Pastille })),
+  carnet: () => import("./carnet/Carnet").then((m) => ({ default: m.Carnet })),
 };
 
 export const monter = (fenetre: Fenetre) => {

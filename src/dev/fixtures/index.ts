@@ -7,9 +7,13 @@ import { models } from "./modeles";
 import { settings } from "./reglages";
 import { meetings, meetingsState } from "./reunions";
 import {
+  ajouterNote,
   hudState,
   modes,
   murmurSettings,
+  notebook,
+  pastilleState,
+  pasEncore,
 } from "./fenetres";
 
 export type Args = Record<string, unknown>;
@@ -87,6 +91,23 @@ export const commandFixtures: CommandFixtures = {
   getHudState: hudState,
   listModes: () => ({ modes, active_id: murmurSettings.active_mode_id }),
   getMurmurSettings: () => murmurSettings,
+  getPastilleState: () => pastilleState,
+  answerMeetingProposal: ({ answer }) =>
+    answer === "never_for_app" ? pasEncore("answer_meeting_proposal")() : null,
+  continueMeetingRecording: ok,
+  stopMeetingRecording: ok,
+  pauseMeetingRecording: ok,
+  resumeMeetingRecording: ok,
+  addMeetingMarker: () => ({ id: 9, position_ms: 767_000, text: null }),
+  setPastilleCollapsed: ok,
+  dismissPastille: ok,
+  processMeetingJob: ok,
+  pastilleDragEnded: () => "top_center",
+  getMeetingNotebook: () => notebook,
+  addMeetingNote: ({ text }) => ajouterNote(text),
+  openMainWindow: ok,
+  openWindow: ok,
+  closeWindow: ok,
 };
 
 /** Plugin commands, by their full name ("plugin:window|is_decorated"). */

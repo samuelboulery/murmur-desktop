@@ -307,3 +307,204 @@ test.describe("HUD", () => {
     });
   });
 });
+
+// ---------------------------------------------------------------- pastille
+
+const pastille = (shape: unknown, extra: Record<string, unknown> = {}) => ({
+  shape,
+  elapsed_secs: 767,
+  mic_level: 0.42,
+  others_level: 0.7,
+  notebook_open: false,
+  collapsed: false,
+  ...extra,
+});
+
+const FORMES: {
+  nom: string;
+  shape: unknown;
+  extra?: Record<string, unknown>;
+  texte: string;
+  ambre: boolean;
+}[] = [
+  {
+    nom: "enregistre",
+    shape: { shape: "recording" },
+    texte: "12:47",
+    ambre: true,
+  },
+  {
+    nom: "depart",
+    shape: { shape: "starting" },
+    extra: { elapsed_secs: 3 },
+    texte: "Prévenez les participants",
+    ambre: true,
+  },
+  { nom: "pause", shape: { shape: "paused" }, texte: "En pause", ambre: false },
+  {
+    nom: "repere",
+    shape: { shape: "marker", position: "12:47" },
+    texte: "Repère à 12:47",
+    ambre: true,
+  },
+  {
+    nom: "muette",
+    shape: { shape: "silent", track: "Autres" },
+    texte: "Autres : aucun son reçu",
+    ambre: true,
+  },
+  {
+    nom: "fin",
+    shape: { shape: "ending", app_name: "Visio", seconds_left: 42 },
+    texte: "arrêt dans 42 s",
+    ambre: true,
+  },
+  {
+    nom: "repliee",
+    shape: { shape: "recording" },
+    extra: { collapsed: true },
+    texte: "12:47",
+    ambre: true,
+  },
+  {
+    nom: "proposee",
+    shape: { shape: "proposed", app: { id: "visio.exe", name: "Visio" } },
+    texte: "Visio utilise le micro",
+    ambre: false,
+  },
+  {
+    nom: "preparation",
+    shape: {
+      shape: "preparing",
+      step: { state: "transcribing", track: "Moi", percent: 42 },
+    },
+    texte: "Transcription 42 %",
+    ambre: false,
+  },
+  {
+    nom: "compte-rendu",
+    shape: {
+      shape: "preparing",
+      step: { state: "summarizing", step: 1, total: 3 },
+    },
+    texte: "Compte rendu…",
+    ambre: false,
+  },
+  {
+    nom: "pret",
+    shape: {
+      shape: "ready",
+      meeting_id: "2026-11-26-point-hebdo",
+      title: "Point hebdomadaire",
+    },
+    texte: "Point hebdomadaire",
+    ambre: false,
+  },
+  {
+    nom: "a-transcrire",
+    shape: { shape: "to_transcribe", job_id: "2026-11-26_10-00-00" },
+    texte: "Enregistrement fini",
+    ambre: false,
+  },
+  {
+    nom: "echec",
+    shape: {
+      shape: "failed",
+      message: "La transcription a échoué.",
+      openable: true,
+    },
+    texte: "La transcription a échoué.",
+    ambre: false,
+  },
+];
+
+test.describe("pastille", () => {
+  for (const { nom, shape, extra, texte, ambre } of FORMES) {
+    test(`forme ${nom}`, async ({ page }) => {
+      await ouvrir(page, "pastille");
+      await emettre(page, "pastille-state", pastille(shape, extra));
+      await expect(page.locator('[data-fenetre="pastille"]')).toContainText(
+        texte,
+      );
+      const largeur = await page
+        .locator('[data-fenetre="pastille"]')
+        .evaluate((e) => e.getBoundingClientRect().width);
+      expect(largeur).toBeLessThanOrEqual(560);
+      await capturer(page, `pastille-${nom}`, ambre);
+    });
+  }
+
+  test("commandes pendant l'enregistrement, au clavier", async ({ page }) => {
+    await ouvrir(page, "pastille");
+    for (const nom of [
+      "Poser un repère",
+      "Ouvrir le carnet",
+      "Pause",
+      "Arrêter",
+    ]) {
+      await expect(page.getByRole("button", { name: nom })).toBeVisible();
+    }
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Poser un repère" }),
+    ).toBeFocused();
+    await emettre(page, "pastille-state", pastille({ shape: "paused" }));
+    await expect(
+      page.getByRole("button", { name: "Poser un repère" }),
+    ).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Reprendre" })).toBeVisible();
+    expect(await commandesSansFixture(page)).toEqual([]);
+  });
+
+  test("un échec de commande se dit sur la pastille", async ({ page }) => {
+    await ouvrir(page, "pastille");
+    await emettre(
+      page,
+      "pastille-state",
+      pastille({ shape: "proposed", app: { id: "visio.exe", name: "Visio" } }),
+    );
+    await page.getByRole("button", { name: "Jamais" }).click();
+    await expect(
+      page.getByText("Pas encore disponible dans cette version."),
+    ).toBeVisible();
+    await capturer(page, "pastille-erreur", false);
+    await page.getByRole("button", { name: "Fermer l'alerte" }).click();
+    await expect(page.getByText("Visio utilise le micro")).toBeVisible();
+  });
+});
+
+// ---------------------------------------------------------------- carnet
+
+test.describe("carnet", () => {
+  test("notes et repères, Entrée ajoute une ligne horodatée", async ({
+    page,
+  }) => {
+    await ouvrir(page, "carnet");
+    const lignes = page
+      .getByRole("list", { name: "Notes et repères" })
+      .locator("li[data-ligne]");
+    await expect(lignes).toHaveCount(3);
+    await expect(lignes.nth(1)).toContainText("Repère");
+    const champ = page.getByRole("textbox", { name: "Note" });
+    await expect(champ).toBeFocused();
+    await capturer(page, "carnet-notes", true);
+
+    await champ.press("Enter");
+    await expect(lignes).toHaveCount(3);
+    await champ.fill("Envoyer le compte rendu aux participants");
+    await champ.press("Enter");
+    await expect(lignes).toHaveCount(4);
+    await expect(lignes.last()).toContainText("12:47");
+    await expect(champ).toHaveValue("");
+    expect(await commandesSansFixture(page)).toEqual([]);
+  });
+
+  test("vide : l'invite", async ({ page }) => {
+    await ouvrir(page, "carnet");
+    await emettre(page, "notebook-changed", { lines: [] });
+    await expect(
+      page.getByText("Tapez une note, Entrée la garde"),
+    ).toBeVisible();
+    await capturer(page, "carnet-vide", false);
+  });
+});
