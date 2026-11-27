@@ -158,8 +158,8 @@ pub fn list_summary_templates() -> ApiResult<Vec<SummaryTemplate>> {
 /// text model is taken by a job.
 #[tauri::command]
 #[specta::specta]
-pub fn title_meeting(id: String) -> ApiResult<String> {
-    Err(not_implemented("title_meeting"))
+pub async fn title_meeting(app: tauri::AppHandle, id: String) -> ApiResult<String> {
+    super::questions::title_meeting_async(app, id).await
 }
 
 /// Answers a free question from the project's text alone, in the project's
