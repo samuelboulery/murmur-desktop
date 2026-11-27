@@ -78,7 +78,29 @@ pub struct CliArgs {
     #[arg(long)]
     pub skip_microphone: bool,
 
+    /// murmur: start the bundled text engine with this GGUF (default: the
+    /// chosen local model), ask one fixed question, print one JSON object
+    /// (variant, load and answer times) and exit.
+    #[arg(long, value_name = "GGUF", num_args = 0..=1)]
+    pub text_model_check: Option<Option<PathBuf>>,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_text_model_check_takes_an_optional_model() {
+        let parse = |args: &[&str]| CliArgs::try_parse_from(args).unwrap().text_model_check;
+        assert_eq!(parse(&["murmur"]), None);
+        assert_eq!(parse(&["murmur", "--text-model-check"]), Some(None));
+        assert_eq!(
+            parse(&["murmur", "--text-model-check", "model.gguf"]),
+            Some(Some(PathBuf::from("model.gguf")))
+        );
+    }
 }

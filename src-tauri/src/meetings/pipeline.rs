@@ -18,10 +18,6 @@ use crate::managers::transcription::{ChunkControl, SpokenSpan, TranscriptionMana
 use crate::settings::{get_settings, AppSettings, PostProcessApiFormat, PostProcessProvider};
 
 const RATE: f64 = 16_000.0;
-/// Characters of transcript one request may carry; longer text is summarized
-/// in parts. ponytail: one ceiling for every provider, the Mac's for Ollama;
-/// make it a setting if a small local model truncates.
-const SUMMARY_LIMIT: usize = summary::LIMIT_OLLAMA;
 
 /// One recorded track to transcribe.
 pub struct TrackAudio<'a> {
@@ -174,8 +170,8 @@ impl TextModel {
     }
 
     /// One answer. Blocks: call it from a thread of its own, never from the
-    /// async runtime.
-    fn ask(&self, instructions: &str, text: &str) -> Result<String, String> {
+    /// async runtime. The `remote` source of `api::text_model::ask`.
+    pub(crate) fn ask(&self, instructions: &str, text: &str) -> Result<String, String> {
         let disable_reasoning = matches!(self.provider.id.as_str(), "custom" | "openrouter");
         let answer = tauri::async_runtime::block_on(async {
             if self.provider.api_format == PostProcessApiFormat::Anthropic {
@@ -246,20 +242,30 @@ pub fn summarize(
     name_it: bool,
     progress: impl FnMut(usize, usize),
 ) -> Result<()> {
-    summarize_with(&get_settings(app), project, template, name_it, progress)
+    summarize_with(
+        &get_settings(app),
+        project,
+        template,
+        name_it,
+        progress,
+        |instructions, text| {
+            crate::api::text_model::ask(app, instructions, text).map_err(|e| e.message)
+        },
+    )
 }
 
+/// `ask` is the text model: `api::text_model::ask`, the one way to one.
 fn summarize_with(
     settings: &AppSettings,
     project: &mut Project,
     template: Template,
     name_it: bool,
     mut progress: impl FnMut(usize, usize),
+    ask: impl Fn(&str, &str) -> Result<String, String>,
 ) -> Result<()> {
-    let model = TextModel::from_settings(settings)
-        .ok_or_else(|| anyhow!("No text model is set up for summaries"))?;
+    let limit = crate::api::text_model::input_limit(settings);
     let vocabulary = known_terms(settings);
-    let mut options = SummaryOptions::new(&project.language, SUMMARY_LIMIT);
+    let mut options = SummaryOptions::new(&project.language, limit);
     options.template = template;
     options.notes = project.notes.as_deref();
     options.vocabulary = &vocabulary;
@@ -267,19 +273,14 @@ fn summarize_with(
     let report = summary::summarize_in_steps(
         &summary::by_turns(&project.segments),
         &options,
-        |instructions, text| model.ask(instructions, text),
+        &ask,
         &mut progress,
     )
     .map_err(summary_error)?;
 
     if name_it {
         // A meeting keeps its date for a name when the model can't name it.
-        match summary::title(
-            &project.segments,
-            &project.language,
-            SUMMARY_LIMIT,
-            |instructions, text| model.ask(instructions, text),
-        ) {
+        match summary::title(&project.segments, &project.language, limit, &ask) {
             Ok(title) if !title.is_empty() => project.title = title,
             Ok(_) => {}
             Err(e) => log::warn!("The meeting kept its name: {}", summary_error(e)),
@@ -436,6 +437,18 @@ mod tests {
         (url, served)
     }
 
+    /// `api::text_model::ask` on these settings, the local source refused.
+    fn ask_remote(
+        settings: &AppSettings,
+        instructions: &str,
+        text: &str,
+    ) -> Result<String, String> {
+        crate::api::text_model::ask_with(settings, instructions, text, |_, _| {
+            panic!("the remote source is chosen")
+        })
+        .map_err(|e| e.message)
+    }
+
     #[test]
     fn a_text_service_writes_the_summary_the_actions_and_the_name() {
         let (url, served) = fake_text_service(vec![
@@ -443,6 +456,7 @@ mod tests {
             "Devis du site",
         ]);
         let mut settings = AppSettings::default();
+        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Remote;
         settings.post_process_provider_id = "custom".into();
         settings
             .post_process_providers
@@ -468,6 +482,7 @@ mod tests {
             Template::Decisions,
             true,
             |step, total| steps.push((step, total)),
+            |instructions, text| ask_remote(&settings, instructions, text),
         )
         .unwrap();
 
@@ -511,11 +526,18 @@ mod tests {
     #[test]
     fn no_text_model_is_an_error_not_an_empty_summary() {
         let mut settings = AppSettings::default();
+        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Remote;
         settings.post_process_models.clear();
         let mut project = Project::new("Sans modèle", "fr", Utc::now());
-        assert!(
-            summarize_with(&settings, &mut project, Template::General, false, |_, _| {}).is_err()
+        let result = summarize_with(
+            &settings,
+            &mut project,
+            Template::General,
+            false,
+            |_, _| {},
+            |instructions, text| ask_remote(&settings, instructions, text),
         );
+        assert!(result.is_err());
         assert!(project.summary.is_none());
     }
 }

@@ -28,11 +28,26 @@
 //! keeps them, `AppSettings::post_process_api_keys`; this module never
 //! returns one: `TextModelStatus::api_key_set` says only whether it is there.
 
+#[path = "../text_model/mod.rs"]
+pub(crate) mod engine;
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+use std::time::Instant;
+
+use log::warn;
+use murmur_core::summary;
+use murmur_core::text_models::{strip_thinking, Engine, Model, CATALOG};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use super::{not_implemented, ApiResult};
+use self::engine::server::{self, Layout, Supervisor, SystemHost};
+use self::engine::{client, download};
+use super::{ApiError, ApiErrorCode, ApiResult, MODELS_DIR};
+use crate::meetings::pipeline::TextModel;
+use crate::settings::{get_settings, AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
 
 pub const LLAMA_SERVER: &str = "llama-server";
 pub const LOCAL_PORT: u16 = 11436;
@@ -189,18 +204,248 @@ pub struct TextModelTest {
     pub elapsed_ms: u64,
 }
 
+/// The fixed request of `test_text_model`, neutral and short.
+const TRIAL_INSTRUCTIONS: &str = "Answer in one short sentence.";
+const TRIAL_TEXT: &str = "Say hello.";
+
+type Server = Supervisor<SystemHost>;
+static SERVER: OnceLock<Server> = OnceLock::new();
+
+/// The app's one bundled server, created at its first use; its state goes
+/// out as `TextServerState`.
+pub(crate) fn server(app: &AppHandle) -> &'static Server {
+    let server = SERVER.get_or_init(|| {
+        let app = app.clone();
+        Supervisor::new(
+            SystemHost,
+            LOCAL_PORT,
+            server::variants(),
+            Box::new(move |state| {
+                if let Err(e) = state.clone().emit(&app) {
+                    warn!("TextServerState could not be sent: {e}");
+                }
+            }),
+        )
+    });
+    server.watch();
+    server
+}
+
+/// Stops the bundled server. For the app's exit (`RunEvent::Exit`): without
+/// it the server outlives murmur until the next launch finds it.
+pub fn shutdown() {
+    if let Some(server) = SERVER.get() {
+        server.stop();
+    }
+}
+
+fn io_error(what: &str, e: impl std::fmt::Display) -> ApiError {
+    ApiError::new(ApiErrorCode::Io, format!("{what}: {e}"))
+}
+
+/// The engines bundled under `resources/llama`, and the data folder.
+pub(crate) fn layout(app: &AppHandle) -> ApiResult<Layout> {
+    let engines = app
+        .path()
+        .resolve("resources/llama", tauri::path::BaseDirectory::Resource)
+        .map_err(|e| {
+            ApiError::new(
+                ApiErrorCode::MissingTool,
+                format!("text engine not installed: {e}"),
+            )
+        })?;
+    let data = crate::portable::app_data_dir(app).map_err(|e| io_error("app data folder", e))?;
+    Ok(Layout { engines, data })
+}
+
+/// `modeles/` in the data folder (decision 1 of the contract).
+pub(crate) fn models_dir(app: &AppHandle) -> ApiResult<PathBuf> {
+    let data = crate::portable::app_data_dir(app).map_err(|e| io_error("app data folder", e))?;
+    Ok(data.join(MODELS_DIR))
+}
+
+fn catalog_model(id: &str) -> Option<&'static Model> {
+    CATALOG.iter().find(|m| m.id == id)
+}
+
+/// The GGUF a `TextModelSettings::local_model` names: an absolute path is
+/// taken as it is, anything else must be a catalog file
+/// (`MoteurLocal.chemin`, MoteurLocal.swift).
+pub fn local_model_path(choice: &str, models: &Path) -> Option<PathBuf> {
+    let choice = choice.trim();
+    if choice.is_empty() {
+        return None;
+    }
+    if Path::new(choice).is_absolute() {
+        return Some(PathBuf::from(choice));
+    }
+    catalog_model(choice).map(|m| models.join(m.id))
+}
+
+/// Where the local source runs: the engines and the chosen GGUF.
+pub(crate) fn local_target(
+    app: &AppHandle,
+    settings: &AppSettings,
+) -> ApiResult<(Layout, PathBuf)> {
+    let layout = layout(app)?;
+    let model = local_model_path(&settings.murmur.text_model.local_model, &models_dir(app)?)
+        .ok_or_else(|| {
+            ApiError::new(
+                ApiErrorCode::NoTextModel,
+                "no local text model chosen: pick one in Models",
+            )
+        })?;
+    Ok((layout, model))
+}
+
+/// Characters of text one request may carry (`Resume.plafond`,
+/// Traitements.swift): 12 000 for the bundled engine, 40 000 for Ollama.
+/// The Mac has no remote source; it gets Ollama's. For whoever cuts a long
+/// text in parts before `ask` (`summary::chunks`).
+pub fn input_limit(settings: &AppSettings) -> usize {
+    match settings.murmur.text_model.source {
+        TextModelSource::Local => Engine::Local.limit(),
+        TextModelSource::Ollama => Engine::Ollama.limit(),
+        TextModelSource::Remote => summary::LIMIT_OLLAMA,
+    }
+}
+
+fn remote_key(settings: &AppSettings) -> Option<&str> {
+    let provider = settings.active_post_process_provider()?;
+    settings
+        .post_process_api_keys
+        .get(&provider.id)
+        .map(|key| key.trim())
+        .filter(|key| !key.is_empty())
+}
+
+/// As Handy's settings screen: only the custom provider (and Apple's) go
+/// without a key.
+fn remote_needs_key(settings: &AppSettings) -> bool {
+    settings
+        .active_post_process_provider()
+        .is_some_and(|p| p.id != "custom" && p.id != APPLE_INTELLIGENCE_PROVIDER_ID)
+}
+
+/// Why the chosen source cannot answer (`PreferencesModele.indisponibilite`,
+/// ModeleTexte.swift). `None`: usable.
+fn problem(
+    settings: &AppSettings,
+    layout: &Layout,
+    models: &Path,
+    variants: &'static [&'static str],
+) -> Option<TextModelProblem> {
+    let config = &settings.murmur.text_model;
+    match config.source {
+        TextModelSource::Local => {
+            if layout.pick(variants).is_err() {
+                return Some(TextModelProblem::ToolMissing);
+            }
+            let Some(path) = local_model_path(&config.local_model, models) else {
+                return Some(TextModelProblem::NoLocalModel);
+            };
+            (!path.is_file()).then_some(TextModelProblem::NotDownloaded)
+        }
+        TextModelSource::Ollama => {
+            if config.ollama_model.trim().is_empty() {
+                Some(TextModelProblem::NoOllamaModel)
+            } else if client::service_url(&config.ollama_url, "/api/tags").is_err() {
+                Some(TextModelProblem::BadOllamaUrl)
+            } else {
+                None
+            }
+        }
+        TextModelSource::Remote => {
+            if TextModel::from_settings(settings).is_none() {
+                Some(TextModelProblem::NoRemoteModel)
+            } else if remote_needs_key(settings) && remote_key(settings).is_none() {
+                Some(TextModelProblem::NoApiKey)
+            } else {
+                None
+            }
+        }
+    }
+}
+
+fn problem_of(app: &AppHandle, settings: &AppSettings) -> Option<TextModelProblem> {
+    match (layout(app), models_dir(app)) {
+        (Ok(layout), Ok(models)) => problem(settings, &layout, &models, server::variants()),
+        _ => Some(TextModelProblem::ToolMissing),
+    }
+}
+
+/// True when the chosen text model can answer: for the callers that offer
+/// a summary only when it can be written.
+pub fn usable(app: &AppHandle) -> bool {
+    problem_of(app, &get_settings(app)).is_none()
+}
+
+async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> ApiResult<T> + Send + 'static,
+) -> ApiResult<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| ApiError::new(ApiErrorCode::Internal, format!("the task stopped: {e}")))?
+}
+
 /// The chosen source, whether it can answer, and the server's state.
 #[tauri::command]
 #[specta::specta]
-pub fn get_text_model_status() -> ApiResult<TextModelStatus> {
-    Err(not_implemented("get_text_model_status"))
+pub fn get_text_model_status(app: AppHandle) -> ApiResult<TextModelStatus> {
+    let settings = get_settings(&app);
+    let config = &settings.murmur.text_model;
+    let model = match config.source {
+        TextModelSource::Local => {
+            let choice = config.local_model.trim();
+            match catalog_model(choice) {
+                Some(m) => m.label.to_string(),
+                None => Path::new(choice)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            }
+        }
+        TextModelSource::Ollama => config.ollama_model.trim().to_string(),
+        TextModelSource::Remote => settings
+            .active_post_process_provider()
+            .and_then(|p| settings.post_process_models.get(&p.id))
+            .map(|m| m.trim().to_string())
+            .unwrap_or_default(),
+    };
+    Ok(TextModelStatus {
+        source: config.source,
+        model,
+        problem: problem_of(&app, &settings),
+        server: SERVER.get().map_or(TextServerState::Stopped, |s| s.state()),
+        api_key_set: remote_key(&settings).is_some(),
+    })
 }
 
 /// The local catalog with what is on disk.
 #[tauri::command]
 #[specta::specta]
-pub fn list_local_text_models() -> ApiResult<Vec<LocalTextModel>> {
-    Err(not_implemented("list_local_text_models"))
+pub fn list_local_text_models(app: AppHandle) -> ApiResult<Vec<LocalTextModel>> {
+    let models = models_dir(&app)?;
+    let settings = get_settings(&app);
+    let selected = settings.murmur.text_model.local_model.trim();
+    Ok(CATALOG
+        .iter()
+        .map(|m| LocalTextModel {
+            id: m.id.to_string(),
+            label: m.label.to_string(),
+            size_bytes: m.bytes,
+            installed: download::installed(m, &models),
+            downloading: download::is_downloading(m.id),
+            selected: m.id == selected,
+        })
+        .collect())
+}
+
+fn not_in_catalog(id: &str) -> ApiError {
+    ApiError::new(
+        ApiErrorCode::NotFound,
+        format!("no text model {id} in the catalog"),
+    )
 }
 
 /// Starts downloading a catalog model and returns at once; progress, end and
@@ -211,8 +456,9 @@ pub fn list_local_text_models() -> ApiResult<Vec<LocalTextModel>> {
 /// when it is already downloading.
 #[tauri::command]
 #[specta::specta]
-pub fn download_text_model(id: String) -> ApiResult<()> {
-    Err(not_implemented("download_text_model"))
+pub fn download_text_model(app: AppHandle, id: String) -> ApiResult<()> {
+    let model = catalog_model(&id).ok_or_else(|| not_in_catalog(&id))?;
+    download::start(&app, ModelFamily::Text, model, models_dir(&app)?)
 }
 
 /// Cancels a download and removes the partial file. `NotFound` when that
@@ -220,23 +466,44 @@ pub fn download_text_model(id: String) -> ApiResult<()> {
 #[tauri::command]
 #[specta::specta]
 pub fn cancel_text_model_download(id: String) -> ApiResult<()> {
-    Err(not_implemented("cancel_text_model_download"))
+    if download::cancel(&id) {
+        Ok(())
+    } else {
+        Err(ApiError::new(
+            ApiErrorCode::NotFound,
+            format!("{id} is not downloading"),
+        ))
+    }
 }
 
 /// Deletes a downloaded model; stops the server first when it serves it.
 /// `NotFound`.
 #[tauri::command]
 #[specta::specta]
-pub fn delete_text_model(id: String) -> ApiResult<()> {
-    Err(not_implemented("delete_text_model"))
+pub async fn delete_text_model(app: AppHandle, id: String) -> ApiResult<()> {
+    let model = catalog_model(&id).ok_or_else(|| not_in_catalog(&id))?;
+    let path = models_dir(&app)?.join(model.id);
+    if !path.is_file() {
+        return Err(ApiError::new(
+            ApiErrorCode::NotFound,
+            format!("{id} is not downloaded"),
+        ));
+    }
+    blocking(move || {
+        if let Some(server) = SERVER.get().filter(|s| s.serves(&path)) {
+            server.stop();
+        }
+        std::fs::remove_file(&path).map_err(|e| io_error(&path.display().to_string(), e))
+    })
+    .await
 }
 
 /// The models installed in the Ollama at `base_url`. `InvalidInput` for a
 /// bad URL; `Network` when nothing answers there.
 #[tauri::command]
 #[specta::specta]
-pub fn list_ollama_models(base_url: String) -> ApiResult<Vec<String>> {
-    Err(not_implemented("list_ollama_models"))
+pub async fn list_ollama_models(base_url: String) -> ApiResult<Vec<String>> {
+    blocking(move || client::ollama_models(&base_url)).await
 }
 
 /// Starts the bundled server with the chosen local model and returns once it
@@ -245,15 +512,23 @@ pub fn list_ollama_models(base_url: String) -> ApiResult<Vec<String>> {
 /// Emits `TextServerState`.
 #[tauri::command]
 #[specta::specta]
-pub fn start_text_server() -> ApiResult<()> {
-    Err(not_implemented("start_text_server"))
+pub async fn start_text_server(app: AppHandle) -> ApiResult<()> {
+    blocking(move || {
+        let (layout, model) = local_target(&app, &get_settings(&app))?;
+        server(&app).with(&layout, &model, &|_| Ok(()))
+    })
+    .await
 }
 
 /// Stops the bundled server and frees its memory. Emits `TextServerState`.
 #[tauri::command]
 #[specta::specta]
-pub fn stop_text_server() -> ApiResult<()> {
-    Err(not_implemented("stop_text_server"))
+pub async fn stop_text_server() -> ApiResult<()> {
+    blocking(|| {
+        shutdown();
+        Ok(())
+    })
+    .await
 }
 
 /// Sends one short fixed request to the chosen source and returns the answer
@@ -261,8 +536,20 @@ pub fn stop_text_server() -> ApiResult<()> {
 /// the model.
 #[tauri::command]
 #[specta::specta]
-pub fn test_text_model() -> ApiResult<TextModelTest> {
-    Err(not_implemented("test_text_model"))
+pub async fn test_text_model(app: AppHandle) -> ApiResult<TextModelTest> {
+    blocking(move || {
+        let settings = get_settings(&app);
+        let started = Instant::now();
+        let answer = ask_with(&settings, TRIAL_INSTRUCTIONS, TRIAL_TEXT, |i, t| {
+            let (layout, model) = local_target(&app, &settings)?;
+            server(&app).try_with(&layout, &model, &|base| client::local_chat(base, i, t))
+        })?;
+        Ok(TextModelTest {
+            answer,
+            elapsed_ms: started.elapsed().as_millis() as u64,
+        })
+    })
+    .await
 }
 
 /// Seam for workstreams D, P and L, not a command: one answer of the chosen
@@ -270,5 +557,224 @@ pub fn test_text_model() -> ApiResult<TextModelTest> {
 /// own. Starts the local server when needed. `NoTextModel`, `Network`,
 /// `Cancelled`.
 pub fn ask(app: &tauri::AppHandle, instructions: &str, text: &str) -> ApiResult<String> {
-    Err(not_implemented("text_model::ask"))
+    let settings = get_settings(app);
+    ask_with(&settings, instructions, text, |instructions, text| {
+        let (layout, model) = local_target(app, &settings)?;
+        server(app).with(&layout, &model, &|base| {
+            client::local_chat(base, instructions, text)
+        })
+    })
+}
+
+/// `ask` on given settings, with the local source as a function: the text
+/// cut at `input_limit` on the end of a word (`Traitements.demander`), sent
+/// to the source the settings choose, the thinking removed.
+pub(crate) fn ask_with(
+    settings: &AppSettings,
+    instructions: &str,
+    text: &str,
+    local: impl FnOnce(&str, &str) -> ApiResult<String>,
+) -> ApiResult<String> {
+    let Some(text) = summary::chunks(text, input_limit(settings))
+        .into_iter()
+        .next()
+    else {
+        return Err(ApiError::new(
+            ApiErrorCode::InvalidInput,
+            "nothing to process: no speech recognized",
+        ));
+    };
+    let config = &settings.murmur.text_model;
+    let answer = match config.source {
+        TextModelSource::Local => local(instructions, &text)?,
+        TextModelSource::Ollama => client::ollama_chat(
+            &config.ollama_url,
+            &config.ollama_model,
+            instructions,
+            &text,
+        )
+        .map_err(|e| match e.code {
+            ApiErrorCode::InvalidInput => ApiError::new(ApiErrorCode::NoTextModel, e.message),
+            _ => e,
+        })?,
+        TextModelSource::Remote => {
+            let model = TextModel::from_settings(settings).ok_or_else(|| {
+                ApiError::new(
+                    ApiErrorCode::NoTextModel,
+                    "no remote provider or model chosen",
+                )
+            })?;
+            if remote_needs_key(settings) && remote_key(settings).is_none() {
+                return Err(ApiError::new(
+                    ApiErrorCode::NoTextModel,
+                    "the remote provider has no API key",
+                ));
+            }
+            model
+                .ask(instructions, &text)
+                .map_err(|e| ApiError::new(ApiErrorCode::Network, e))?
+        }
+    };
+    Ok(strip_thinking(&answer).to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use murmur_core::text_models::VOICE_MODELS;
+
+    #[test]
+    fn the_contract_catalogs_are_murmur_cores() {
+        // Labels are the contract's own (English for the voice models).
+        let key = |m: &Model| (m.id, m.repo, m.bytes, m.sha256);
+        let contract = |c: &[(&'static str, &str, &'static str, u64, &'static str)]| {
+            c.iter()
+                .map(|(id, _, repo, bytes, sha)| (*id, *repo, *bytes, *sha))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            CATALOG.iter().map(key).collect::<Vec<_>>(),
+            contract(LOCAL_CATALOG)
+        );
+        assert_eq!(
+            VOICE_MODELS.iter().map(key).collect::<Vec<_>>(),
+            contract(super::super::aux_models::AUX_CATALOG)
+        );
+        assert_eq!(CATALOG[0].id, DEFAULT_LOCAL_MODEL);
+    }
+
+    #[test]
+    fn a_local_choice_is_a_catalog_file_or_an_absolute_path() {
+        let models = Path::new("/data/modeles");
+        assert_eq!(
+            local_model_path(" Qwen3-1.7B-Q4_K_M.gguf ", models),
+            Some(models.join("Qwen3-1.7B-Q4_K_M.gguf"))
+        );
+        let own = std::env::temp_dir().join("own.gguf");
+        assert_eq!(local_model_path(&own.to_string_lossy(), models), Some(own));
+        assert_eq!(local_model_path("", models), None);
+        assert_eq!(local_model_path("unknown.gguf", models), None);
+        assert_eq!(local_model_path("../escape.gguf", models), None);
+    }
+
+    fn settings(source: TextModelSource) -> AppSettings {
+        let mut settings = AppSettings::default();
+        settings.murmur.text_model.source = source;
+        settings
+    }
+
+    #[test]
+    fn each_source_reads_as_much_as_on_the_mac() {
+        assert_eq!(input_limit(&settings(TextModelSource::Local)), 12_000);
+        assert_eq!(input_limit(&settings(TextModelSource::Ollama)), 40_000);
+        assert_eq!(input_limit(&settings(TextModelSource::Remote)), 40_000);
+    }
+
+    #[test]
+    fn the_local_source_gets_the_text_cut_and_gives_it_back_without_thinking() {
+        let long = "mot ".repeat(5_000);
+        let answer = ask_with(
+            &settings(TextModelSource::Local),
+            "Sum up.",
+            &long,
+            |i, t| {
+                assert_eq!(i, "Sum up.");
+                assert!(
+                    t.chars().count() <= 12_000 && t.ends_with("mot"),
+                    "cut on a word"
+                );
+                Ok("<think>hm</think>  Short. ".into())
+            },
+        )
+        .unwrap();
+        assert_eq!(answer, "Short.");
+
+        let error = ask_with(
+            &settings(TextModelSource::Local),
+            "Sum up.",
+            "  ",
+            |_, _| panic!("nothing to send"),
+        )
+        .unwrap_err();
+        assert_eq!(error.code, ApiErrorCode::InvalidInput);
+    }
+
+    #[test]
+    fn a_source_that_is_not_set_up_has_no_text_model() {
+        let mut ollama = settings(TextModelSource::Ollama);
+        let error = ask_with(&ollama, "i", "t", |_, _| panic!("not local")).unwrap_err();
+        assert_eq!(error.code, ApiErrorCode::NoTextModel);
+        ollama.murmur.text_model.ollama_model = "a-model".into();
+        ollama.murmur.text_model.ollama_url = "ftp://elsewhere".into();
+        let error = ask_with(&ollama, "i", "t", |_, _| panic!("not local")).unwrap_err();
+        assert_eq!(error.code, ApiErrorCode::NoTextModel);
+
+        let mut remote = settings(TextModelSource::Remote);
+        remote.post_process_models.clear();
+        let error = ask_with(&remote, "i", "t", |_, _| panic!("not local")).unwrap_err();
+        assert_eq!(error.code, ApiErrorCode::NoTextModel);
+    }
+
+    #[test]
+    fn the_problem_names_what_is_missing() {
+        let dir = tempfile::tempdir().unwrap();
+        let layout = Layout {
+            engines: dir.path().join("llama"),
+            data: dir.path().to_path_buf(),
+        };
+        let models = dir.path().join("modeles");
+        const MAC: &[&str] = &["macos-arm64"];
+        let mut local = settings(TextModelSource::Local);
+        assert_eq!(
+            problem(&local, &layout, &models, MAC),
+            Some(TextModelProblem::ToolMissing)
+        );
+        let exe = layout.executable("macos-arm64");
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(&exe, b"").unwrap();
+        assert_eq!(
+            problem(&local, &layout, &models, MAC),
+            Some(TextModelProblem::NotDownloaded)
+        );
+        local.murmur.text_model.local_model = String::new();
+        assert_eq!(
+            problem(&local, &layout, &models, MAC),
+            Some(TextModelProblem::NoLocalModel)
+        );
+        std::fs::create_dir_all(&models).unwrap();
+        std::fs::write(models.join(DEFAULT_LOCAL_MODEL), b"GGUF").unwrap();
+        local.murmur.text_model.local_model = DEFAULT_LOCAL_MODEL.into();
+        assert_eq!(problem(&local, &layout, &models, MAC), None);
+
+        let mut ollama = settings(TextModelSource::Ollama);
+        assert_eq!(
+            problem(&ollama, &layout, &models, MAC),
+            Some(TextModelProblem::NoOllamaModel)
+        );
+        ollama.murmur.text_model.ollama_model = "a-model".into();
+        ollama.murmur.text_model.ollama_url = "ftp://elsewhere".into();
+        assert_eq!(
+            problem(&ollama, &layout, &models, MAC),
+            Some(TextModelProblem::BadOllamaUrl)
+        );
+
+        let mut remote = settings(TextModelSource::Remote);
+        remote.post_process_provider_id = "openai".into();
+        remote
+            .post_process_models
+            .insert("openai".into(), "a-model".into());
+        assert_eq!(
+            problem(&remote, &layout, &models, MAC),
+            Some(TextModelProblem::NoApiKey)
+        );
+        remote
+            .post_process_api_keys
+            .insert("openai".into(), "test-key".into());
+        assert_eq!(problem(&remote, &layout, &models, MAC), None);
+        remote.post_process_models.clear();
+        assert_eq!(
+            problem(&remote, &layout, &models, MAC),
+            Some(TextModelProblem::NoRemoteModel)
+        );
+    }
 }

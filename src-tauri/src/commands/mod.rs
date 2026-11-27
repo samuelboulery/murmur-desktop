@@ -40,7 +40,23 @@ pub fn get_app_dir_path(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_app_settings(app: AppHandle) -> Result<AppSettings, String> {
-    Ok(get_settings(&app))
+    Ok(for_interface(get_settings(&app)))
+}
+
+/// What a stored API key reads as in the interface: presence only.
+/// `change_post_process_api_key_setting` stays the one way to write a key,
+/// and the key field writes only when its text changed.
+pub(crate) const KEY_SET: &str = "********";
+
+/// murmur: the settings as the webview sees them, the API keys masked
+/// (contract, decision 4). A key never leaves the core.
+fn for_interface(mut settings: AppSettings) -> AppSettings {
+    for key in settings.post_process_api_keys.values_mut() {
+        if !key.is_empty() {
+            *key = KEY_SET.to_string();
+        }
+    }
+    settings
 }
 
 #[tauri::command]
@@ -204,4 +220,25 @@ pub fn complete_onboarding(app: AppHandle) -> Result<(), String> {
     settings.onboarding_completed = true;
     crate::settings::write_settings(&app, settings);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_interface_learns_whether_a_key_is_there_never_the_key() {
+        let mut settings = crate::settings::get_default_settings();
+        settings
+            .post_process_api_keys
+            .insert("openai".into(), "test-secret-value".into());
+        settings
+            .post_process_api_keys
+            .insert("groq".into(), String::new());
+        let json = serde_json::to_string(&for_interface(settings)).unwrap();
+        assert!(!json.contains("test-secret-value"));
+        let sent: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(sent["post_process_api_keys"]["openai"], KEY_SET);
+        assert_eq!(sent["post_process_api_keys"]["groq"], "");
+    }
 }
