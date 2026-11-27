@@ -1,0 +1,406 @@
+/* murmur design tokens: the "Obsidienne organique" art direction of the macOS
+ * app (Sources/Murmur/Theme.swift), dark only. Every color of the app lives in
+ * this file and nowhere else (`pnpm check:da` enforces it). Names are the Swift
+ * ones: Jeton (spacing, radius), Encre (ink), Surface, Arete, Police, Mouvement.
+ */
+
+@theme static {
+  /* Reset Tailwind's palette: only named tokens exist. */
+  --color-*: initial;
+
+  /* Color.fondObsidienne, surfaceTaillee, haloFroid, accentObsidienne,
+     accentPlein, ambreRepli. Amber is for listening and recording only. */
+  --color-fond-obsidienne: #07080a;
+  --color-surface-taillee: #0e1114;
+  --color-halo-froid: #2e4682;
+  --color-halo-voile: rgb(46 70 130 / 0.2);
+  --color-accent-obsidienne: #5b8cff;
+  --color-accent-plein: #3f6ce0;
+  --color-accent-plein-survol: #4e78e2;
+  --color-ambre-repli: #e8a061;
+  /* Icones.eclatComete: the glow of the comet on a sidebar icon. */
+  --color-eclat-comete: #9db9ff;
+  /* Text set on a filled button. */
+  --color-blanc: #ffffff;
+  --color-transparent: transparent;
+
+  /* Encre: named opacities of white, never multiplied together. */
+  --color-encre-titre: rgb(255 255 255 / 0.94);
+  --color-encre-carte: rgb(255 255 255 / 0.92);
+  --color-encre-corps: rgb(255 255 255 / 0.82);
+  --color-encre-second: rgb(255 255 255 / 0.58);
+  --color-encre-faible: rgb(255 255 255 / 0.46);
+  --color-encre-eteinte: rgb(255 255 255 / 0.26);
+
+  /* Surface: fills of a control, by role. */
+  --color-surface-effleuree: rgb(255 255 255 / 0.035); /* hovered row */
+  --color-surface-onglet: rgb(255 255 255 / 0.04); /* idle tab */
+  --color-surface-repos: rgb(255 255 255 / 0.05);
+  --color-surface-bouton: rgb(255 255 255 / 0.06); /* idle soft button */
+  --color-surface-choisie: rgb(255 255 255 / 0.07); /* selected row */
+  --color-surface-survol: rgb(255 255 255 / 0.08);
+  --color-surface-selection: rgb(255 255 255 / 0.1);
+  --color-surface-piste: rgb(255 255 255 / 0.12); /* switch track, off */
+  --color-surface-contour: rgb(91 140 255 / 0.6); /* focus outline */
+  --color-pouce-eteint: rgb(255 255 255 / 0.7); /* switch thumb, off */
+  --color-voile: rgb(0 0 0 / 0.5); /* behind a dialog */
+
+  /* Arete: hairlines. A hairline is always 1px. */
+  --color-arete-filet: rgb(255 255 255 / 0.06);
+  --color-arete-controle: rgb(255 255 255 / 0.08);
+  --color-arete-bandeau: rgb(255 255 255 / 0.1);
+  --color-arete-survol: rgb(255 255 255 / 0.14);
+
+  /* Themes.voix: speaker dots, away from amber and from the accent. */
+  --color-voix-1: #d98fb0;
+  --color-voix-2: #6fc3c9;
+  --color-voix-3: #8fbf9f;
+  --color-voix-4: #b49be8;
+  --color-voix-5: #b5c97a;
+  --color-voix-6: #9aa8bd;
+
+  /* Jeton: spacing. `--spacing` makes numeric utilities walk the same 4px
+     grid (p-2 = 8px, p-4 = 16px, p-6 = 24px). */
+  --spacing: 4px;
+  --spacing-fin: 2px;
+  --spacing-serre: 4px;
+  --spacing-demi: 6px;
+  --spacing-petit: 8px;
+  --spacing-moyen: 12px;
+  --spacing-large: 16px;
+  --spacing-page: 24px;
+  --spacing-bloc: 32px;
+  --spacing-chapitre: 48px;
+  --spacing-fil: 2px; /* accent stroke: active row, waiting arc */
+  --spacing-icone: 22px;
+  --spacing-controle: 28px; /* height of every control */
+  --spacing-barre: 212px; /* sidebar width */
+  --spacing-titre: 28px; /* title bar strip, where the traffic lights live */
+  --spacing-rangee-rubrique: 28px; /* a sidebar row: 6 + 16 + 6, as RangeeRubrique */
+  --spacing-colonne: 720px; /* reading width of a page */
+
+  /* Jeton: radii. */
+  --radius-touche: 5px;
+  --radius-icone: 7px;
+  --radius-controle: 8px;
+  --radius-ligne: 12px;
+  --radius-carte: 16px;
+
+  /* Police: one role per text, never a bare size. Nothing under 11px. */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  /* Figures stay in the app's font: there is no monospace face. */
+  --font-mono: var(--font-sans);
+  --text-titre-page: 26px;
+  --text-titre-page--line-height: 32px;
+  --text-titre-page--font-weight: 300;
+  --text-titre-page--letter-spacing: -0.4px;
+  --text-titre-section: 17px;
+  --text-titre-section--line-height: 22px;
+  --text-titre-section--font-weight: 600;
+  --text-corps: 13px;
+  --text-corps--line-height: 18px;
+  --text-second: 12px;
+  --text-second--line-height: 16px;
+  --text-legende: 11px;
+  --text-legende--line-height: 14px;
+  --text-legende--font-weight: 500;
+  --text-legende--letter-spacing: 0.6px;
+  --text-mention: 11px;
+  --text-mention--line-height: 14px;
+
+  /* A floating surface (menu, dialog) lifts off the page. */
+  --shadow-flottant: 0 16px 40px -12px rgb(0 0 0 / 0.7);
+
+  /* Mouvement: SwiftUI springs approximated by a curve and a duration.
+     vif = snappy(0.18, extraBounce 0.08), doux = smooth(0.26),
+     ample = spring(0.42, bounce 0.16), jauge = stiffness 190, damping 13. */
+  --ease-vif: cubic-bezier(0.3, 1.2, 0.6, 1);
+  --ease-doux: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ample: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-jauge: cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  --animate-roue: roue 0.9s linear infinite;
+  --animate-derive: derive 12s ease-in-out infinite alternate;
+  --animate-ecran: ecran 420ms var(--ease-ample) both;
+  --animate-comete: comete 600ms ease-in-out both;
+  --animate-flottant: flottant 180ms var(--ease-vif) both;
+
+  @keyframes roue {
+    to {
+      rotate: 360deg;
+    }
+  }
+  /* FondOrganique: the halo drifts 48px by 36px, there and back. */
+  @keyframes derive {
+    from {
+      translate: -24px -18px;
+    }
+    to {
+      translate: 24px 18px;
+    }
+  }
+  /* A screen fades in from 6px lower; the one it replaces leaves at once. */
+  @keyframes ecran {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  /* The comet runs once along each stroke (pathLength is 1). */
+  @keyframes comete {
+    from {
+      stroke-dashoffset: 0.25;
+      opacity: 1;
+    }
+    to {
+      stroke-dashoffset: -1;
+      opacity: 1;
+    }
+  }
+  @keyframes flottant {
+    from {
+      opacity: 0;
+      scale: 0.97;
+    }
+  }
+}
+
+:root {
+  --duree-vif: 180ms;
+  --duree-doux: 260ms;
+  --duree-ample: 420ms;
+  --duree-jauge: 620ms;
+
+  /* Arete.taillee: light on top, shadow below. Four stops, not a ramp. */
+  --arete-taillee: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.075) 0%,
+    rgb(255 255 255 / 0.03) 14%,
+    rgb(0 0 0 / 0.28) 62%,
+    rgb(0 0 0 / 0.55) 100%
+  );
+}
+
+/* surfaceTaillee(): carved fill and its 1px gradient edge, at any radius. */
+@utility surface-taillee {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface-taillee), var(--color-surface-taillee))
+      padding-box,
+    var(--arete-taillee) border-box;
+}
+
+/* Mouvement.vif, doux, ample: a named spring, never a hand-set duration. */
+@utility mouvement-vif {
+  transition-duration: var(--duree-vif);
+  transition-timing-function: var(--ease-vif);
+}
+@utility mouvement-doux {
+  transition-duration: var(--duree-doux);
+  transition-timing-function: var(--ease-doux);
+}
+@utility mouvement-ample {
+  transition-duration: var(--duree-ample);
+  transition-timing-function: var(--ease-ample);
+}
+@utility mouvement-jauge {
+  transition-duration: var(--duree-jauge);
+  transition-timing-function: var(--ease-jauge);
+}
+
+/* One focus ring for every control: Surface.contour. */
+@utility focus-contour {
+  outline: none;
+  &:focus-visible {
+    outline: 2px solid var(--color-surface-contour);
+    outline-offset: 1px;
+  }
+}
+
+/* "Reduce motion": nothing moves. 1ms, not none, so end events still fire. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Handy's names, kept so the screens not yet rewritten inherit the palette.
+ * Do not use them in new code (src/ui, src/app, src/ecrans, src/fenetres).
+ * Delete this block with the last screen under src/components.
+ * No red, no pink: an alert reads by its glyph and its contrast.
+ * ---------------------------------------------------------------------- */
+@theme static {
+  --color-text: var(--color-encre-corps);
+  --color-background: var(--color-fond-obsidienne);
+  --color-background-ui: var(--color-accent-plein);
+  --color-logo-primary: var(--color-accent-obsidienne);
+  --color-warning: var(--color-encre-titre);
+  --color-error: var(--color-encre-titre);
+  --color-moss: var(--color-accent-obsidienne);
+  --color-plum: var(--color-encre-titre);
+  --color-plum-pick: var(--color-surface-contour);
+  --color-plum-faint: var(--color-arete-survol);
+  --color-demo-window: var(--color-surface-taillee);
+  --color-demo-lid: var(--color-fond-obsidienne);
+  --color-demo-alu-hi: var(--color-encre-faible);
+  --color-demo-alu-lo: var(--color-encre-eteinte);
+  --color-mascot-line: var(--color-fond-obsidienne);
+  --color-wordmark: var(--color-accent-obsidienne);
+  --color-wordmark-stroke: var(--color-encre-titre);
+  --color-wash: var(--color-surface-repos);
+  --color-moss-wash: var(--color-surface-repos);
+  --color-warning-wash: var(--color-surface-repos);
+  --color-error-wash: var(--color-surface-repos);
+  --color-ink-2: var(--color-encre-second);
+  --color-ink-3: var(--color-encre-faible);
+  --color-mid-gray: var(--color-encre-faible);
+  --color-line: var(--color-arete-controle);
+  --color-line-strong: var(--color-arete-survol);
+  --color-log-surface: var(--color-surface-taillee);
+  /* Ink set on an accent fill, and plain masks and scrims. */
+  --color-white: var(--color-blanc);
+  --color-black: var(--color-fond-obsidienne);
+
+  /* The old screens centre on the reading column. */
+  --container-3xl: 720px;
+
+  --font-display: var(--font-sans);
+  --font-ui: var(--font-sans);
+
+  /* Tailwind's sizes, pinned to the Mac's roles for the old screens. */
+  --text-xs: 11px;
+  --text-xs--line-height: 14px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 13px;
+  --text-base--line-height: 18px;
+  --text-lg: 17px;
+  --text-lg--line-height: 22px;
+  --text-xl: 17px;
+  --text-xl--line-height: 22px;
+  --text-2xl: 26px;
+  --text-2xl--line-height: 32px;
+
+  /* Onboarding's scale. */
+  --text-title: 26px;
+  --text-name: 15px;
+  --text-row: 17px;
+  --text-body: 15px;
+  --text-small: 13px;
+  --text-label: 12px;
+  --text-tag: 11px;
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-chip: 6px;
+  --spacing-gutter: 64px;
+  --spacing-lead: 20px;
+  --spacing-lead-max: 32px;
+  --ease-glide: var(--ease-doux);
+
+  --animate-wave: wave 1100ms var(--ease-glide) 250ms both;
+  --animate-slap: slap 420ms var(--ease-glide);
+  --animate-burst: burst 420ms var(--ease-glide);
+  --animate-rise: rise 260ms var(--ease-glide);
+  --animate-drop: drop 160ms var(--ease-glide);
+  --animate-fade: fade 180ms ease-out;
+  --animate-key-slot: key-slot 1.2s ease-in-out infinite;
+
+  @keyframes wave {
+    0% {
+      rotate: -8deg;
+    }
+    20% {
+      rotate: 10deg;
+    }
+    40% {
+      rotate: -14deg;
+    }
+    60% {
+      rotate: 8deg;
+    }
+    80% {
+      rotate: -10deg;
+    }
+    100% {
+      rotate: -8deg;
+    }
+  }
+  @keyframes slap {
+    0% {
+      rotate: -8deg;
+      scale: 1;
+    }
+    30% {
+      rotate: 4deg;
+      scale: 1.16 1.08;
+    }
+    45% {
+      rotate: 2deg;
+      scale: 0.94 1.02;
+    }
+    100% {
+      rotate: -8deg;
+      scale: 1;
+    }
+  }
+  @keyframes burst {
+    0% {
+      opacity: 0;
+      scale: 0.6;
+    }
+    25% {
+      opacity: 1;
+      scale: 1.1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1.3;
+      translate: 0 -6px;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+      scale: 0.97;
+    }
+  }
+  @keyframes key-slot {
+    50% {
+      border-color: var(--color-plum-faint);
+    }
+  }
+}
+
+:root {
+  --demo-wallpaper:
+    radial-gradient(
+      110% 80% at 90% 105%,
+      var(--color-halo-voile) 0%,
+      transparent 60%
+    ),
+    var(--color-fond-obsidienne);
+  --demo-pill-shadow:
+    0 0 0 1px var(--color-arete-survol), var(--shadow-flottant);
+  --scrollbar-thumb: var(--color-surface-selection);
+  --scrollbar-thumb-hover: var(--color-encre-eteinte);
+}
