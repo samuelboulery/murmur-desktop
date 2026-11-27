@@ -30,7 +30,7 @@
 //! No redo, as on the Mac.
 
 use std::collections::{HashMap, VecDeque};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use chrono::{DateTime, SubsecRound, Utc};
@@ -39,10 +39,10 @@ use murmur_core::library::{Library, LibraryError, Sort};
 use murmur_core::{Action, Project, Segment};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use uuid::Uuid;
 
-use super::{not_implemented, voices, ApiError, ApiErrorCode, ApiResult};
+use super::{voices, ApiError, ApiErrorCode, ApiResult};
 use crate::meetings::commands::{MeetingActionView, MeetingTrackFile};
 use crate::meetings::recorder::{ME, OTHERS};
 use crate::meetings::MeetingManager;
@@ -713,6 +713,70 @@ fn undo_in(
     Ok((project, view))
 }
 
+/// Tags kept per project, and characters per tag. The Mac sets no bound;
+/// these keep a pasted blob out of the files.
+const MAX_TAGS: usize = 50;
+const MAX_TAG_CHARS: usize = 100;
+
+fn tags_in(library: &mut Library, id: Uuid, tags: &[String]) -> ApiResult<Vec<String>> {
+    if tags.len() > MAX_TAGS {
+        return Err(invalid(format!("At most {MAX_TAGS} tags per project")));
+    }
+    if tags
+        .iter()
+        .any(|t| t.trim().chars().count() > MAX_TAG_CHARS)
+    {
+        return Err(invalid(format!(
+            "A tag has at most {MAX_TAG_CHARS} characters"
+        )));
+    }
+    if library.get(id).is_none() {
+        return Err(not_found(id));
+    }
+    library.set_tags(id, tags).map_err(io_error)?;
+    Ok(library
+        .get(id)
+        .and_then(|p| p.tags.clone())
+        .unwrap_or_default())
+}
+
+/// The project's media, which must still be there.
+fn source_file(library: &Library, id: Uuid) -> ApiResult<PathBuf> {
+    let project = library.get(id).ok_or_else(|| not_found(id))?;
+    let path = project
+        .source
+        .as_deref()
+        .map(PathBuf::from)
+        .ok_or_else(|| ApiError::new(ApiErrorCode::Io, "The project has no media"))?;
+    if !path.is_file() {
+        return Err(ApiError::new(
+            ApiErrorCode::Io,
+            format!("The media {} is gone", path.display()),
+        ));
+    }
+    Ok(path)
+}
+
+/// New segments from outside the editor; the state before goes on the stack
+/// when the project is open.
+fn replace_in(
+    library: &mut Library,
+    id: Uuid,
+    segments: Vec<Segment>,
+    now: DateTime<Utc>,
+) -> ApiResult<Project> {
+    let before = library.get(id).cloned().ok_or_else(|| not_found(id))?;
+    let mut project = before.clone();
+    project.segments = segments;
+    project.modified = now;
+    library.save(project.clone()).map_err(io_error)?;
+    if let Some(stack) = stacks().get_mut(&id) {
+        stack.push(&before);
+        stack.typing = None;
+    }
+    Ok(project)
+}
+
 // MARK: Commands
 
 /// The projects that match, in the query's order.
@@ -783,23 +847,36 @@ pub fn undo_project(
 /// spelling. `NotFound`.
 #[tauri::command]
 #[specta::specta]
-pub fn set_project_tags(id: String, tags: Vec<String>) -> ApiResult<Vec<String>> {
-    Err(not_implemented("set_project_tags"))
+pub fn set_project_tags(
+    meetings: Meetings<'_>,
+    id: String,
+    tags: Vec<String>,
+) -> ApiResult<Vec<String>> {
+    let id = parse_id(&id)?;
+    let kept = tags_in(&mut meetings.library(), id, &tags)?;
+    meetings.touch_library();
+    Ok(kept)
 }
 
 /// Every tag in use in the library, in alphabetical order.
 #[tauri::command]
 #[specta::specta]
-pub fn list_library_tags() -> ApiResult<Vec<String>> {
-    Err(not_implemented("list_library_tags"))
+pub fn list_library_tags(meetings: Meetings<'_>) -> ApiResult<Vec<String>> {
+    Ok(meetings.library().tags())
 }
 
 /// Shows the project's media (a meeting's first track) in the file manager.
 /// `NotFound`; `Io` when the file is gone.
 #[tauri::command]
 #[specta::specta]
-pub fn reveal_project_source(id: String) -> ApiResult<()> {
-    Err(not_implemented("reveal_project_source"))
+pub fn reveal_project_source(app: AppHandle, meetings: Meetings<'_>, id: String) -> ApiResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let id = parse_id(&id)?;
+    let path = source_file(&meetings.library(), id)?;
+    app.opener().reveal_item_in_dir(&path).map_err(|e| {
+        log::error!("reveal {} failed: {e}", path.display());
+        ApiError::new(ApiErrorCode::Io, format!("Could not show the file: {e}"))
+    })
 }
 
 /// Seam for workstream P, not a command: replaces a project's segments
@@ -811,7 +888,12 @@ pub fn replace_segments(
     id: &str,
     segments: Vec<murmur_core::Segment>,
 ) -> ApiResult<()> {
-    Err(not_implemented("library::replace_segments"))
+    let id = parse_id(id)?;
+    let meetings = app.state::<Arc<MeetingManager>>();
+    let saved = replace_in(&mut meetings.library(), id, segments, now())?;
+    meetings.touch_library();
+    voices::learn_from_project(app, &saved);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1097,5 +1179,74 @@ mod tests {
         assert_eq!(v.summary.as_deref(), Some("Intervenant 1 propose un plan"));
         assert_eq!(v.speakers, ["Intervenant 1"]);
         close_project(id.to_string()).unwrap();
+    }
+
+    // MARK: Tags, media, outside replacement
+
+    #[test]
+    fn tags_are_cleaned_bounded_and_keep_a_known_spelling() {
+        let a = project("A", &["x"], 1);
+        let b = project("B", &["y"], 2);
+        let (a_id, b_id) = (a.id, b.id);
+        let (_dir, mut lib) = library_with(vec![a, b]);
+        let tags = |l: &mut Library, id, t: &[&str]| {
+            tags_in(l, id, &t.iter().map(|s| s.to_string()).collect::<Vec<_>>())
+        };
+        assert_eq!(
+            tags(&mut lib, a_id, &[" Budget ", "budget", ""]).unwrap(),
+            ["Budget"]
+        );
+        assert_eq!(
+            tags(&mut lib, b_id, &["BUDGET", "Café"]).unwrap(),
+            ["Budget", "Café"]
+        );
+        assert_eq!(lib.tags(), ["Budget", "Café"]);
+        assert!(tags(&mut lib, b_id, &[]).unwrap().is_empty());
+        let long = "x".repeat(MAX_TAG_CHARS + 1);
+        assert_eq!(
+            tags(&mut lib, a_id, &[&long]).unwrap_err().code,
+            ApiErrorCode::InvalidInput
+        );
+        let many: Vec<String> = (0..=MAX_TAGS).map(|n| n.to_string()).collect();
+        assert!(tags_in(&mut lib, a_id, &many).is_err());
+        assert_eq!(
+            lib.get(a_id).unwrap().tags.as_deref(),
+            Some(&["Budget".to_string()][..])
+        );
+        assert_eq!(
+            tags(&mut lib, Uuid::new_v4(), &["z"]).unwrap_err().code,
+            ApiErrorCode::NotFound
+        );
+    }
+
+    #[test]
+    fn the_media_must_still_be_there() {
+        let dir = tempfile::tempdir().unwrap();
+        let media = dir.path().join("entretien.mp4");
+        let mut p = project("A", &["x"], 1);
+        p.source = Some(media.to_string_lossy().into_owned());
+        let id = p.id;
+        let (_d, lib) = library_with(vec![p]);
+        assert_eq!(source_file(&lib, id).unwrap_err().code, ApiErrorCode::Io);
+        std::fs::write(&media, b"x").unwrap();
+        assert_eq!(source_file(&lib, id).unwrap(), media);
+        assert_eq!(
+            source_file(&lib, Uuid::new_v4()).unwrap_err().code,
+            ApiErrorCode::NotFound
+        );
+    }
+
+    #[test]
+    fn an_outside_replacement_is_undone_like_an_edit() {
+        let (_dir, mut lib, id) = opened(&["un", "deux"]);
+        let new = vec![Segment::new("seul", 0, 10)];
+        replace_in(&mut lib, id, new.clone(), at(5)).unwrap();
+        assert_eq!(lib.get(id).unwrap().segments, new);
+        let (_, v) = undo_in(&mut lib, id, at(6)).unwrap();
+        assert_eq!(v.segments.len(), 2);
+        close_project(id.to_string()).unwrap();
+        // Closed: saved, nothing stacked.
+        replace_in(&mut lib, id, new, at(7)).unwrap();
+        assert!(stacks().get(&id).is_none());
     }
 }
