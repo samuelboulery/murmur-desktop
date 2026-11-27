@@ -1500,6 +1500,10 @@ async exportDictations(query: DictationQuery, format: DictationExportFormat, pat
  * waits to be transcribed (`MeetingStep::Pending`); `PermissionDenied` for
  * the microphone; `Io` when no track can open. Emits `MeetingsState` and
  * `PastilleState` (`Starting`).
+ * 
+ * murmur records the whole system's sound in "Autres" even when `app` is
+ * given: process loopback is not written yet. `app` is the call whose end
+ * is watched.
  */
 async startMeeting(request: MeetingStart) : Promise<Result<null, ApiError>> {
     try {
@@ -3609,7 +3613,7 @@ export type RecordingStatus = { title: string; elapsed_secs: number; tracks: Tra
 missing: string[]; 
 /**
  * murmur contract (`api::recording::pause_meeting_recording`): nothing
- * is written and the clock stands still. Always false until R fills it.
+ * is written and the clock stands still.
  */
 paused: boolean }
 /**

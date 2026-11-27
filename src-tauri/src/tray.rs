@@ -249,6 +249,25 @@ pub fn dictation_in_progress(app: &AppHandle) -> bool {
         .is_some_and(|state| state.lock().icon_state.is_busy())
 }
 
+/// murmur: a left click on the tray icon opens the panneau next to it, or
+/// closes it (`PanneauMenu`, as the Mac's menu bar item does); the context
+/// menu stays on the right click. `rect` is the icon's, from the click event.
+// Wired on Windows only for now: elsewhere the left click shows the menu.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn on_left_click(app: &AppHandle, rect: tauri::Rect) {
+    let position = rect.position.to_physical::<f64>(1.0);
+    let size = rect.size.to_physical::<f64>(1.0);
+    crate::api::windows::toggle_panneau(
+        app,
+        Some(crate::api::windows::Rect {
+            x: position.x,
+            y: position.y,
+            w: size.width,
+            h: size.height,
+        }),
+    );
+}
+
 /// Re-syncs the tray after something other than the recording state changed
 /// (theme, Secure Input warning, notices). The recording state itself is
 /// preserved.

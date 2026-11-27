@@ -48,12 +48,15 @@ tauri_panel! {
 // width from 172 (--ov-rest-w) to 216 (--ov-work-w) and expands from center, so
 // the window must fit the widest state plus a little slack. The longest notice
 // titles need nearly all of it.
-const OVERLAY_WIDTH: f64 = 266.0;
-const OVERLAY_HEIGHT: f64 = 50.0;
+//
+// murmur: the HUD's bubble is 392 wide with 16 of shadow on each side, and
+// the list of modes (4 rows) must fit above it: one size for every state,
+// the bubble pinned to the window's bottom (or top) edge by the page.
+const OVERLAY_WIDTH: f64 = 424.0;
+const OVERLAY_HEIGHT: f64 = 320.0;
 
-// Actual is 394x118, just a little extra
-const OVERLAY_STREAM_WIDTH: f64 = 400.0;
-const OVERLAY_STREAM_HEIGHT: f64 = 120.0;
+const OVERLAY_STREAM_WIDTH: f64 = 424.0;
+const OVERLAY_STREAM_HEIGHT: f64 = 320.0;
 
 const NOTICE_STATE: &str = "notice";
 const LIVE_NOTICE_STATE: &str = "live_notice";

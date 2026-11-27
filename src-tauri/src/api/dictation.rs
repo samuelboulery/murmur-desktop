@@ -311,9 +311,8 @@ fn wants_context(mode: &Mode) -> bool {
         && (mode.context || mode.processing == ModeProcessing::Instruction)
 }
 
-/// The app's name and the clipboard. The selected text needs a seam of
-/// `platform/` that does not exist yet: without it, the instruction mode
-/// pastes the raw text, as the Mac does without a selection.
+/// The app's name, the selected text and the clipboard. Without a selection
+/// the instruction mode pastes the raw text, as the Mac does.
 fn read_context(app: &AppHandle, foreground: Option<&AppRef>) -> DictationContext {
     use tauri_plugin_clipboard_manager::ClipboardExt;
     let clipboard = match app.clipboard().read_text() {
@@ -323,9 +322,17 @@ fn read_context(app: &AppHandle, foreground: Option<&AppRef>) -> DictationContex
             None
         }
     };
+    // `PositionChamp.texteSelectionne`, read at the start of the dictation.
+    let selection = match crate::platform::selected_text() {
+        Ok(selection) => selection,
+        Err(e) => {
+            debug!("Selected text not read for the mode's context: {e}");
+            None
+        }
+    };
     DictationContext {
         app: foreground.map(|a| a.name.clone()),
-        selection: None,
+        selection,
         clipboard,
     }
 }

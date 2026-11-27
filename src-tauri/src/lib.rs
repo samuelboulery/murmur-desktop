@@ -290,7 +290,15 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                         ..
                     }
                 );
-                if opens_window {
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    rect,
+                    ..
+                } = event
+                {
+                    tray::on_left_click(tray.app_handle(), rect);
+                } else if opens_window {
                     show_main_window(tray.app_handle());
                 }
             });
@@ -475,6 +483,9 @@ mod headless_guard_tests {
 fn run_headless_transcription(app: &AppHandle, args: &CliArgs) -> i32 {
     use std::time::Instant;
 
+    if args.platform_check {
+        return platform::check();
+    }
     if let Some(seconds) = args.record_meeting {
         return meetings::headless::record(
             args.meeting_root.as_deref(),
@@ -1005,6 +1016,7 @@ pub fn run(cli_args: CliArgs) {
         || cli_args.list_devices
         || cli_args.list_models
         || cli_args.process_meeting.is_some()
+        || cli_args.platform_check
         || cli_args.record_meeting.is_some()
         || cli_args.text_model_check.is_some();
 

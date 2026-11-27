@@ -48,6 +48,7 @@ const VIDEO_APPS: &[&str] = &[
     "ms-teams",
     "teams",
     "whatsapp",
+    "whatsapp.root",
     "webex",
     "ciscocollabhost",
     "discord",
@@ -69,6 +70,8 @@ const BROWSERS: &[&str] = &[
     "firefox",
     "brave",
     "arc",
+    "opera",
+    "vivaldi",
 ];
 
 /// Name of an app as compared here: lowercase, no `.exe`.

@@ -3,11 +3,17 @@
 //! "Moi", the microphone. Each track is a 16 kHz mono WAV written as the audio
 //! arrives, and both stay on one clock: a hole in a track is filled with
 //! silence, so a segment's time means the same thing in both files.
+//!
+//! Pause, as on the Mac (`EtatEnregistrement.basculerPause`, `duree` in
+//! VueEnregistrement.swift): the files stay open, the audio heard meanwhile is
+//! written nowhere, and the clock leaves the paused time out. Both tracks read
+//! the same `Clock`, so they stay aligned with each other and with the
+//! positions of the markers and notes.
 
 use std::fs::File;
 use std::io::BufWriter;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -36,6 +42,77 @@ const OPEN_TIMEOUT: Duration = Duration::from_secs(5);
 /// Wait before opening a failed device again; doubles up to the maximum.
 const RETRY: Duration = Duration::from_secs(1);
 const RETRY_MAX: Duration = Duration::from_secs(8);
+
+/// The recording's clock: time since the start, pauses left out
+/// (`EtatEnregistrement.duree`, VueEnregistrement.swift).
+#[derive(Debug, Clone)]
+pub struct Clock {
+    began: Instant,
+    /// Each pause's start and end; the last one may still run.
+    pauses: Vec<(Instant, Option<Instant>)>,
+}
+
+impl Clock {
+    pub fn new(began: Instant) -> Self {
+        Self {
+            began,
+            pauses: Vec::new(),
+        }
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.pauses.last().is_some_and(|(_, end)| end.is_none())
+    }
+
+    /// Starts a pause at `at`. False when one already runs.
+    pub fn pause(&mut self, at: Instant) -> bool {
+        if self.is_paused() {
+            return false;
+        }
+        self.pauses.push((at.max(self.began), None));
+        true
+    }
+
+    /// Ends the pause under way at `at`. False when none runs.
+    pub fn resume(&mut self, at: Instant) -> bool {
+        match self.pauses.last_mut() {
+            Some((start, end @ None)) => {
+                *end = Some(at.max(*start));
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Recorded time at `at`, pauses left out; inside a pause, the time at
+    /// which it began.
+    pub fn recorded(&self, at: Instant) -> Duration {
+        let paused: Duration = self
+            .pauses
+            .iter()
+            .filter(|(start, _)| *start < at)
+            .map(|(start, end)| end.unwrap_or(at).min(at).saturating_duration_since(*start))
+            .sum();
+        at.saturating_duration_since(self.began)
+            .saturating_sub(paused)
+    }
+
+    /// Where audio captured at `at` goes in the files; `None` when the
+    /// recording was paused then (`lire`: "en pause : rien d'écrit").
+    pub fn position(&self, at: Instant) -> Option<Duration> {
+        let paused = self
+            .pauses
+            .iter()
+            .any(|(start, end)| *start <= at && end.is_none_or(|end| at < end));
+        (!paused).then(|| self.recorded(at))
+    }
+}
+
+type SharedClock = Arc<Mutex<Clock>>;
+
+fn read_clock<T>(clock: &SharedClock, f: impl FnOnce(&Clock) -> T) -> T {
+    f(&clock.lock().unwrap_or_else(|e| e.into_inner()))
+}
 
 /// One track's file, kept on the recording's clock.
 struct TrackFile {
@@ -132,28 +209,60 @@ impl TrackFile {
     }
 }
 
+/// Level of a block as the pastille shows it: its loudness from -50 dB
+/// (0) to 0 dB (1) (`Capture.niveau`, Capture.swift).
+pub fn level(mono: &[f32]) -> f32 {
+    if mono.is_empty() {
+        return 0.0;
+    }
+    let rms = (mono.iter().map(|s| s * s).sum::<f32>() / mono.len() as f32).sqrt();
+    let db = 20.0 * rms.max(1e-8).log10();
+    ((db + 50.0) / 50.0).clamp(0.0, 1.0)
+}
+
 /// What the interface shows of a track while it records.
 #[derive(Default)]
 pub struct TrackMeter {
     /// Loudest sample since the last read, as `f32` bits.
     peak: AtomicU32,
-    /// Whether anything but silence ever came.
+    /// `level` of the last block written, as `f32` bits (`niveaux`).
+    level: AtomicU32,
+    /// Whether anything but silence ever came (`entendues`).
     heard: AtomicBool,
+    /// When sound last came, in ms after the start of the recording, pauses
+    /// included; 0 before any (`dernierSon`).
+    last_sound_ms: AtomicU64,
     /// The device's last error, until it delivers audio again.
     problem: Mutex<Option<String>>,
 }
 
 impl TrackMeter {
-    fn note(&self, mono: &[f32]) {
+    /// `mesurer` (VueEnregistrement.swift): a block above -50 dB is sound.
+    fn note(&self, mono: &[f32], since_start: Duration) {
         let peak = mono.iter().fold(0.0f32, |max, s| max.max(s.abs()));
-        if peak > 0.0 {
+        let level = level(mono);
+        self.level.store(level.to_bits(), Ordering::Relaxed);
+        if level > 0.0 {
             self.heard.store(true, Ordering::Relaxed);
+            self.last_sound_ms
+                .fetch_max(since_start.as_millis().max(1) as u64, Ordering::Relaxed);
         }
         let _ = self
             .peak
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |bits| {
                 (peak > f32::from_bits(bits)).then(|| peak.to_bits())
             });
+    }
+
+    /// The level of the last block, 0 to 1, without resetting anything.
+    pub fn level(&self) -> f32 {
+        f32::from_bits(self.level.load(Ordering::Relaxed))
+    }
+
+    /// When sound last came, in ms after the start (pauses included); 0
+    /// before any.
+    pub fn last_sound_ms(&self) -> u64 {
+        self.last_sound_ms.load(Ordering::Relaxed)
     }
 
     fn set_problem(&self, problem: Option<String>) {
@@ -277,13 +386,34 @@ fn ends_stream(kind: cpal::ErrorKind) -> bool {
     )
 }
 
+/// Writes a block whose last frame was captured at `at`, unless the
+/// recording was paused then: in a pause nothing is written nor measured
+/// (`lire`, VueEnregistrement.swift). Returns whether it was written.
+fn record_block(
+    track: &mut TrackFile,
+    meter: &TrackMeter,
+    clock: &SharedClock,
+    mono: &[f32],
+    at: Instant,
+) -> Result<bool> {
+    let (position, since_start) = read_clock(clock, |c| {
+        (c.position(at), at.saturating_duration_since(c.began))
+    });
+    let Some(position) = position else {
+        return Ok(false);
+    };
+    meter.note(mono, since_start);
+    track.push(mono, position)?;
+    Ok(true)
+}
+
 /// Records one track until `stop`, reopening its device when it fails.
 /// Reports the first open on `opened`. Returns the samples written.
 fn run_track(
     label: &'static str,
     path: PathBuf,
     microphone: Option<String>,
-    began: Instant,
+    clock: SharedClock,
     stop: Arc<AtomicBool>,
     meter: Arc<TrackMeter>,
     opened: mpsc::Sender<Result<()>>,
@@ -331,8 +461,7 @@ fn run_track(
         let opened_at = Instant::now();
         while !stop.load(Ordering::Acquire) && !failed.load(Ordering::Acquire) {
             if let Ok((mono, at)) = blocks.recv_timeout(Duration::from_millis(100)) {
-                meter.note(&mono);
-                track.push(&mono, at.duration_since(began))?;
+                record_block(track, &meter, &clock, &mono, at)?;
             }
         }
         drop(stream);
@@ -352,15 +481,15 @@ fn run_track(
     };
     // What the device delivered before the stream closed.
     while let Ok((mono, at)) = blocks.try_recv() {
-        file.push(&mono, at.duration_since(began))?;
+        record_block(&mut file, &meter, &clock, &mono, at)?;
     }
-    file.finish(began.elapsed())
+    file.finish(read_clock(&clock, |c| c.recorded(Instant::now())))
 }
 
 /// A meeting being recorded.
 pub struct Recording {
     dir: PathBuf,
-    began: Instant,
+    clock: SharedClock,
     started_at: chrono::DateTime<chrono::Local>,
     stop: Arc<AtomicBool>,
     tracks: Vec<LiveTrack>,
@@ -397,11 +526,20 @@ pub fn track_path(root: &Path, stamp: &str, label: &str) -> PathBuf {
 }
 
 impl Recording {
-    /// Starts both tracks under `root`. A track whose device can't open is
-    /// left out and named in the returned list; with no track at all, the
-    /// recording fails.
-    pub fn start(root: &Path, microphone: Option<String>) -> Result<(Self, Vec<String>)> {
-        Self::start_tracks(root, microphone, &[OTHERS, ME])
+    /// Starts both tracks under `root`, or only "Autres" without
+    /// `with_microphone`. A track whose device can't open is left out and
+    /// named in the returned list; with no track at all, the recording fails.
+    pub fn start(
+        root: &Path,
+        microphone: Option<String>,
+        with_microphone: bool,
+    ) -> Result<(Self, Vec<String>)> {
+        let labels: &[&'static str] = if with_microphone {
+            &[OTHERS, ME]
+        } else {
+            &[OTHERS]
+        };
+        Self::start_tracks(root, microphone, labels)
     }
 
     /// Starts only the tracks in `labels`.
@@ -412,7 +550,7 @@ impl Recording {
     ) -> Result<(Self, Vec<String>)> {
         let started_at = chrono::Local::now();
         let stamp = started_at.format("%Y-%m-%d_%H-%M-%S").to_string();
-        let began = Instant::now();
+        let clock: SharedClock = Arc::new(Mutex::new(Clock::new(Instant::now())));
         let stop = Arc::new(AtomicBool::new(false));
         let mut tracks = Vec::new();
         let mut missing = Vec::new();
@@ -426,8 +564,8 @@ impl Recording {
                 .name(format!("meeting-{}", label.to_lowercase()))
                 .spawn({
                     let (path, stop, meter) = (path.clone(), Arc::clone(&stop), Arc::clone(&meter));
-                    let microphone = microphone.clone();
-                    move || run_track(label, path, microphone, began, stop, meter, opened)
+                    let (microphone, clock) = (microphone.clone(), Arc::clone(&clock));
+                    move || run_track(label, path, microphone, clock, stop, meter, opened)
                 })?;
             pending.push((
                 LiveTrack {
@@ -454,7 +592,7 @@ impl Recording {
         }
         let recording = Self {
             dir: root.join(&stamp),
-            began,
+            clock,
             started_at,
             stop,
             tracks,
@@ -466,8 +604,35 @@ impl Recording {
         Ok((recording, missing))
     }
 
+    /// Recorded time, pauses left out.
     pub fn elapsed(&self) -> Duration {
-        self.began.elapsed()
+        read_clock(&self.clock, |c| c.recorded(Instant::now()))
+    }
+
+    /// Time since the start, pauses included: the clock of
+    /// `TrackMeter::last_sound_ms`.
+    pub fn since_start(&self) -> Duration {
+        read_clock(&self.clock, |c| c.began.elapsed())
+    }
+
+    pub fn is_paused(&self) -> bool {
+        read_clock(&self.clock, Clock::is_paused)
+    }
+
+    /// Stops writing both tracks. False when already paused.
+    pub fn pause(&self) -> bool {
+        self.clock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .pause(Instant::now())
+    }
+
+    /// Writes again. False when not paused.
+    pub fn resume(&self) -> bool {
+        self.clock
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .resume(Instant::now())
     }
 
     /// The recording's folder.
@@ -585,6 +750,122 @@ mod tests {
         // Only the 50 ms up to the stop are added.
         let written = file.finish(Duration::from_millis(1_050)).unwrap();
         assert_eq!(written, 16_800);
+    }
+
+    fn at(clock: &Clock, ms: u64) -> Instant {
+        clock.began + Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn the_clock_leaves_pauses_out() {
+        let mut clock = Clock::new(Instant::now());
+        assert!(!clock.resume(at(&clock, 500)), "nothing to resume");
+        assert!(clock.pause(at(&clock, 2_000)));
+        assert!(!clock.pause(at(&clock, 2_500)), "already paused");
+        assert!(clock.is_paused());
+        // Inside the pause the clock stands still.
+        assert_eq!(clock.recorded(at(&clock, 3_000)), Duration::from_secs(2));
+        assert_eq!(clock.position(at(&clock, 3_000)), None);
+        assert!(clock.resume(at(&clock, 4_000)));
+        assert_eq!(clock.recorded(at(&clock, 5_000)), Duration::from_secs(3));
+        assert_eq!(
+            clock.position(at(&clock, 1_000)),
+            Some(Duration::from_secs(1)),
+            "a block captured before the pause, read after it, keeps its time"
+        );
+        assert!(clock.pause(at(&clock, 6_000)) && clock.resume(at(&clock, 7_000)));
+        assert_eq!(clock.recorded(at(&clock, 10_000)), Duration::from_secs(7));
+    }
+
+    #[test]
+    fn a_pause_keeps_both_tracks_aligned_with_the_clock() {
+        let dir = tempfile::tempdir().unwrap();
+        let clock: SharedClock = Arc::new(Mutex::new(Clock::new(Instant::now())));
+        let began = read_clock(&clock, |c| c.began);
+        let wall = |ms: u64| began + Duration::from_millis(ms);
+        let (mic_meter, others_meter) = (TrackMeter::default(), TrackMeter::default());
+        let mut mic = TrackFile::create(&dir.path().join("moi.wav"), 16_000).unwrap();
+        let mut others = TrackFile::create(&dir.path().join("autres.wav"), 48_000).unwrap();
+
+        // Paused from 2 s to 4 s of wall time; stopped at 8 s: 6 s recorded.
+        for ms in (100..=8_000u64).step_by(100) {
+            if ms == 2_000 {
+                clock.lock().unwrap().pause(wall(ms));
+            }
+            if ms == 4_000 {
+                clock.lock().unwrap().resume(wall(ms));
+            }
+            // The microphone delivers all along, loud from 4.5 s to 5 s.
+            let loud = (4_600..=5_000).contains(&ms);
+            let block = vec![if loud { 0.5 } else { 0.0 }; 1_600];
+            record_block(&mut mic, &mic_meter, &clock, &block, wall(ms)).unwrap();
+            // The loopback only delivers while something plays: 0 to 1 s,
+            // during the pause (dropped) and 5 to 6 s.
+            let plays =
+                ms <= 1_000 || (2_500..=3_000).contains(&ms) || (5_100..=6_000).contains(&ms);
+            if plays {
+                record_block(
+                    &mut others,
+                    &others_meter,
+                    &clock,
+                    &vec![0.5; 4_800],
+                    wall(ms),
+                )
+                .unwrap();
+            }
+        }
+        let end = read_clock(&clock, |c| c.recorded(wall(8_000)));
+        assert_eq!(end, Duration::from_secs(6));
+        mic.finish(end).unwrap();
+        others.finish(end).unwrap();
+
+        let second = WHISPER_SAMPLE_RATE as f64;
+        let mic = read_wav_samples(dir.path().join("moi.wav")).unwrap();
+        let others = read_wav_samples(dir.path().join("autres.wav")).unwrap();
+        for (name, samples) in [("moi", &mic), ("autres", &others)] {
+            let seconds = samples.len() as f64 / second;
+            assert!(
+                (seconds - 6.0).abs() < 0.05,
+                "{name}: 6 s recorded, got {seconds}"
+            );
+        }
+        let loud = |samples: &[f32], from: f64, to: f64| {
+            samples[(from * second) as usize..(to * second) as usize]
+                .iter()
+                .all(|s| s.abs() > 0.4)
+        };
+        let quiet = |samples: &[f32], from: f64, to: f64| {
+            samples[(from * second) as usize..(to * second) as usize]
+                .iter()
+                .all(|s| s.abs() < 0.01)
+        };
+        // Wall 4.5 to 5 s is recorded 2.5 to 3 s; wall 5 to 6 s is 3 to 4 s.
+        assert!(loud(&mic, 2.55, 2.95) && quiet(&mic, 0.1, 2.45) && quiet(&mic, 3.05, 5.9));
+        assert!(loud(&others, 0.1, 0.9), "before the pause");
+        assert!(
+            quiet(&others, 1.1, 2.9),
+            "the pause's sound is written nowhere"
+        );
+        assert!(
+            loud(&others, 3.1, 3.9),
+            "after the pause, at the same time as the clock"
+        );
+        assert!(quiet(&others, 4.1, 5.9));
+        // A marker set at wall 5.5 s lands in what both tracks hold at 3.5 s.
+        let marker = read_clock(&clock, |c| c.recorded(wall(5_500)));
+        assert_eq!(marker, Duration::from_millis(3_500));
+        assert!(others_meter.heard() && mic_meter.heard());
+        assert!(others_meter.last_sound_ms() >= 6_000 - 100);
+    }
+
+    #[test]
+    fn the_level_is_the_macs_decibel_scale() {
+        assert_eq!(level(&[]), 0.0);
+        assert_eq!(level(&[0.0; 160]), 0.0);
+        assert!((level(&[1.0; 160]) - 1.0).abs() < 1e-6);
+        // -25 dB is half way.
+        let half = 10f32.powf(-25.0 / 20.0);
+        assert!((level(&[half; 160]) - 0.5).abs() < 1e-3);
     }
 
     #[test]

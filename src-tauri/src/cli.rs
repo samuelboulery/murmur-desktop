@@ -84,6 +84,12 @@ pub struct CliArgs {
     #[arg(long, value_name = "GGUF", num_args = 0..=1)]
     pub text_model_check: Option<Option<PathBuf>>,
 
+    /// murmur: print as JSON what the system seams answer (microphone users,
+    /// foreground app, number of running apps, length of the selected text)
+    /// and exit. Opens no device and no window.
+    #[arg(long)]
+    pub platform_check: bool,
+
     /// Emit --transcribe-file results as JSON.
     #[arg(long)]
     pub json: bool,
