@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ModelInfo } from "@/bindings";
+import { useSettings } from "@/hooks/useSettings";
 import { downloadStateOf } from "@/lib/models/downloadState";
 import { useModelStore } from "@/stores/modelStore";
 import { Bandeau, BarreDouce, Bouton, Groupe, Roue } from "@/ui";
@@ -9,7 +10,25 @@ import { Ligne } from "./Ligne";
 
 const VISIBLES = 4;
 
-const Modele = ({ info, courant }: { info: ModelInfo; courant: boolean }) => {
+/**
+ * A model is recommended only when it understands the language of Réglages
+ * (the interface's when that one is "auto"): "fr" matches "fr" and "fr-FR".
+ */
+const recommande = (info: ModelInfo, langue: string) =>
+  info.is_recommended &&
+  info.supported_languages.some(
+    (l) => l.split("-")[0].toLowerCase() === langue.split("-")[0].toLowerCase(),
+  );
+
+const Modele = ({
+  info,
+  courant,
+  conseille,
+}: {
+  info: ModelInfo;
+  courant: boolean;
+  conseille: boolean;
+}) => {
   const { t, i18n } = useTranslation("modeles");
   const models = useModelStore((s) => s.models);
   const downloadingModels = useModelStore((s) => s.downloadingModels);
@@ -23,7 +42,7 @@ const Modele = ({ info, courant }: { info: ModelInfo; courant: boolean }) => {
   const taille = formatOctets(info.size_mb * 1_000_000, i18n.language);
   const detail = [
     courant ? t("transcription.utilise") : null,
-    info.is_recommended ? t("transcription.recommande") : null,
+    conseille ? t("transcription.recommande") : null,
     taille,
   ]
     .filter(Boolean)
@@ -83,7 +102,10 @@ const Modele = ({ info, courant }: { info: ModelInfo; courant: boolean }) => {
 
 /** The speech-to-text models of Handy: download, choose, delete. */
 export const Transcription = () => {
-  const { t } = useTranslation("modeles");
+  const { t, i18n } = useTranslation("modeles");
+  const { settings } = useSettings();
+  const choisie = settings?.selected_language;
+  const langue = !choisie || choisie === "auto" ? i18n.language : choisie;
   const models = useModelStore((s) => s.models);
   const courant = useModelStore((s) => s.currentModel);
   const erreur = useModelStore((s) => s.error);
@@ -92,7 +114,9 @@ export const Transcription = () => {
   const surDisque = models.filter((m) => m.is_downloaded || m.is_downloading);
   const autres = models
     .filter((m) => !m.is_downloaded && !m.is_downloading)
-    .sort((a, b) => Number(b.is_recommended) - Number(a.is_recommended));
+    .sort(
+      (a, b) => Number(recommande(b, langue)) - Number(recommande(a, langue)),
+    );
   const montres = tous ? autres : autres.slice(0, VISIBLES);
 
   return (
@@ -105,13 +129,23 @@ export const Transcription = () => {
           </p>
         )}
         {surDisque.map((m) => (
-          <Modele key={m.id} info={m} courant={m.id === courant} />
+          <Modele
+            key={m.id}
+            info={m}
+            courant={m.id === courant}
+            conseille={recommande(m, langue)}
+          />
         ))}
       </Groupe>
       {autres.length > 0 && (
         <Groupe titre={t("transcription.disponibles")}>
           {montres.map((m) => (
-            <Modele key={m.id} info={m} courant={false} />
+            <Modele
+              key={m.id}
+              info={m}
+              courant={false}
+              conseille={recommande(m, langue)}
+            />
           ))}
           {autres.length > VISIBLES && (
             <div className="px-large py-moyen">

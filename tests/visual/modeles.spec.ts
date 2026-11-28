@@ -18,6 +18,16 @@ test("modèles : état initial et règles de la DA", async ({ page }) => {
   expect(erreurs).toEqual([]);
 });
 
+test("modèles : un modèle anglais seul n'est pas recommandé quand la langue est le français", async ({
+  page,
+}) => {
+  await ouvrirCoquille(page);
+  await allerA(page, "Modèles");
+  await page.getByRole("button", { name: /^Afficher les \d+ autres/ }).click();
+  await expect(page.getByText("Parakeet Unified English 0.6B")).toBeVisible();
+  await expect(page.getByText(/Recommandé/)).toHaveCount(1);
+});
+
 test("modèles : téléchargement d'un modèle de transcription, de la progression à la fin", async ({
   page,
 }) => {

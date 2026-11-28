@@ -13,6 +13,7 @@ const model = (
   size_mb: number,
   downloaded: boolean,
   recommended = false,
+  languages = ["fr", "en"],
 ): ModelInfo => ({
   id,
   name,
@@ -30,7 +31,7 @@ const model = (
   speed_score: 0.7,
   supports_translation: false,
   is_recommended: recommended,
-  supported_languages: ["fr", "en"],
+  supported_languages: languages,
   supports_language_selection: true,
   is_custom: false,
   supports_streaming: false,
@@ -45,7 +46,11 @@ const catalogue = [
   ["cohere-transcribe-03-2026", "Cohere Transcribe", 2100, false],
   ["Voxtral-Mini-4B-Realtime-2602", "Voxtral Mini 4B Realtime", 4300, false],
   ["whisper-small", "Whisper Small", 480, false],
+  ["parakeet-unified-en-0.6b", "Parakeet Unified English 0.6B", 700, false],
 ] as const;
+
+/** Recommended by the catalog; the second one hears English only. */
+const RECOMMANDES: string[] = ["canary-1b-v2", "parakeet-unified-en-0.6b"];
 
 /** `?accueil`: a first launch, nothing on disk yet. */
 export const premierLancement = () =>
@@ -63,7 +68,8 @@ export const modelesSimules = (): ModelInfo[] =>
       nom,
       taille,
       (base && !premierLancement()) || telecharges.has(id),
-      id === "canary-1b-v2",
+      RECOMMANDES.includes(id),
+      id === "parakeet-unified-en-0.6b" ? ["en"] : undefined,
     ),
   );
 
