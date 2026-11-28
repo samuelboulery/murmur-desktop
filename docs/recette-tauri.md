@@ -44,13 +44,33 @@ Dans la VM Windows ARM64, son coupé, micro jamais ouvert :
 Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 
 - Les trois installeurs se construisent, sans signature : Windows x64 (33 Mo),
-  Windows ARM64 (34 Mo), image disque macOS Apple Silicon (36 Mo). Aucun des
-  trois n'a été installé depuis la CI : celui essayé dans la VM vient d'une
-  construction dans la VM.
+  Windows ARM64 (34 Mo), image disque macOS Apple Silicon (36 Mo). L'ARM64
+  de la CI est installé dans la VM depuis le 28 novembre : plateforme, modèle
+  de texte et voix y répondent sans fenêtre, les écrans s'affichent. Le x64
+  et le dmg n'ont jamais été installés.
 - Les récupérer depuis le clone, jusqu'au 11 décembre 2026 (les artefacts
   expirent après 14 jours, puis `gh workflow run construire.yml` les refait) :
   `gh run download 46049905392 -D installeurs` (ARM64 et macOS) et
   `gh run download 46051398862 -D installeurs` (x64).
+
+## La VM est prête
+
+- murmur (build de la CI) est installé et lancé, un modèle de transcription
+  est choisi, les modèles de voix et Qwen3 sont en place : les quatre cases
+  de « Avant de commencer » sont déjà faites dans la VM.
+- Le son de la VM est coupé : le rétablir par l'icône du haut-parleur avant
+  d'essayer la dictée ou « Écouter ».
+- Le micro est autorisé pour les apps de bureau ; l'entrée de la VM est le
+  micro du Mac.
+- Bureau, dossier `recette-murmur` : le même dialogue de synthèse de 50 s en
+  wav, m4a, mp3 et mp4, pour « Transcrire un fichier ».
+- Réunions contient deux réunions d'essai (le même dialogue), dont une avec
+  compte rendu et une voix nommée : de quoi essayer la fiche, l'éditeur et
+  les exports avant d'enregistrer.
+- L'ancien Handy ne démarre plus avec la session. Son raccourci reste sur le
+  bureau : ne pas le lancer, il prendrait le même raccourci de dictée.
+- Défaut déjà vu : sur cet écran de 1280 × 909, la fenêtre s'ouvre en partie
+  sous la barre des tâches (la remonter à la main).
 
 ## Avant de commencer
 
