@@ -55,7 +55,8 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 
 ## La VM est prête
 
-- murmur (build de la CI) est installé et lancé, un modèle de transcription
+- murmur est installé et lancé (build fait dans la VM sur le commit `3f0d91f`,
+  qui ouvre la fenêtre centrée ; l'installeur de la CI y a été essayé avant), un modèle de transcription
   est choisi, les modèles de voix et Qwen3 sont en place : les quatre cases
   de « Avant de commencer » sont déjà faites dans la VM.
 - Le son de la VM est coupé : le rétablir par l'icône du haut-parleur avant
@@ -69,8 +70,6 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
   les exports avant d'enregistrer.
 - L'ancien Handy ne démarre plus avec la session. Son raccourci reste sur le
   bureau : ne pas le lancer, il prendrait le même raccourci de dictée.
-- Défaut déjà vu : sur cet écran de 1280 × 909, la fenêtre s'ouvre en partie
-  sous la barre des tâches (la remonter à la main).
 
 ## Avant de commencer
 
