@@ -1198,6 +1198,9 @@ pub fn run(cli_args: CliArgs) {
                     .title("murmur")
                     .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
                     .min_inner_size(utils::MAIN_WINDOW_MIN_SIZE.0, utils::MAIN_WINDOW_MIN_SIZE.1)
+                    // Windows' default cascade put the bottom of the window
+                    // under the taskbar on a 1280 × 909 screen.
+                    .center()
                     // The page's own background (`fond` in tokens.css), so the
                     // window never flashes white before the first paint.
                     .background_color(tauri::window::Color(0x07, 0x08, 0x0A, 0xFF))
