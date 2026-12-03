@@ -247,6 +247,9 @@ impl TrackMeter {
             self.last_sound_ms
                 .fetch_max(since_start.as_millis().max(1) as u64, Ordering::Relaxed);
         }
+        // `fetch_update` is `try_update` from Rust 1.100; kept for older
+        // toolchains.
+        #[allow(deprecated)]
         let _ = self
             .peak
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |bits| {
