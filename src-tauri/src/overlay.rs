@@ -947,6 +947,8 @@ mod tests {
         ));
     }
 
+    // The geometry is checked on fixed logical sizes (Handy's pill, 266 x 50,
+    // and stream card, 400 x 120), so these hold whatever size the HUD has.
     #[cfg(target_os = "windows")]
     #[test]
     fn windows_overlay_bounds_use_destination_monitor_scale() {
@@ -959,8 +961,8 @@ mod tests {
                 monitor_size,
                 1.5,
                 1.0,
-                OVERLAY_WIDTH,
-                OVERLAY_HEIGHT,
+                266.0,
+                50.0,
                 OverlayPosition::Bottom,
             ),
             (3641, 2025, 399, 75)
@@ -971,8 +973,8 @@ mod tests {
                 monitor_size,
                 1.5,
                 1.0,
-                OVERLAY_WIDTH,
-                OVERLAY_HEIGHT,
+                266.0,
+                50.0,
                 OverlayPosition::Top,
             ),
             (3641, 6, 399, 75)
@@ -988,8 +990,8 @@ mod tests {
                 PhysicalSize::new(2560, 1440),
                 1.25,
                 1.0,
-                OVERLAY_STREAM_WIDTH,
-                OVERLAY_STREAM_HEIGHT,
+                400.0,
+                120.0,
                 OverlayPosition::Bottom,
             ),
             (-1530, 1040, 500, 150)
@@ -1007,8 +1009,8 @@ mod tests {
             monitor_size,
             1.25,
             1.1,
-            OVERLAY_STREAM_WIDTH,
-            OVERLAY_STREAM_HEIGHT,
+            400.0,
+            120.0,
             OverlayPosition::Bottom,
         );
         // 400x120 logical at 1.25 DPI x 1.1 text, still centered horizontally.
@@ -1021,8 +1023,8 @@ mod tests {
             monitor_size,
             1.25,
             1.1,
-            OVERLAY_STREAM_WIDTH,
-            OVERLAY_STREAM_HEIGHT,
+            400.0,
+            120.0,
             OverlayPosition::Top,
         );
         // Top offset rides the DPI scale alone, so the top edge doesn't move.

@@ -252,7 +252,12 @@ mod tests {
     #[test]
     fn local_model_is_a_catalog_id_or_a_gguf_path() {
         let mut s = MurmurSettings::default();
-        s.text_model.local_model = "/models/mine.GGUF".into();
+        s.text_model.local_model = if cfg!(windows) {
+            r"C:\models\mine.GGUF"
+        } else {
+            "/models/mine.GGUF"
+        }
+        .into();
         assert!(validate(&s, &[]).is_ok());
         for bad in ["", "unknown.gguf", "relative/mine.gguf", "/models/mine.bin"] {
             s.text_model.local_model = bad.into();
