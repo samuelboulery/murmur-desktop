@@ -50,3 +50,76 @@ jobs:
           name: captures
           path: test-results
           retention-days: 7
+
+  # L'app elle-même, sur les deux systèmes livrés : une régression propre à
+  # Windows ou à macOS (code sous cfg) n'est vue que là.
+  app:
+    name: app (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+          - os: macos
+            runner: macos-latest
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      # Chemins courts sous Windows (MSB3491, FTK1011), voir BUILD.md
+      - name: Dossier cible court (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content $env:GITHUB_ENV "CARGO_TARGET_DIR=C:\t"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: app-${{ matrix.os }}
+
+      # Les mêmes prérequis que construire.yml pour Windows x64
+      - name: Vulkan SDK (Windows)
+        if: runner.os == 'Windows'
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: SPIRV-Headers (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          vcpkg install spirv-headers:x64-windows
+          if ($LASTEXITCODE -ne 0) { throw "vcpkg install spirv-headers a échoué" }
+          $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
+          Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$prefix"
+
+      # generate_context! embarque ../dist : il doit exister à la compilation
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      # pwsh et non bash : Git Bash met son link.exe devant celui de MSVC
+      - name: Format
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo fmt -- --check
+      - name: Clippy
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo clippy --locked -- -D warnings
+      - name: Tests
+        working-directory: src-tauri
+        shell: pwsh
+        run: cargo test --locked --lib
