@@ -165,8 +165,17 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 - [ ] Installeur x64 sur un PC Intel ou AMD (jamais essayé sur une vraie
       machine x64).
 - [ ] Version macOS (« murmur Tauri », à côté de l'app Swift sans la toucher) :
-      elle s'ouvre et affiche les écrans. Dictée, réunions et détection ne
-      marchent pas encore sous macOS (fonctions de plateforme en bouchons).
+      elle s'ouvre et affiche les écrans.
+- [ ] macOS, permissions : micro, accessibilité (collage, texte sélectionné)
+      et enregistrement du son du système (piste « Autres », macOS 14.6 et
+      plus) sont demandés au bon moment.
+- [ ] macOS, `--platform-check` : app au premier plan (identifiant de
+      bundle), texte sélectionné dans Notes, qui tient le micro pendant un
+      appel FaceTime (macOS 14.2 et plus).
+- [ ] macOS : la pastille ne prend pas le focus ; pastille, carnet et
+      panneau n'apparaissent pas dans un partage d'écran.
+- [ ] macOS : détection d'une visio (Zoom, Teams, Meet dans Chrome) ; pour
+      Safari, la capture du micro passe par un processus WebKit, à vérifier.
 
 ## Écarts connus avec l'app Mac
 
