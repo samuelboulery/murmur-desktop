@@ -106,6 +106,24 @@ jobs:
           $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$prefix"
 
+      # Sous Windows, le binaire de test charge les DLL de transcribe-cpp et
+      # le runtime VC++ que l'installeur embarque (celui de System32 peut
+      # être plus ancien : STATUS_ENTRYPOINT_NOT_FOUND). Windows cherche
+      # d'abord à côté de l'exécutable : on les y copie.
+      - name: Runtime VC++ embarqué (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -property installationPath
+          $ver = (Get-Content (Join-Path $vs "VC\Auxiliary\Build\Microsoft.VCRedistVersion.default.txt")).Trim()
+          $dir = Join-Path $vs "VC\Redist\MSVC\$ver\x64"
+          $crt = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.CRT" | Sort-Object Name | Select-Object -Last 1
+          $omp = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.OpenMP" | Sort-Object Name | Select-Object -Last 1
+          if (-not $crt -or -not $omp) { throw "runtime VC++ introuvable sous $dir" }
+          Add-Content $env:GITHUB_ENV "MURMUR_VC_REDIST_DIRS=$($crt.FullName);$($omp.FullName)"
+
       # generate_context! embarque ../dist : il doit exister à la compilation
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
@@ -119,11 +137,24 @@ jobs:
         working-directory: src-tauri
         shell: pwsh
         run: cargo clippy --locked -- -D warnings
-      # Sous Windows, transcribe-cpp est en DLL, déposées par build.rs dans
-      # transcribe-libs : le binaire de test doit les trouver.
-      - name: Tests
+      - name: Tests (Windows)
+        if: runner.os == 'Windows'
         working-directory: src-tauri
         shell: pwsh
         run: |
-          $env:PATH = "$PWD\transcribe-libs;$env:PATH"
+          $ErrorActionPreference = 'Stop'
+          $exes = cargo test --locked --lib --no-run --message-format=json |
+            ForEach-Object { $_ | ConvertFrom-Json } |
+            Where-Object { $_.reason -eq 'compiler-artifact' -and $_.executable } |
+            ForEach-Object { $_.executable }
+          if ($LASTEXITCODE -ne 0 -or -not $exes) { throw "les tests ne compilent pas" }
+          foreach ($exe in $exes) {
+            Copy-Item transcribe-libs\* (Split-Path $exe) -Recurse -Force
+          }
           cargo test --locked --lib
+          if ($LASTEXITCODE -ne 0) { throw "tests en échec" }
+
+      - name: Tests (macOS)
+        if: runner.os == 'macOS'
+        working-directory: src-tauri
+        run: cargo test --locked --lib
