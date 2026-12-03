@@ -119,7 +119,11 @@ jobs:
         working-directory: src-tauri
         shell: pwsh
         run: cargo clippy --locked -- -D warnings
+      # Sous Windows, transcribe-cpp est en DLL, déposées par build.rs dans
+      # transcribe-libs : le binaire de test doit les trouver.
       - name: Tests
         working-directory: src-tauri
         shell: pwsh
-        run: cargo test --locked --lib
+        run: |
+          $env:PATH = "$PWD\transcribe-libs;$env:PATH"
+          cargo test --locked --lib
