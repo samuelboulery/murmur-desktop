@@ -36,7 +36,26 @@ fn main() {
     // Must run after transcribe staging because that helper recreates transcribe-libs/.
     stage_vc_runtime_dlls();
 
-    tauri_build::build()
+    tauri_build::try_build(windows_manifest()).expect("tauri-build failed")
+}
+
+/// The app manifest (Common Controls v6) linked into every Windows binary,
+/// the unit tests included: without it, `cargo test` stops on
+/// STATUS_ENTRYPOINT_NOT_FOUND (`TaskDialogIndirect`). Same content as the
+/// manifest tauri-build embeds by default, which reaches the app only.
+fn windows_manifest() -> tauri_build::Attributes {
+    let attributes = tauri_build::Attributes::new();
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
+        || std::env::var("CARGO_CFG_TARGET_ENV").as_deref() != Ok("msvc")
+    {
+        return attributes;
+    }
+    let manifest = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap())
+        .join("windows-app-manifest.xml");
+    println!("cargo:rerun-if-changed={}", manifest.display());
+    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+    println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+    attributes.windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest())
 }
 
 /// Link clang's compiler runtime, which provides `__isPlatformVersionAtLeast`.
