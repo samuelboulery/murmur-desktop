@@ -36,7 +36,7 @@ src-tauri/src
   meetings/           recorder (two tracks), pipeline, voices, manager, headless
   text_model/         bundled llama-server: start, health, idle stop, fallback
   platform/           per-OS seams (who holds the microphone, foreground app,
-                      selected text, window styles); macOS ones are stubs
+                      selected text, window styles), Windows and macOS
   shortcut/           global shortcuts (dictation, modes, marker, notebook)
   murmur_settings.rs  everything murmur adds to the settings, one struct
 src

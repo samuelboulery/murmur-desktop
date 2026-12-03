@@ -1,10 +1,7 @@
-// Filled by workstream R (recording, meeting detection, window styles).
-
 //! What murmur asks of the operating system beyond Tauri: who holds the
 //! microphone, which app is in front, which apps run, and how the small
-//! windows look. Windows first (`windows.rs`); every other system gets the
-//! stubs of `macos.rs`, which return `Unsupported` until the macOS build
-//! needs them.
+//! windows look: `windows.rs`, `macos.rs`, and the stubs of `other.rs`
+//! (`Unsupported`) for any other system.
 //!
 //! These are seams for the Rust side, not commands: `api::modes`,
 //! `api::dictation`, `api::recording` and `api::windows` call them.
@@ -16,13 +13,17 @@ use crate::api::ApiResult;
 
 // The file is named after the system, so inside `windows.rs` the crate of
 // the same name is reached as `::windows`.
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 mod macos;
+#[cfg(not(any(windows, target_os = "macos")))]
+mod other;
 #[cfg(windows)]
 mod windows;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
 use macos as imp;
+#[cfg(not(any(windows, target_os = "macos")))]
+use other as imp;
 #[cfg(windows)]
 use windows as imp;
 
@@ -48,7 +49,8 @@ pub enum WindowStyle {
 }
 
 /// The processes holding the microphone (Windows: the capture sessions of
-/// the default and the other capture endpoints, `IAudioSessionManager2`).
+/// the default and the other capture endpoints, `IAudioSessionManager2`;
+/// macOS 14.2 and later: Core Audio's process objects running input).
 /// murmur itself is left out.
 pub fn mic_users() -> ApiResult<Vec<MicUser>> {
     imp::mic_users()
@@ -65,15 +67,15 @@ pub fn running_apps() -> ApiResult<Vec<AppRef>> {
 }
 
 #[allow(dead_code)] // `check` and the Windows code read it.
-/// The executable name of a process, lowercase (`teams.exe`); `None` when it
-/// is gone or not readable.
+/// The executable name of a process, lowercase (`teams.exe`), its bundle
+/// identifier on macOS; `None` when it is gone or not readable.
 pub fn process_name(pid: u32) -> ApiResult<Option<String>> {
     imp::process_name(pid)
 }
 
 /// Dresses a window: no taskbar button, the focus rule of `style`, hidden
-/// from screen capture (`WDA_EXCLUDEFROMCAPTURE`), no shadow for the HUD and
-/// the pastille.
+/// from screen capture (`WDA_EXCLUDEFROMCAPTURE`, `sharingType = .none`), no
+/// shadow for the HUD and the pastille.
 pub fn style_window(window: &tauri::WebviewWindow, style: WindowStyle) -> ApiResult<()> {
     imp::style_window(window, style)
 }
@@ -94,15 +96,36 @@ pub fn selected_text() -> ApiResult<Option<String>> {
     imp::selected_text()
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 /// Smallest window that counts as an app's main window (`Pastille.fenetre`).
 pub const MIN_CALL_WINDOW: (i32, i32) = (240, 160);
 
 /// Display names of the call apps and of a few common ones; any other app
-/// is named after its executable ("notepad.exe": "Notepad").
+/// is named after its executable ("notepad.exe": "Notepad") or the last part
+/// of its bundle identifier ("com.example.notes": "Notes").
 pub fn app_name(id: &str) -> String {
     let id = id.trim().to_lowercase();
     let known = match id.as_str() {
+        // macOS bundle identifiers
+        "us.zoom.xos" => Some("Zoom"),
+        "com.microsoft.teams2" | "com.microsoft.teams" => Some("Microsoft Teams"),
+        "com.cisco.webexmeetingsapp" | "com.webex.meetingmanager" => Some("Webex"),
+        "com.hnc.discord" => Some("Discord"),
+        "com.tinyspeck.slackmacgap" => Some("Slack"),
+        "com.skype.skype" => Some("Skype"),
+        "net.whatsapp.whatsapp" => Some("WhatsApp"),
+        "com.apple.facetime" => Some("FaceTime"),
+        "com.google.chrome" => Some("Google Chrome"),
+        "com.apple.safari" => Some("Safari"),
+        "org.mozilla.firefox" => Some("Firefox"),
+        "com.microsoft.edgemac" => Some("Microsoft Edge"),
+        "com.brave.browser" => Some("Brave"),
+        "company.thebrowser.browser" => Some("Arc"),
+        "com.microsoft.outlook" => Some("Outlook"),
+        "com.microsoft.word" => Some("Word"),
+        "com.apple.finder" => Some("Finder"),
+        "com.apple.notes" => Some("Notes"),
+        // Windows executables
         "zoom.exe" => Some("Zoom"),
         "ms-teams.exe" | "teams.exe" => Some("Microsoft Teams"),
         "webex.exe" | "ciscocollabhost.exe" => Some("Webex"),
@@ -129,7 +152,12 @@ pub fn app_name(id: &str) -> String {
     if let Some(name) = known {
         return name.to_string();
     }
-    let stem = id.strip_suffix(".exe").unwrap_or(&id);
+    let stem = match id.strip_suffix(".exe") {
+        Some(stem) => stem,
+        // A bundle identifier: its last part.
+        None if id.contains('.') => id.rsplit('.').next().unwrap_or(&id),
+        None => &id,
+    };
     let mut chars = stem.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),
@@ -188,5 +216,7 @@ mod tests {
         assert_eq!(app_name("mspaint.exe"), "Mspaint");
         assert_eq!(app_name("obs64"), "Obs64");
         assert_eq!(app_name(""), "");
+        assert_eq!(app_name("us.zoom.xos"), "Zoom");
+        assert_eq!(app_name("com.example.notes"), "Notes");
     }
 }
