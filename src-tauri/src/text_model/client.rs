@@ -113,16 +113,26 @@ fn cleaned(answer: &str) -> String {
     strip_thinking(answer).to_string()
 }
 
-/// One answer of the bundled server at `base` (MoteurLocal.swift,
-/// `repondre`): no stream, temperature 0.3, no token limit. Only `content`
-/// is read: a Qwen3 thinks into `reasoning_content` with `--jinja`.
-pub fn local_chat(base: &str, instructions: &str, text: &str) -> ApiResult<String> {
-    let url = format!("{base}/v1/chat/completions");
-    let body = json!({
+/// The request of `local_chat`. Thinking is off (`enable_thinking`, read by
+/// the Qwen3 template, ignored by the others): a 1.7B model thinking before a
+/// 17-word rewrite took over two minutes in the Windows ARM64 VM, past the
+/// 20 s a dictation mode waits.
+fn local_body(instructions: &str, text: &str) -> Value {
+    json!({
         "messages": messages(instructions, text),
         "stream": false,
         "temperature": TEMPERATURE,
-    });
+        "chat_template_kwargs": { "enable_thinking": false },
+    })
+}
+
+/// One answer of the bundled server at `base` (MoteurLocal.swift,
+/// `repondre`): no stream, temperature 0.3, no token limit, no thinking.
+/// Only `content` is read: a model that thinks anyway puts it into
+/// `reasoning_content` with `--jinja`.
+pub fn local_chat(base: &str, instructions: &str, text: &str) -> ApiResult<String> {
+    let url = format!("{base}/v1/chat/completions");
+    let body = local_body(instructions, text);
     let request = reqwest::Client::new()
         .post(&url)
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
@@ -208,6 +218,14 @@ pub fn ollama_models(address: &str) -> ApiResult<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_bundled_engine_is_asked_not_to_think() {
+        let body = local_body("Rewrite.", "some words");
+        assert_eq!(body["chat_template_kwargs"]["enable_thinking"], false);
+        assert_eq!(body["stream"], false);
+        assert_eq!(body["messages"][1]["content"], "some words");
+    }
 
     #[test]
     fn an_address_is_checked_as_on_the_mac() {
