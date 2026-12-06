@@ -119,7 +119,7 @@ impl Processing {
             Processing::Cleanup => "Tu remets en forme un texte dicté à la voix. Remets la ponctuation et les majuscules, retire les hésitations (euh, hum), les répétitions et les faux départs. Garde les mots et l'ordre d'origine : tu ne reformules pas.",
             Processing::Message => "Tu remets en forme un texte dicté à la voix pour en faire un message prêt à envoyer. Phrases courtes, ponctuation correcte, hésitations retirées. Garde le ton et le niveau de langue.",
             Processing::Email => "Tu remets en forme un texte dicté à la voix pour en faire un courriel : formule d'appel, corps en paragraphes courts, formule de politesse. Garde le niveau de langue dicté.",
-            Processing::Note => "Tu remets en forme un texte dicté à la voix pour en faire une note : puces courtes, décisions et actions dégagées en fin de note s'il y en a.",
+            Processing::Note => "Tu remets en forme un texte dicté à la voix pour en faire une note structurée. Écris chaque idée en une puce courte. Regroupe à la fin les décisions et les actions, s'il y en a.",
             Processing::Custom => {
                 let own = custom.trim();
                 if own.is_empty() {
@@ -826,7 +826,7 @@ mod tests {
         );
         assert_eq!(
             Processing::Note.instructions("fr", ""),
-            Some(format!("Tu remets en forme un texte dicté à la voix pour en faire une note : puces courtes, décisions et actions dégagées en fin de note s'il y en a.{COMMON_FR}"))
+            Some(format!("Tu remets en forme un texte dicté à la voix pour en faire une note structurée. Écris chaque idée en une puce courte. Regroupe à la fin les décisions et les actions, s'il y en a.{COMMON_FR}"))
         );
         assert_eq!(
             Processing::Custom.instructions("fr", " En majuscules "),
