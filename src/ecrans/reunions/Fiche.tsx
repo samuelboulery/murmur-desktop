@@ -73,7 +73,9 @@ export const Fiche = ({ id }: { id: string }) => {
     if (r.ok) {
       setProjet(r.data);
       setErreurLecture(null);
-    } else setErreurLecture(libelleErreur(t, r));
+      // A report being written holds the project: the revision moves again
+      // when it is saved, and the page reads it then.
+    } else if (r.code !== "busy") setErreurLecture(libelleErreur(t, r));
   }, [id, t]);
   useEffect(() => {
     void charger();
@@ -169,9 +171,14 @@ export const Fiche = ({ id }: { id: string }) => {
   };
 
   const titrerAuto = async () => {
+    // The model takes a while: say it is working.
+    setErreur(null);
+    setStatut(t("fiche.titreEnCours"));
     const r = await appeler(commands.titleMeeting(id));
-    if (r.ok) void charger();
-    else dire(libelleErreur(t, r));
+    if (r.ok) {
+      setStatut(null);
+      void charger();
+    } else dire(libelleErreur(t, r));
   };
 
   const supprimerReunion = async () => {

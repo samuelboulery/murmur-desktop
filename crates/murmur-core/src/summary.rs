@@ -603,7 +603,10 @@ pub fn clean_title(answer: &str) -> String {
         .rev()
         .find(|(_, c)| c.is_whitespace())
         .map_or(head.len(), |(i, _)| i);
-    head[..end].to_string()
+    // Cut inside a list ("budget, Claire, client,"): no dangling comma.
+    head[..end]
+        .trim_end_matches(|c: char| ",;:".contains(c) || c.is_whitespace())
+        .to_string()
 }
 
 static NUMBERING: Lazy<Regex> =
@@ -630,6 +633,15 @@ mod tests {
     use std::convert::Infallible;
 
     const SHORT_FR: &str = "Tu résumes la transcription d'un enregistrement audio. Réponds en français, en trois à cinq puces courtes, sans introduction. N'invente rien qui ne soit pas dans le texte.";
+
+    #[test]
+    fn a_title_cut_inside_a_list_keeps_no_comma() {
+        let answer = "Calendrier livraisons, date ajustée, budget, Claire, licences, tableau, client, dossier des réunions";
+        let title = clean_title(answer);
+        assert!(title.chars().count() <= 80);
+        assert!(!title.ends_with(','), "{title}");
+        assert!(title.ends_with("client"), "{title}");
+    }
 
     fn long() -> Vec<Segment> {
         (0..3000)
