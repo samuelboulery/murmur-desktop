@@ -5,7 +5,7 @@ import type { Access, MacPermission } from "@/bindings";
 import { Bandeau, Bouton, Groupe, Icone } from "@/ui";
 import { BarreTitre } from "./BarreTitre";
 import { Fond } from "./Shell";
-import { necessaires, useAutorisationsMac } from "./autorisations";
+import { necessaires, useAutorisationsMac } from "./useAutorisationsMac";
 
 interface LigneProps {
   icone: ReactNode;

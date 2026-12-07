@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type } from "@tauri-apps/plugin-os";
 import "./App.css";
 import { Autorisations } from "./app/Autorisations";
-import { necessaires } from "./app/autorisations";
+import { necessaires } from "./app/useAutorisationsMac";
 import { Shell } from "./app/Shell";
 import { useSettings } from "./hooks/useSettings";
 import { useSettingsStore } from "./stores/settingsStore";
