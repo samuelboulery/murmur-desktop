@@ -1,6 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { type } from "@tauri-apps/plugin-os";
 import "./App.css";
+import { Autorisations } from "./app/Autorisations";
+import { necessaires } from "./app/autorisations";
 import { Shell } from "./app/Shell";
 import { useSettings } from "./hooks/useSettings";
 import { useSettingsStore } from "./stores/settingsStore";
@@ -24,8 +27,27 @@ function App() {
     initializeRTL(i18n.language);
   }, [i18n.language]);
 
-  // Initialize Enigo, shortcuts, and refresh audio devices when the app opens
+  // macOS first: the permissions screen until the microphone and
+  // Accessibility are granted (or the user goes on without them). Nothing
+  // that needs them starts before, so no system prompt jumps ahead of it.
+  // Windows and Linux go straight to the app.
+  const [ecran, setEcran] = useState<"verification" | "autorisations" | "app">(
+    () => (type() === "macos" ? "verification" : "app"),
+  );
   useEffect(() => {
+    if (ecran !== "verification") return;
+    commands
+      .getMacosPermissions()
+      .then((p) => setEcran(necessaires(p) ? "app" : "autorisations"))
+      .catch((e) => {
+        console.warn("macOS permissions could not be read:", e);
+        setEcran("autorisations");
+      });
+  }, [ecran]);
+
+  // Initialize Enigo, shortcuts, and refresh audio devices once the app opens
+  useEffect(() => {
+    if (ecran !== "app") return;
     Promise.all([
       commands.initializeEnigo(),
       commands.initializeShortcuts(),
@@ -34,7 +56,7 @@ function App() {
     });
     refreshAudioDevices();
     refreshOutputDevices();
-  }, [refreshAudioDevices, refreshOutputDevices]);
+  }, [ecran, refreshAudioDevices, refreshOutputDevices]);
 
   // Handle keyboard shortcuts for debug mode toggle
   useEffect(() => {
@@ -61,10 +83,16 @@ function App() {
     };
   }, [settings?.debug_mode, updateSetting]);
 
+  if (ecran === "verification") return null;
+
   return (
     <>
       <div dir={direction}>
-        <Shell />
+        {ecran === "autorisations" ? (
+          <Autorisations onTerminer={() => setEcran("app")} />
+        ) : (
+          <Shell />
+        )}
       </div>
       <NoticePanel />
     </>

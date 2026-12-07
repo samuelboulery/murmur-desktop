@@ -13,7 +13,7 @@ import { useNavigation } from "./navigation";
  * top right and drifts slowly. An ellipse of 57% by 48% of the window, centred
  * at 72% of the width, a tenth of the height above the top edge.
  */
-const Fond = () => (
+export const Fond = () => (
   <div
     aria-hidden="true"
     data-coquille="fond"

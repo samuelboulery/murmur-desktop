@@ -1,7 +1,7 @@
 // Answers of the simulated backend, one per command, typed on src/bindings.ts.
 // A screen that calls a command missing here fails loudly, naming it: add the
 // command below (data in the file of its section, invented and neutral).
-import type { commands } from "@/bindings";
+import type { commands, MacPermission } from "@/bindings";
 import * as dictees from "./dictees";
 import * as modes from "./modes";
 import * as transcriptions from "./transcriptions";
@@ -24,6 +24,7 @@ import {
   summaryTemplates,
 } from "./reglages";
 import * as reunions from "./reunions";
+import { accorder, lireAutorisations } from "./autorisations";
 import {
   ajouterNote,
   hudState,
@@ -69,6 +70,10 @@ export const commandFixtures: CommandFixtures = {
       desktop_app_access: acces,
     };
   },
+  getMacosPermissions: () => lireAutorisations(),
+  requestMacosPermission: (args) => accorder(args.permission as MacPermission),
+  openMacosPrivacySettings: (args) =>
+    accorder(args.permission as MacPermission),
   initializeEnigo: ok,
   initializeShortcuts: ok,
   isUpdateChecksLocked: () => true,
