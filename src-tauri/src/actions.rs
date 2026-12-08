@@ -556,10 +556,8 @@ impl ShortcutAction for TranscribeAction {
         set_tray_state(app, TrayIconState::Recording);
         let tray_elapsed = tray_started.elapsed();
 
-        // Get the microphone mode to determine audio feedback timing
         let plan_started = Instant::now();
         let settings = get_settings(app);
-        let is_always_on = settings.always_on_microphone;
         // murmur: the app in front and the mode, read at key press as on the
         // Mac (`Coordinateur.swift`); the HUD listens from here.
         crate::api::dictation::begin(app, &settings);
@@ -612,7 +610,6 @@ impl ShortcutAction for TranscribeAction {
             plan_elapsed,
             overlay_started.elapsed()
         );
-        debug!("Microphone mode - always_on: {}", is_always_on);
 
         let mut recording_error: Option<anyhow::Error> = None;
         let recording_start_time = Instant::now();

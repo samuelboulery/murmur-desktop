@@ -6,7 +6,9 @@
 //!
 //! Pause, as on the Mac (`EtatEnregistrement.basculerPause`, `duree` in
 //! VueEnregistrement.swift): the files stay open, the audio heard meanwhile is
-//! written nowhere, and the clock leaves the paused time out. Both tracks read
+//! written nowhere, and the clock leaves the paused time out. Unlike the Mac,
+//! the microphone itself is closed during a pause and reopened on resume, so
+//! a Bluetooth headset leaves its call profile. Both tracks read
 //! the same `Clock`, so they stay aligned with each other and with the
 //! positions of the markers and notes.
 
@@ -410,6 +412,13 @@ fn record_block(
     Ok(true)
 }
 
+/// Whether `label`'s device is closed during a pause and reopened on resume.
+/// The microphone is: an open input holds a Bluetooth headset in its call
+/// profile. The computer's sound is not a microphone and stays open.
+fn release_while_paused(label: &str) -> bool {
+    label == ME
+}
+
 /// Records one track until `stop`, reopening its device when it fails.
 /// Reports the first open on `opened`. Returns the samples written.
 fn run_track(
@@ -462,12 +471,21 @@ fn run_track(
         };
         let track = file.as_mut().expect("the file exists once a stream opened");
         let opened_at = Instant::now();
-        while !stop.load(Ordering::Acquire) && !failed.load(Ordering::Acquire) {
+        let release_now = || release_while_paused(label) && read_clock(&clock, Clock::is_paused);
+        while !stop.load(Ordering::Acquire) && !failed.load(Ordering::Acquire) && !release_now() {
             if let Ok((mono, at)) = blocks.recv_timeout(Duration::from_millis(100)) {
                 record_block(track, &meter, &clock, &mono, at)?;
             }
         }
         drop(stream);
+        if release_now() && !failed.load(Ordering::Acquire) {
+            info!("Meeting track {label} closed for the pause");
+            while !stop.load(Ordering::Acquire) && read_clock(&clock, Clock::is_paused) {
+                thread::sleep(Duration::from_millis(100));
+            }
+            // Reopened on resume; the hole until its first block is silence.
+            continue;
+        }
         if failed.load(Ordering::Acquire) {
             meter.set_problem(Some("the device stopped".into()));
             // A device that fails as soon as it opens is not reopened in a loop.
@@ -702,6 +720,12 @@ impl Recording {
 mod tests {
     use super::*;
     use crate::audio_toolkit::read_wav_samples;
+
+    #[test]
+    fn only_the_microphone_is_closed_during_a_pause() {
+        assert!(release_while_paused(ME));
+        assert!(!release_while_paused(OTHERS));
+    }
 
     #[test]
     fn a_hole_in_a_track_becomes_silence_so_tracks_stay_aligned() {

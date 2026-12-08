@@ -18,7 +18,6 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
-const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
 
@@ -241,12 +240,6 @@ pub enum RecordingState {
     Idle,
     Recording { binding_id: String },
     Stopping,
-}
-
-#[derive(Clone, Debug)]
-pub enum MicrophoneMode {
-    AlwaysOn,
-    OnDemand,
 }
 
 /// Tracks our forced "mute while recording" so we can restore the user's audio
@@ -474,7 +467,6 @@ pub struct AudioRecordingManager {
     /// Never assign through this directly — route every write through
     /// `set_state()`, which keeps `recording_active` in sync.
     state: Arc<Mutex<RecordingState>>,
-    mode: Arc<Mutex<MicrophoneMode>>,
     app_handle: tauri::AppHandle,
 
     recorder: Arc<Mutex<Option<OpenMicrophone>>>,
@@ -494,7 +486,6 @@ pub struct AudioRecordingManager {
     is_open: Arc<Mutex<bool>>,
     is_recording: Arc<Mutex<bool>>,
     mute_state: Arc<Mutex<MuteState>>,
-    close_generation: Arc<AtomicU64>,
     cancel_generation: Arc<AtomicU64>,
     /// Lock-free mirror of "is the state in {Recording, Stopping}",
     /// maintained by `set_state()`. The hot-path `is_recording()` reads THIS
@@ -525,11 +516,13 @@ impl AudioRecordingManager {
         stream_router: Arc<StreamRouter>,
     ) -> Result<Self, anyhow::Error> {
         let settings = get_settings(app);
-        let mode = if settings.always_on_microphone {
-            MicrophoneMode::AlwaysOn
-        } else {
-            MicrophoneMode::OnDemand
-        };
+        // murmur: the microphone is open only while recording. Handy's
+        // always-on microphone and delayed close kept it open between
+        // recordings, which holds a Bluetooth headset in its call profile.
+        // Both settings are ignored.
+        if settings.always_on_microphone || settings.lazy_stream_close {
+            info!("Always-on microphone and delayed close are ignored: the microphone opens only while recording");
+        }
 
         let on_levels: LevelCallback = {
             let app_handle = app.clone();
@@ -539,7 +532,6 @@ impl AudioRecordingManager {
 
         let manager = Self {
             state: Arc::new(Mutex::new(RecordingState::Idle)),
-            mode: Arc::new(Mutex::new(mode.clone())),
             app_handle: app.clone(),
 
             recorder: Arc::new(Mutex::new(None)),
@@ -551,18 +543,12 @@ impl AudioRecordingManager {
             is_open: Arc::new(Mutex::new(false)),
             is_recording: Arc::new(Mutex::new(false)),
             mute_state: Arc::new(Mutex::new(MuteState::default())),
-            close_generation: Arc::new(AtomicU64::new(0)),
             cancel_generation: Arc::new(AtomicU64::new(0)),
             recording_active: Arc::new(AtomicBool::new(false)),
             capture_generation: Arc::new(AtomicU64::new(0)),
             cached_device: Arc::new(Mutex::new(None)),
             last_input_silent: Arc::new(AtomicBool::new(false)),
         };
-
-        // Always-on?  Open immediately.
-        if matches!(mode, MicrophoneMode::AlwaysOn) {
-            manager.start_microphone_stream()?;
-        }
 
         Ok(manager)
     }
@@ -679,30 +665,6 @@ impl AudioRecordingManager {
                 "value": "Default"
             }),
         );
-    }
-
-    fn schedule_lazy_close(&self) {
-        let gen = self.close_generation.fetch_add(1, Ordering::SeqCst) + 1;
-        let app = self.app_handle.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(STREAM_IDLE_TIMEOUT);
-            let rm = app.state::<Arc<AudioRecordingManager>>();
-            // Hold state lock across the check AND close to serialize against
-            // try_start_recording, preventing a race where the stream is closed
-            // under an active recording.
-            let state = rm.state.lock().unwrap();
-            if rm.close_generation.load(Ordering::SeqCst) == gen
-                && matches!(*state, RecordingState::Idle)
-            {
-                // stop_microphone_stream does not acquire the state lock,
-                // so holding it here is safe (no deadlock).
-                info!(
-                    "Closing idle microphone stream after {:?}",
-                    STREAM_IDLE_TIMEOUT
-                );
-                rm.stop_microphone_stream();
-            }
-        });
     }
 
     /* ---------- VAD --------------------------------------------------------- */
@@ -996,29 +958,6 @@ impl AudioRecordingManager {
         }
     }
 
-    /* ---------- mode switching --------------------------------------------- */
-
-    pub fn update_mode(&self, new_mode: MicrophoneMode) -> Result<(), anyhow::Error> {
-        let cur_mode = self.mode.lock().unwrap().clone();
-
-        match (cur_mode, &new_mode) {
-            (MicrophoneMode::AlwaysOn, MicrophoneMode::OnDemand) => {
-                if matches!(*self.state.lock().unwrap(), RecordingState::Idle) {
-                    self.close_generation.fetch_add(1, Ordering::SeqCst);
-                    self.stop_microphone_stream();
-                }
-            }
-            (MicrophoneMode::OnDemand, MicrophoneMode::AlwaysOn) => {
-                self.close_generation.fetch_add(1, Ordering::SeqCst);
-                self.start_microphone_stream()?;
-            }
-            _ => {}
-        }
-
-        *self.mode.lock().unwrap() = new_mode;
-        Ok(())
-    }
-
     /* ---------- recording --------------------------------------------------- */
 
     /// The one place `state` is written. Derives `recording_active` (the
@@ -1043,21 +982,35 @@ impl AudioRecordingManager {
     ) -> Result<RecordingReadiness, anyhow::Error> {
         let mut state = self.state.lock().unwrap();
         if !matches!(*state, RecordingState::Idle) {
+            // Another recording owns the microphone: leave it open.
             return Err(anyhow::anyhow!("Already recording"));
         }
 
-        // Cancel any pending lazy close (no-op in always-on mode, where
-        // closes are never scheduled).
-        self.close_generation.fetch_add(1, Ordering::SeqCst);
+        let started = self.start_capture(&mut state, binding_id, vad_policy);
+        if started.is_err() {
+            // A start that fails after opening the microphone must not leave
+            // it open until the next recording. `stop_microphone_stream` does
+            // not take the state lock, so holding it here is safe.
+            self.stop_microphone_stream();
+        }
+        started
+    }
 
+    /// Opens the microphone and starts a recording on it. The caller holds
+    /// the state lock and closes the microphone if this fails.
+    fn start_capture(
+        &self,
+        state: &mut RecordingState,
+        binding_id: &str,
+        vad_policy: VadPolicy,
+    ) -> Result<RecordingReadiness, anyhow::Error> {
         // A recorder can fail just before this start, ahead of its failure
         // handler; the start then reports it. Reopen and try once more.
         let mut reopened = false;
         loop {
-            // Opens the stream in on-demand mode. In always-on mode the stream
-            // is normally already open and this is a cheap aliveness check —
-            // but if the recorder failed (device disconnect), it rebuilds the
-            // stream instead of leaving every subsequent start wedged.
+            // Opens the stream. If a recorder is still open and has failed
+            // (device disconnect), it is rebuilt instead of leaving every
+            // subsequent start wedged.
             if let Err(e) = self.start_microphone_stream() {
                 error!("Failed to open microphone stream: {e}");
                 return Err(e);
@@ -1082,7 +1035,7 @@ impl AudioRecordingManager {
                     let generation = self.capture_generation.fetch_add(1, Ordering::AcqRel) + 1;
                     *self.is_recording.lock().unwrap() = true;
                     self.set_state(
-                        &mut state,
+                        state,
                         RecordingState::Recording {
                             binding_id: binding_id.to_string(),
                         },
@@ -1107,7 +1060,7 @@ impl AudioRecordingManager {
     }
 
     /// Replace the VAD implementation while idle. If the microphone stream is
-    /// currently warm (always-on or lazy-close mode), reopen it with the new
+    /// open (it should not be while idle), reopen it with the new
     /// detector's chunk size before reporting success. A failed reopen restores
     /// the previous detector so the persisted setting can remain unchanged.
     pub fn update_vad_backend(&self, backend: VadBackend) -> Result<(), anyhow::Error> {
@@ -1121,8 +1074,6 @@ impl AudioRecordingManager {
         let replacement = create_capture_vad(backend, &self.app_handle)?;
         let was_open = *self.is_open.lock().unwrap();
 
-        // Invalidate any delayed close before swapping the detector.
-        self.close_generation.fetch_add(1, Ordering::SeqCst);
         if was_open {
             self.stop_microphone_stream();
         }
@@ -1155,7 +1106,6 @@ impl AudioRecordingManager {
         self.invalidate_device_cache();
         let was_open = *self.is_open.lock().unwrap();
         if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
             self.stop_microphone_stream();
             self.start_microphone_stream()?;
         }
@@ -1178,7 +1128,6 @@ impl AudioRecordingManager {
 
         let was_open = *self.is_open.lock().unwrap();
         if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
             self.stop_microphone_stream();
         }
         let previous_channel = std::mem::replace(
@@ -1206,7 +1155,6 @@ impl AudioRecordingManager {
 
         let was_open = *self.is_open.lock().unwrap();
         if was_open {
-            self.close_generation.fetch_add(1, Ordering::SeqCst);
             self.stop_microphone_stream();
         }
         let previous = self.airpods_mode.swap(enabled, Ordering::AcqRel);
@@ -1288,14 +1236,9 @@ impl AudioRecordingManager {
                 *self.is_recording.lock().unwrap() = false;
                 self.set_state(&mut self.state.lock().unwrap(), RecordingState::Idle);
 
-                // In on-demand mode, close the mic (lazily if the setting is enabled)
-                if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
-                    if get_settings(&self.app_handle).lazy_stream_close {
-                        self.schedule_lazy_close();
-                    } else {
-                        self.stop_microphone_stream();
-                    }
-                }
+                // Close the microphone now, not later: a Bluetooth headset
+                // stays in its call profile while any input stream is open.
+                self.stop_microphone_stream();
 
                 if self.was_cancelled_since(cancel_generation) {
                     debug!("Recording stop cancelled; discarding captured samples");
@@ -1342,14 +1285,9 @@ impl AudioRecordingManager {
 
                 *self.is_recording.lock().unwrap() = false;
 
-                // In on-demand mode, close the mic (lazily if the setting is enabled)
-                if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {
-                    if get_settings(&self.app_handle).lazy_stream_close {
-                        self.schedule_lazy_close();
-                    } else {
-                        self.stop_microphone_stream();
-                    }
-                }
+                // Close the microphone now, not later: a Bluetooth headset
+                // stays in its call profile while any input stream is open.
+                self.stop_microphone_stream();
             }
             RecordingState::Stopping => {
                 debug!("Cancellation requested while recording is stopping");
@@ -1410,6 +1348,31 @@ mod tests {
         assert_eq!(second.channels, Channels::Only(1));
         assert_eq!(second.device.as_deref(), Some("id"));
         assert_eq!(second.frames_per_chunk, Some(256));
+    }
+
+    /// An open recorder holds the device whether or not it records: only
+    /// `close` or a drop releases it. That is why every end of a recording,
+    /// and every failed start, closes the microphone here.
+    #[test]
+    fn an_open_recorder_holds_the_microphone_until_closed() {
+        use handy_recorder::testing::FakeMic;
+        use handy_recorder::CollectingSink;
+
+        let mic = FakeMic::new(16_000, 1);
+        let open = || {
+            mic.open::<CollectingSink>(RecorderConfig::speech(), None, Duration::from_secs(2))
+                .expect("the fake microphone opens")
+        };
+
+        let recorder = open();
+        assert!(mic.is_streaming(), "open, not recording, holds the device");
+        recorder.close().expect("the microphone closes");
+        assert!(!mic.is_streaming(), "close releases the device");
+
+        let dropped = open();
+        assert!(mic.is_streaming());
+        drop(dropped);
+        assert!(!mic.is_streaming(), "a drop releases the device");
     }
 
     #[test]

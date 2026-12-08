@@ -1441,8 +1441,14 @@ pub fn change_append_trailing_space_setting(app: AppHandle, enabled: bool) -> Re
 #[tauri::command]
 #[specta::specta]
 pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    // murmur: the microphone closes as soon as a recording ends, so a
+    // Bluetooth headset leaves its call profile. The delayed close is gone;
+    // the command stays for the contract and keeps the setting off.
+    if enabled {
+        log::info!("Delayed microphone close requested and refused");
+    }
     let mut settings = settings::get_settings(&app);
-    settings.lazy_stream_close = enabled;
+    settings.lazy_stream_close = false;
     settings::write_settings(&app, settings);
     Ok(())
 }

@@ -1,6 +1,6 @@
 use crate::audio_feedback;
 use crate::audio_toolkit::audio::list_output_devices;
-use crate::managers::audio::{AudioRecordingManager, MicrophoneMode};
+use crate::managers::audio::AudioRecordingManager;
 use crate::settings::{get_settings, write_settings};
 use log::warn;
 use serde::{Deserialize, Serialize};
@@ -170,33 +170,26 @@ pub fn open_microphone_privacy_settings() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn update_microphone_mode(app: AppHandle, always_on: bool) -> Result<(), String> {
-    // Update settings (fast, stays inline)
+    // murmur: the microphone opens only while recording, so a Bluetooth
+    // headset leaves its call profile as soon as a recording ends. The
+    // always-on mode is gone; the command stays for the contract and keeps
+    // the setting off.
+    if always_on {
+        log::info!(
+            "Always-on microphone requested and refused: the microphone opens only while recording"
+        );
+    }
     let mut settings = get_settings(&app);
-    settings.always_on_microphone = always_on;
+    settings.always_on_microphone = false;
     write_settings(&app, settings);
-
-    // Update the audio manager mode. update_mode can stop/start the cpal stream
-    // (blocking CoreAudio) and takes the manager std mutexes — run it on a
-    // blocking thread, NOT inline on the webview/main run loop (a slow device
-    // open/close would freeze the UI).
-    let rm = app.state::<Arc<AudioRecordingManager>>().inner().clone();
-    let new_mode = if always_on {
-        MicrophoneMode::AlwaysOn
-    } else {
-        MicrophoneMode::OnDemand
-    };
-
-    tokio::task::spawn_blocking(move || rm.update_mode(new_mode))
-        .await
-        .map_err(|e| format!("audio task join failed: {}", e))?
-        .map_err(|e| format!("Failed to update microphone mode: {}", e))
+    Ok(())
 }
 
 #[tauri::command]
 #[specta::specta]
-pub fn get_microphone_mode(app: AppHandle) -> Result<bool, String> {
-    let settings = get_settings(&app);
-    Ok(settings.always_on_microphone)
+pub fn get_microphone_mode(_app: AppHandle) -> Result<bool, String> {
+    // Never always-on: see `update_microphone_mode`.
+    Ok(false)
 }
 
 #[tauri::command]
