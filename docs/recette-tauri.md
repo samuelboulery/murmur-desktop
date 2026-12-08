@@ -126,6 +126,30 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
       d'écran, se glisse et s'aimante.
 - [ ] Clic sur l'icône de la zone de notification : le panneau s'ouvre à côté.
 
+## Micro et casque Bluetooth (bloquant avant le Store)
+
+Avec un casque Bluetooth (AirPods, Bose, Sony) choisi comme micro, sur
+Windows et sur Mac. Le casque passe en mode appel (son mono, voyant ou icône
+micro) quand une app ouvre son micro ; il doit en sortir dès que murmur le
+lâche.
+
+- [ ] App lancée, aucune dictée : musique en stéréo, pas d'icône micro
+      (macOS : point orange absent ; Windows : pas d'icône micro dans la zone
+      de notification).
+- [ ] Dictée : le casque passe en mode appel. Relâcher : il revient en
+      stéréo en quelques secondes, l'icône micro disparaît.
+- [ ] Dix dictées d'affilée, puis attendre une minute : toujours pas de micro.
+- [ ] Échap pendant une dictée : le micro se ferme aussi.
+- [ ] Dictée sans permission micro (macOS : la retirer dans Réglages
+      Système) : l'erreur s'affiche, le micro ne reste pas ouvert.
+- [ ] Débrancher ou éteindre le casque pendant une dictée, puis le
+      rallumer : pas de micro ouvert après la dictée.
+- [ ] Réglages, liste des micros ouverte : le casque reste en stéréo.
+- [ ] Réunion : pause, le micro se ferme (la piste « Autres » continue) ;
+      reprise, il se rouvre ; arrêt, il se ferme.
+- [ ] macOS : réunion avec micro désactivé (piste « Autres » seule) : le
+      casque reste en stéréo.
+
 ## Voix
 
 - [ ] Réunion réelle à plusieurs : « Qui parlait ? » propose les voix, le
