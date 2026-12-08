@@ -931,6 +931,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             api::windows::close_window,
             api::windows::pastille_drag_ended,
             api::windows::quit_app,
+            api::permissions::get_macos_permissions,
+            api::permissions::request_macos_permission,
+            api::permissions::open_macos_privacy_settings,
         ])
         .events(collect_events![
             managers::history::HistoryUpdatePayload,

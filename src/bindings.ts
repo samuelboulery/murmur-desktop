@@ -2251,6 +2251,38 @@ async quitApp() : Promise<Result<null, ApiError>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Reads the three answers without prompting.
+ */
+async getMacosPermissions() : Promise<MacPermissions> {
+    return await TAURI_INVOKE("get_macos_permissions");
+},
+/**
+ * Shows the system's prompt: the microphone's while it was never asked,
+ * Accessibility's (which also lists murmur in System Settings). Any other
+ * case opens System Settings at the permission's pane, the only place the
+ * answer can change. `unsupported` off macOS.
+ */
+async requestMacosPermission(permission: MacPermission) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("request_macos_permission", { permission }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens System Settings at the permission's pane (Privacy & Security).
+ * `unsupported` off macOS.
+ */
+async openMacosPrivacySettings(permission: MacPermission) : Promise<Result<null, ApiError>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_macos_privacy_settings", { permission }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 }
 }
 
@@ -2309,6 +2341,22 @@ transcriptionJob: "transcription-job"
 
 /** user-defined types **/
 
+/**
+ * The system's answer for one permission.
+ */
+export type Access = "granted" | 
+/**
+ * Refused, or restricted by a profile: only System Settings can change it.
+ */
+"denied" | 
+/**
+ * Never asked: asking shows the system's prompt.
+ */
+"not_asked" | 
+/**
+ * The system did not tell.
+ */
+"unknown"
 /**
  * The one error every command of this module returns.
  */
@@ -3149,6 +3197,26 @@ installed: boolean; downloading: boolean;
  */
 selected: boolean }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
+/**
+ * The three permissions murmur needs on macOS.
+ */
+export type MacPermission = "microphone" | 
+/**
+ * Reads the global shortcut and types the text into the app in front.
+ * macOS has no "never asked" here: missing reads as `not_asked`.
+ */
+"accessibility" | 
+/**
+ * The other apps' sound, the meeting's "Autres" track (process tap,
+ * macOS 14.2 and later). Optional: dictation works without it, and
+ * macOS asks on the first meeting recording.
+ */
+"system_audio"
+export type MacPermissions = { 
+/**
+ * False off macOS; every field is then `granted`.
+ */
+supported: boolean; microphone: Access; accessibility: Access; system_audio: Access }
 /**
  * Where the main window should go.
  */

@@ -397,6 +397,27 @@ To retire: `meeting_text`, `export_meeting`, `meeting_file_name`.
 | `import_replacements(path) -> { added, ignored }` | adds the rules of a JSON or CSV file to `text_replacements` and saves; `ignored` counts duplicates and lines that are not a rule | `invalid_input` (relative path, folder, over 1 MiB, not UTF-8, bad JSON, past 200 rules: nothing changes), `io` | settings, Text |
 | `export_replacements(path) -> number` | writes the list as the Mac's JSON, returns the count | `invalid_input`, `io` | settings, Text |
 
+## macOS permissions (`permissions.rs`)
+
+The first-launch screen (`src/app/Autorisations.tsx`) on macOS, shown at any
+launch while the microphone or Accessibility is missing. Off macOS the reads
+answer `supported: false` with everything `granted`, and the two others
+`unsupported`; Windows keeps `get_windows_microphone_permission_status`.
+
+| Command | Does | Errors | Called from |
+| --- | --- | --- | --- |
+| `get_macos_permissions() -> MacPermissions` | reads the three answers, prompts nothing | | App (startup), permissions screen (every second while shown) |
+| `request_macos_permission(permission: MacPermission)` | the system prompt: microphone while `not_asked`, Accessibility while missing; otherwise opens System Settings at its pane | `unsupported`, `internal` | permissions screen |
+| `open_macos_privacy_settings(permission)` | opens System Settings, Privacy & Security, at the pane | `unsupported`, `internal` | permissions screen (Accessibility, second click) |
+
+`MacPermissions { supported, microphone, accessibility, system_audio }`, each
+an `Access`: `granted`, `denied` (or restricted), `not_asked`, `unknown`.
+`MacPermission`: `microphone`, `accessibility`, `system_audio` (the meeting's
+"Autres" track, `NSAudioCaptureUsageDescription`, read with the TCC preflight
+since there is no public call; macOS asks for it at the first recording, so
+the screen offers no prompt for it, only System Settings once refused).
+Accessibility has no "never asked" on macOS: missing reads `not_asked`.
+
 ## Windows (`windows.rs`)
 
 Labels: `main`, `recording_overlay` (HUD), `pastille`, `carnet`, `panneau`.
