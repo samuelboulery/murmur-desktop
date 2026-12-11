@@ -289,32 +289,3 @@ jobs:
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14
-
-  # Les deux paquets Windows en un seul fichier à envoyer au Store.
-  msixbundle:
-    needs: construire
-    if: inputs.cible == 'toutes'
-    runs-on: windows-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: murmur-win-*-msix
-          path: paquets
-          merge-multiple: true
-      - name: Lot MSIX
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.*\x64\makeappx.exe" |
-            Sort-Object FullName | Select-Object -Last 1
-          if (-not $makeappx) { throw "makeappx.exe introuvable (SDK Windows)" }
-          $un = Get-ChildItem paquets -Filter *.msix | Select-Object -First 1
-          $version = ($un.BaseName -split '_')[1]
-          & $makeappx.FullName bundle /o /bv $version /d paquets /p "murmur_$version.msixbundle"
-          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle a échoué" }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: murmur-msixbundle
-          path: "*.msixbundle"
-          if-no-files-found: error
-          retention-days: 14

@@ -80,8 +80,10 @@ La marche à suivre côté Partner Center est dans [docs/store.md](docs/store.md
 `.github/workflows/construire.yml`, lancé à la main (Actions, « construire »,
 choix d'une cible ou de toutes) : Windows x64 et ARM64 (NSIS et MSIX) et
 macOS Apple Silicon (dmg), déposés en artefacts du run pendant 14 jours. Avec
-« toutes », le job `msixbundle` réunit les deux MSIX en un `.msixbundle`, le
-fichier à envoyer au Store. Le
+« toutes », les artefacts `murmur-win-x64-msix` et `murmur-win-arm64-msix`
+sont les deux fichiers à envoyer au Store (pas de `.msixbundle` : le paquet
+ARM64 demande Windows 11, le x64 accepte Windows 10, et un lot exige les mêmes
+dépendances). Le
 bundle macOS s'appelle `murmur Tauri` pour ne pas écraser l'app Swift
 `murmur.app`.
 
