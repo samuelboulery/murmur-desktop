@@ -68,3 +68,20 @@ test("Windows : jamais d'écran d'autorisations", async ({ page }) => {
   await expect(page.locator('[data-coquille="barre-laterale"]')).toBeVisible();
   await expect(page.getByRole("heading", TITRE)).toHaveCount(0);
 });
+
+test("Windows, premier lancement : ce que murmur écoute et garde", async ({
+  page,
+}) => {
+  await page.goto("/?bienvenue");
+  await expect(
+    page.getByRole("heading", { name: "Bienvenue dans murmur" }),
+  ).toBeVisible();
+  await expect(page.getByText("Rien n'est envoyé.")).toBeVisible();
+  const commencer = page.getByRole("button", { name: "Commencer" });
+  await expect(commencer).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("navigation").first()).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Bienvenue dans murmur" }),
+  ).toHaveCount(0);
+});

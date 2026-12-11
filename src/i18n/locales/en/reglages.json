@@ -143,7 +143,7 @@
     "titre": "Keyboard",
     "note": "Click a shortcut, then type the key or combination. Escape cancels.",
     "dicter": "Dictate",
-    "dicterAide": "A combination is swallowed: the app in front does not receive it.",
+    "dicterAide": "murmur keeps the combination: the app you are using does not receive it.",
     "declenchement": "Trigger",
     "declenchementAide": "Escape cancels a dictation in progress, in every mode.",
     "modes": {
@@ -294,7 +294,7 @@
   },
   "avance": {
     "titre": "Windows",
-    "note": "What the Mac does not have: how text is pasted, the engine's acceleration, the tray icon.",
+    "note": "How text is pasted, the engine's acceleration, the tray icon.",
     "collage": "Paste method",
     "collageAide": "Ctrl+V works nearly everywhere. Change it if an app does not get the text.",
     "methodes": {
@@ -335,7 +335,7 @@
       "microAide": "To hear your voice.",
       "microRefuse": "Denied. Turn murmur on in System Settings, Privacy & Security, Microphone.",
       "accessibilite": "Accessibility",
-      "accessibiliteAide": "To read your shortcut and type the text into the app in front.",
+      "accessibiliteAide": "To read your shortcut and type the text into the app you are using.",
       "accessibiliteAttente": "Turn murmur on in System Settings, Privacy & Security, Accessibility.",
       "sonSysteme": "Other apps' sound",
       "sonSystemeAide": "To record the people you talk with. macOS will ask at the first recording.",
@@ -374,7 +374,7 @@
     },
     "raccourci": {
       "titre": "Your shortcut",
-      "texte": "{{geste}}: the text is written in the app in front. Everything stays on this computer.",
+      "texte": "{{geste}}: the text is written in the app you are using. Everything stays on this computer.",
       "geste": {
         "push_to_talk": "Hold {{touche}}, speak, then release",
         "toggle": "Press {{touche}}, speak, then press again",
@@ -398,6 +398,22 @@
     },
     "bienvenue": "Welcome to murmur",
     "etapeSur": "Step {{n}} of {{total}}: {{nom}}",
-    "terminerEchec": "The first launch could not finish: {{message}}"
+    "terminerEchec": "The first launch could not finish: {{message}}",
+    "premier": {
+      "legende": "First launch",
+      "titre": "Welcome to murmur",
+      "texte": "murmur writes what you dictate and takes the notes of your meetings. Everything happens on this computer.",
+      "ecoute": "What murmur listens to",
+      "micro": "Your microphone",
+      "microAide": "Only during a dictation or while a meeting is recorded. It is closed the rest of the time.",
+      "son": "The sound of other apps",
+      "sonAide": "Only while a meeting is recorded, to hear the other participants. Tell them before you record.",
+      "garde": "What murmur keeps",
+      "local": "On this computer",
+      "localAide": "Audio, transcripts and recognized voices stay in murmur's folder. Nothing is sent.",
+      "modeles": "Models to download",
+      "modelesAide": "Transcription and summaries run here, with models downloaded once from the Models section.",
+      "continuer": "Get started"
+    }
   }
 }

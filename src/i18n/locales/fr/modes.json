@@ -49,7 +49,7 @@
       "aide": "Note structurée : titres, puces, décisions et actions dégagées."
     },
     "custom": {
-      "libelle": "Instructions à moi",
+      "libelle": "Mes instructions",
       "aide": "Vos instructions, données telles quelles au modèle de texte."
     },
     "instruction": {

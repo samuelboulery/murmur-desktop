@@ -55,7 +55,7 @@
     "toutTexte_other": "They stay in the trash for {{count}} days.",
     "toutAction_one": "Move {{count}} dictation to the trash",
     "toutAction_other": "Move {{count}} dictations to the trash",
-    "viderTitre": "Erase the trash for good?",
+    "viderTitre": "Empty the trash permanently?",
     "viderTexte": "These dictations can no longer be recovered.",
     "viderAction_one": "Erase {{count}} dictation",
     "viderAction_other": "Erase {{count}} dictations",

@@ -4,7 +4,7 @@
     "nom": "Sections",
     "dictees": {
       "titre": "Dictations",
-      "sousTitre": "Hold the shortcut key and speak. The text is pasted into the app in front."
+      "sousTitre": "Hold the shortcut key and speak. The text is pasted into the app you are using."
     },
     "modes": {
       "titre": "Modes",
@@ -28,8 +28,8 @@
     }
   },
   "aVenir": {
-    "titre": "Coming here soon",
-    "texte": "This screen arrives in a later version."
+    "titre": "Coming soon",
+    "texte": "This screen will come in a later version."
   },
   "ecran": {
     "erreur": "This screen could not be shown. Switch to another section, then come back."
