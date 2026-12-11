@@ -1,6 +1,6 @@
 [package]
 name = "murmur"
-version = "0.10.2"
+version = "1.0.0"
 description = "murmur"
 authors = ["cjpais"]
 edition = "2021"
@@ -115,6 +115,8 @@ tauri-plugin-single-instance = "2.3.2"
 # version wry links against so the COM types are identical.
 webview2-com = "0.38"
 windows = { version = "0.61.3", features = [
+  "ApplicationModel",
+  "Foundation",
   "System_UserProfile",
   "Win32_Media_Audio",
   "Win32_Media_Audio_Endpoints",

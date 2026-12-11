@@ -1,7 +1,7 @@
 {
   "name": "murmur",
   "private": true,
-  "version": "0.10.2",
+  "version": "1.0.0",
   "packageManager": "pnpm@11.22.0",
   "type": "module",
   "scripts": {
