@@ -2,7 +2,7 @@
   <img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="">
 </p>
 
-<h1 align="center">murmur</h1>
+<h1 align="center">Klythi</h1>
 
 <p align="center">
   Dictation and meeting notes, on your computer.<br>
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE">MIT license</a> ·
-  <a href="docs/confidentialite.md#murmur-privacy-policy">Privacy</a> ·
+  <a href="docs/confidentialite.md">Privacy</a> ·
   <a href="BUILD.md">Build</a> ·
   <a href="README.md">Français</a>
 </p>
@@ -72,7 +72,7 @@ meeting title.
 
 Voiceprints are biometric data: "Forget", in Models, deletes them. Tell the
 participants before you record a meeting. Details in
-[docs/confidentialite.md](docs/confidentialite.md#murmur-privacy-policy).
+[docs/confidentialite.md](docs/confidentialite.md) (English below the French).
 
 ## Requirements
 

@@ -2,7 +2,7 @@
   <img src="src-tauri/icons/128x128@2x.png" width="96" height="96" alt="">
 </p>
 
-<h1 align="center">murmur</h1>
+<h1 align="center">Klythi</h1>
 
 <p align="center">
   Dictée et comptes rendus de réunion, sur votre ordinateur.<br>
