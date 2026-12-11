@@ -135,6 +135,7 @@ pub fn local_chat(base: &str, instructions: &str, text: &str) -> ApiResult<Strin
     let body = local_body(instructions, text);
     let request = reqwest::Client::new()
         .post(&url)
+        .bearer_auth(super::server::api_key())
         .timeout(Duration::from_secs(REQUEST_TIMEOUT_SECS))
         .json(&body);
     let reply = call(

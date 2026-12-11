@@ -284,6 +284,27 @@ fn a_request_under_way_keeps_the_server() {
 }
 
 #[test]
+fn closing_does_not_wait_for_the_request_under_way() {
+    let (port, _) = fake_endpoint(0, "ok");
+    let b = bench(&["macos-arm64"], &["macos-arm64"], port);
+    b.supervisor
+        .with(&b.layout, &b.model, &|_| {
+            // `stop` would wait here for ever: the request holds the turn.
+            b.supervisor.close();
+            assert_eq!(b.host.world.lock().unwrap().stops, 1);
+            Ok(())
+        })
+        .unwrap();
+    // Nothing starts once murmur is closing.
+    let error = b
+        .supervisor
+        .with(&b.layout, &b.model, &|_| Ok(()))
+        .unwrap_err();
+    assert_eq!(error.code, ApiErrorCode::Cancelled);
+    assert_eq!(b.spawned().len(), 1);
+}
+
+#[test]
 fn another_model_stops_the_server_and_starts_it_again() {
     let (port, _) = fake_endpoint(0, "ok");
     let b = bench(&["macos-arm64"], &["macos-arm64"], port);

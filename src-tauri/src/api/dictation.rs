@@ -622,7 +622,7 @@ pub(crate) fn next_mode_in_dictation(app: &AppHandle) -> Option<Mode> {
             change(&app, |s| s.mode_list = false);
         }
     });
-    debug!("Mode of the dictation under way: {}", next.name);
+    debug!("Mode of the dictation under way: {}", next.id);
     Some(next)
 }
 

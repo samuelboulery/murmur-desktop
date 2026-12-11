@@ -485,8 +485,10 @@ fn auto_export(project: &Project, media: Option<&Path>, settings: &FileSettings)
                 murmur_core::export::write_new(&dir.join(name), &bytes).map_err(|e| e.to_string())
             });
         match result {
-            Ok(path) => log::info!("Auto export written to {}", path.display()),
-            Err(e) => log::warn!("Auto export of {format:?} for {} failed: {e}", project.id),
+            // Not the path: its name is the title of the project.
+            Ok(_) => log::info!("Auto export of {format:?} written for {}", project.id),
+            // Not the error either: it quotes the path.
+            Err(_) => log::warn!("Auto export of {format:?} for {} failed", project.id),
         }
     }
 }

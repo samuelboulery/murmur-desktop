@@ -313,8 +313,9 @@ pub fn export_dictations(
     let body = export(&entries, format)?;
     std::fs::write(&path, body).map_err(|e| {
         error!(
-            "Export of {} dictations to {path} failed: {e}",
-            entries.len()
+            "Export of {} dictations failed: {:?}",
+            entries.len(),
+            e.kind()
         );
         ApiError::new(ApiErrorCode::Io, format!("cannot write {path}: {e}"))
     })

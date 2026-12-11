@@ -712,7 +712,9 @@ fn default_debug_mode() -> bool {
 }
 
 fn default_log_level() -> LogLevel {
-    LogLevel::Debug
+    // Not Debug: on a user's machine the log says what failed, not what
+    // was done.
+    LogLevel::Info
 }
 
 fn default_word_correction_threshold() -> f64 {
@@ -1222,6 +1224,14 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
     };
 
     if ensure_post_process_defaults(&mut settings) {
+        store.set("settings", serde_json::to_value(&settings).unwrap());
+    }
+
+    // Handy's post-processing sends the dictation to an online service.
+    // murmur's modes replaced it and nothing leaves the machine: a store
+    // that had it on is read as off, whatever it says.
+    if settings.post_process_enabled {
+        settings.post_process_enabled = false;
         store.set("settings", serde_json::to_value(&settings).unwrap());
     }
 

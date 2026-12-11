@@ -254,7 +254,9 @@ fn check_target(path: &Path) -> ApiResult<()> {
 fn write_unique(path: &Path, bytes: &[u8]) -> ApiResult<PathBuf> {
     check_target(path)?;
     murmur_core::export::write_new(path, bytes).map_err(|e| {
-        log::error!("export to {}: {e}", path.display());
+        // Never the path in the log, nor the error that quotes it: the
+        // file's name is a title.
+        log::error!("export failed: the file could not be written");
         ApiError::new(
             ApiErrorCode::Io,
             format!("Failed to write {}: {e}", path.display()),
@@ -268,7 +270,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> ApiResult<()> {
         return Err(invalid(format!("No file name in {}", path.display())));
     };
     let io = |what: &str, e: std::io::Error| {
-        log::error!("export to {}: {what}: {e}", path.display());
+        log::error!("export failed: {what}: {:?}", e.kind());
         ApiError::new(
             ApiErrorCode::Io,
             format!("Failed to {what} {}: {e}", path.display()),
@@ -289,7 +291,8 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> ApiResult<()> {
 
 /// The save dialog's default name. A meeting: its date then its title, as the
 /// Mac's `Reunions.nomFichier`; a file: the media's name without its
-/// extension, as `VueFichiers.exporter`, and `-mots` with words.
+/// extension, as `VueFichiers.exporter`, and `-mots` with words. `-perso`
+/// for the custom format.
 fn suggested_name(project: &Project, format: ExportFormat, with_words: bool) -> String {
     let stem = match &project.meeting {
         Some(info) => {
@@ -312,7 +315,14 @@ fn suggested_name(project: &Project, format: ExportFormat, with_words: bool) -> 
             format!("{clean}{}", if with_words { "-mots" } else { "" })
         }
     };
-    format!("{stem}.{}", extension(format))
+    // The custom format writes a .txt too: without its own name it would
+    // offer to overwrite the plain text export of the same project.
+    let own = if format == ExportFormat::Perso {
+        "-perso"
+    } else {
+        ""
+    };
+    format!("{stem}{own}.{}", extension(format))
 }
 
 /// The project as text in `format`, for the clipboard or a preview.

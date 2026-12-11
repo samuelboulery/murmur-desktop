@@ -1199,10 +1199,8 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
 }
 },
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -3927,15 +3925,7 @@ export type TextModelProblem =
 /**
  * The Ollama address is not a URL.
  */
-"bad_ollama_url" | 
-/**
- * No remote provider or no model is chosen.
- */
-"no_remote_model" | 
-/**
- * The remote provider needs a key and has none.
- */
-"no_api_key"
+"bad_ollama_url"
 export type TextModelSettings = { 
 /**
  * The Mac defaults to Apple Intelligence, which murmur does not have.
@@ -3949,7 +3939,7 @@ local_model: string; ollama_url: string;
  * Empty: none chosen (the first listed is taken on the Models screen).
  */
 ollama_model: string }
-export type TextModelSource = "local" | "ollama" | "remote"
+export type TextModelSource = "local" | "ollama"
 /**
  * The text model as the settings and the Models screen show it.
  */
@@ -3961,11 +3951,7 @@ model: string;
 /**
  * `None`: usable.
  */
-problem: TextModelProblem | null; server: TextServerState; 
-/**
- * The remote provider in use has a key stored. Never the key.
- */
-api_key_set: boolean }
+problem: TextModelProblem | null; server: TextServerState }
 /**
  * The answer of a trial. murmur's own: the Mac has none.
  */

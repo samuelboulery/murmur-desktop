@@ -39,8 +39,7 @@
     "source": "Text model",
     "sources": {
       "local": "Bundled model (Gemma, Qwen…)",
-      "ollama": "Ollama (on this computer)",
-      "remote": "Online service (API key)"
+      "ollama": "Ollama (on this computer)"
     },
     "local": {
       "modele": "Model",
@@ -70,21 +69,6 @@
       "rafraichir": "Refresh",
       "distante": "This address is not on this computer: the transcribed text would be sent there."
     },
-    "service": {
-      "fournisseur": "Service",
-      "adresse": "Address",
-      "modele": "Model",
-      "cle": "API key",
-      "cleAide": "The key is sent to the chosen service, and nowhere else.",
-      "enregistree": "Key saved",
-      "absente": "No key saved",
-      "saisir": "Enter the key",
-      "remplacer": "Replace",
-      "effacer": "Clear",
-      "enregistrer": "Save",
-      "annuler": "Cancel",
-      "echec": "The setting failed: {{message}}"
-    },
     "essai": {
       "titre": "Try the model",
       "modele": "Sends a short request to {{nom}}.",
@@ -98,9 +82,7 @@
       "no_local_model": "No bundled model chosen: pick one above.",
       "not_downloaded": "Bundled model not downloaded yet: download it above.",
       "no_ollama_model": "No Ollama model chosen: pick one above.",
-      "bad_ollama_url": "Invalid Ollama address. Expected: http://127.0.0.1:11434",
-      "no_remote_model": "No model chosen for this service: enter one above.",
-      "no_api_key": "No API key saved for this service."
+      "bad_ollama_url": "Invalid Ollama address. Expected: http://127.0.0.1:11434"
     }
   },
   "voix": {

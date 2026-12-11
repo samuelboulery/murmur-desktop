@@ -123,7 +123,6 @@ export const textModelStatus: TextModelStatus = {
   model: "Gemma 4 E2B",
   problem: null,
   server: { state: "stopped" },
-  api_key_set: false,
 };
 
 export const auxModels: AuxModel[] = [

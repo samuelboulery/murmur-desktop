@@ -10,7 +10,6 @@ import {
   type TextModelTest,
   type TextServerState,
 } from "@/bindings";
-import { useSettings } from "@/hooks/useSettings";
 import { useMurmur } from "@/ecrans/reglages/useMurmur";
 import { libelleErreur } from "@/ecrans/reglages/erreur";
 import {
@@ -28,7 +27,7 @@ import { adresseLocale, formatOctets } from "./format";
 import { Ligne } from "./Ligne";
 import { useTelechargements } from "./telechargements";
 
-const SOURCES: TextModelSource[] = ["local", "ollama", "remote"];
+const SOURCES: TextModelSource[] = ["local", "ollama"];
 const AUCUN = "";
 
 /** Runs a command that returns a `Result`, and says what failed. */
@@ -361,185 +360,6 @@ const Ollama = ({
   );
 };
 
-/** Online service (Handy's providers): provider, address, model, API key. */
-const Service = ({
-  cleEnregistree,
-  recharger,
-}: {
-  cleEnregistree: boolean;
-  recharger: () => void;
-}) => {
-  const { t } = useTranslation("modeles");
-  const {
-    settings,
-    setPostProcessProvider,
-    updatePostProcessBaseUrl,
-    updatePostProcessModel,
-    updatePostProcessApiKey,
-    fetchPostProcessModels,
-    postProcessModelOptions,
-  } = useSettings();
-  const [cle, setCle] = useState("");
-  const [saisieCle, setSaisieCle] = useState(false);
-  const [erreur, setErreur] = useState<string | null>(null);
-
-  const fournisseurs = settings?.post_process_providers ?? [];
-  const id = settings?.post_process_provider_id ?? fournisseurs[0]?.id ?? "";
-  const fournisseur = fournisseurs.find((p) => p.id === id);
-  const modele = settings?.post_process_models?.[id] ?? "";
-  const options = postProcessModelOptions[id] ?? [];
-  const [baseUrl, setBaseUrl] = useState(fournisseur?.base_url ?? "");
-  useEffect(
-    () => setBaseUrl(fournisseur?.base_url ?? ""),
-    [fournisseur?.base_url, id],
-  );
-
-  const garde = async (travail: () => Promise<unknown>, nom: string) => {
-    try {
-      await travail();
-      setErreur(null);
-    } catch (e) {
-      console.error(`${nom} failed:`, e);
-      setErreur(t("texte.service.echec", { message: String(e) }));
-    }
-  };
-
-  const enregistrerCle = async () => {
-    if (!cle.trim()) return;
-    await garde(() => updatePostProcessApiKey(id, cle.trim()), "api key");
-    setCle("");
-    setSaisieCle(false);
-    recharger();
-  };
-
-  return (
-    <>
-      <Rangee libelle={t("texte.service.fournisseur")}>
-        <Selecteur
-          valeur={id}
-          onChange={(v) =>
-            void garde(async () => {
-              await setPostProcessProvider(v);
-              recharger();
-            }, "provider")
-          }
-          options={fournisseurs.map((p) => ({
-            valeur: p.id,
-            libelle: p.label,
-          }))}
-        />
-      </Rangee>
-      {fournisseur?.allow_base_url_edit && (
-        <Rangee libelle={t("texte.service.adresse")}>
-          <ChampTexte
-            className="w-[220px]"
-            aria-label={t("texte.service.adresse")}
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            onBlur={() =>
-              baseUrl !== fournisseur.base_url &&
-              void garde(
-                () => updatePostProcessBaseUrl(id, baseUrl.trim()),
-                "base url",
-              )
-            }
-          />
-        </Rangee>
-      )}
-      <Rangee libelle={t("texte.service.modele")}>
-        <ChampTexte
-          className="w-[200px]"
-          list={`modeles-${id}`}
-          aria-label={t("texte.service.modele")}
-          defaultValue={modele}
-          key={`${id}-${modele}`}
-          onBlur={(e) =>
-            e.target.value !== modele &&
-            void garde(
-              () => updatePostProcessModel(id, e.target.value.trim()),
-              "model",
-            )
-          }
-        />
-        <datalist id={`modeles-${id}`}>
-          {options.map((m) => (
-            <option key={m} value={m} />
-          ))}
-        </datalist>
-        <Bouton
-          onClick={() =>
-            void garde(() => fetchPostProcessModels(id), "fetch models")
-          }
-        >
-          {t("texte.ollama.rafraichir")}
-        </Bouton>
-      </Rangee>
-      {saisieCle ? (
-        <Rangee
-          libelle={t("texte.service.cle")}
-          aide={t("texte.service.cleAide")}
-        >
-          <ChampTexte
-            type="password"
-            autoComplete="off"
-            className="w-[220px]"
-            aria-label={t("texte.service.cle")}
-            value={cle}
-            onChange={(e) => setCle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void enregistrerCle();
-            }}
-          />
-          <Bouton disabled={!cle.trim()} onClick={() => void enregistrerCle()}>
-            {t("texte.service.enregistrer")}
-          </Bouton>
-          <Bouton
-            variante="fantome"
-            onClick={() => {
-              setCle("");
-              setSaisieCle(false);
-            }}
-          >
-            {t("texte.service.annuler")}
-          </Bouton>
-        </Rangee>
-      ) : (
-        <Ligne
-          nom={t("texte.service.cle")}
-          detail={
-            cleEnregistree
-              ? t("texte.service.enregistree")
-              : t("texte.service.absente")
-          }
-        >
-          <Bouton onClick={() => setSaisieCle(true)}>
-            {cleEnregistree
-              ? t("texte.service.remplacer")
-              : t("texte.service.saisir")}
-          </Bouton>
-          {cleEnregistree && (
-            <Bouton
-              onClick={() =>
-                void garde(async () => {
-                  await updatePostProcessApiKey(id, "");
-                  recharger();
-                }, "clear api key")
-              }
-            >
-              {t("texte.service.effacer")}
-            </Bouton>
-          )}
-        </Ligne>
-      )}
-      {erreur && (
-        <div className="px-large py-moyen">
-          <Bandeau message={erreur} />
-        </div>
-      )}
-    </>
-  );
-};
-
 /** What the status says is wrong with the chosen model, if anything. */
 const Probleme = ({ statut }: { statut: TextModelStatus | null }) => {
   const { t } = useTranslation("modeles");
@@ -630,12 +450,6 @@ export const ModeleTexte = () => {
                 s.text_model.ollama_model = m;
               }).then(recharger)
             }
-          />
-        )}
-        {tm.source === "remote" && (
-          <Service
-            cleEnregistree={statut?.api_key_set ?? false}
-            recharger={() => void recharger()}
           />
         )}
         <Ligne
