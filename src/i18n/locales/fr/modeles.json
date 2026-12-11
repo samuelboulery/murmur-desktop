@@ -39,8 +39,7 @@
     "source": "Modèle de texte",
     "sources": {
       "local": "Modèle embarqué (Gemma, Qwen…)",
-      "ollama": "Ollama (sur cet ordinateur)",
-      "remote": "Service en ligne (clé d'API)"
+      "ollama": "Ollama (sur cet ordinateur)"
     },
     "local": {
       "modele": "Modèle",
@@ -70,21 +69,6 @@
       "rafraichir": "Rafraîchir",
       "distante": "Cette adresse n'est pas sur cet ordinateur : le texte transcrit y serait envoyé."
     },
-    "service": {
-      "fournisseur": "Service",
-      "adresse": "Adresse",
-      "modele": "Modèle",
-      "cle": "Clé d'API",
-      "cleAide": "La clé est envoyée au service choisi, et nulle part ailleurs.",
-      "enregistree": "Clé enregistrée",
-      "absente": "Aucune clé enregistrée",
-      "saisir": "Saisir la clé",
-      "remplacer": "Remplacer",
-      "effacer": "Effacer",
-      "enregistrer": "Enregistrer",
-      "annuler": "Annuler",
-      "echec": "Le réglage a échoué : {{message}}"
-    },
     "essai": {
       "titre": "Essayer le modèle",
       "modele": "Envoie une courte demande à {{nom}}.",
@@ -98,9 +82,7 @@
       "no_local_model": "Aucun modèle embarqué choisi : prenez-en un ci-dessus.",
       "not_downloaded": "Modèle embarqué pas encore téléchargé : téléchargez-le ci-dessus.",
       "no_ollama_model": "Aucun modèle Ollama choisi : prenez-en un ci-dessus.",
-      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu : http://127.0.0.1:11434",
-      "no_remote_model": "Aucun modèle choisi pour ce service : indiquez-en un ci-dessus.",
-      "no_api_key": "Aucune clé d'API enregistrée pour ce service."
+      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu : http://127.0.0.1:11434"
     }
   },
   "voix": {

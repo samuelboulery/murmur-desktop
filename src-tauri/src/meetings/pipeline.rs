@@ -17,7 +17,7 @@ use tauri::AppHandle;
 use super::voices::{self, ToolWav, VoicePass};
 use crate::audio_toolkit::read_wav_samples;
 use crate::managers::transcription::{ChunkControl, SpokenSpan, TranscriptionManager};
-use crate::settings::{get_settings, AppSettings, PostProcessApiFormat, PostProcessProvider};
+use crate::settings::{get_settings, AppSettings};
 
 const RATE: f64 = 16_000.0;
 
@@ -205,78 +205,6 @@ pub fn build_project(facts: &MeetingFacts<'_>, transcribed: Transcribed) -> Proj
     project
 }
 
-/// The text model the summaries go to: the provider, model and key of the
-/// post-processing settings.
-pub struct TextModel {
-    provider: PostProcessProvider,
-    model: String,
-    api_key: String,
-}
-
-impl TextModel {
-    /// `None` when no provider or no model is chosen.
-    pub fn from_settings(settings: &AppSettings) -> Option<Self> {
-        let provider = settings.active_post_process_provider()?.clone();
-        let model = settings
-            .post_process_models
-            .get(&provider.id)
-            .map(|model| model.trim().to_string())
-            .filter(|model| !model.is_empty())?;
-        let api_key = settings
-            .post_process_api_keys
-            .get(&provider.id)
-            .cloned()
-            .unwrap_or_default();
-        Some(Self {
-            provider,
-            model,
-            api_key,
-        })
-    }
-
-    /// One answer. Blocks: call it from a thread of its own, never from the
-    /// async runtime. The `remote` source of `api::text_model::ask`.
-    pub(crate) fn ask(&self, instructions: &str, text: &str) -> Result<String, String> {
-        let disable_reasoning = matches!(self.provider.id.as_str(), "custom" | "openrouter");
-        let answer = tauri::async_runtime::block_on(async {
-            if self.provider.api_format == PostProcessApiFormat::Anthropic {
-                crate::llm_client::send_chat_completion(
-                    &self.provider,
-                    self.api_key.clone(),
-                    &self.model,
-                    format!("{instructions}\n\n{text}"),
-                    disable_reasoning,
-                )
-                .await
-            } else {
-                crate::llm_client::send_chat_completion_with_schema(
-                    &self.provider,
-                    self.api_key.clone(),
-                    &self.model,
-                    text.to_string(),
-                    Some(instructions.to_string()),
-                    None,
-                    disable_reasoning,
-                )
-                .await
-            }
-        })?;
-        let answer = answer.ok_or_else(|| "The text model answered nothing".to_string())?;
-        Ok(without_thinking(&answer).to_string())
-    }
-}
-
-/// A reasoning model's leading `<think>...</think>` block is not the answer.
-fn without_thinking(answer: &str) -> &str {
-    let trimmed = answer.trim();
-    match trimmed.strip_prefix("<think>") {
-        Some(rest) => rest
-            .split_once("</think>")
-            .map_or(trimmed, |(_, after)| after.trim()),
-        None => trimmed,
-    }
-}
-
 /// The user's own terms, for the model to spell as they do: the custom
 /// words, then what the replacements write.
 fn known_terms(settings: &AppSettings) -> Vec<String> {
@@ -451,92 +379,34 @@ mod tests {
         assert_eq!(project.meeting.unwrap().template, "decisions");
     }
 
-    #[test]
-    fn a_reasoning_block_is_not_part_of_the_answer() {
-        assert_eq!(without_thinking("<think>hmm</think>\n\nEn bref"), "En bref");
-        assert_eq!(without_thinking("  En bref  "), "En bref");
-        assert_eq!(
-            without_thinking("<think>jamais fermé"),
-            "<think>jamais fermé"
-        );
-    }
-
-    /// Answers each request with the next of `replies`, as an OpenAI-style
-    /// service would, and gives back what it was asked.
-    fn fake_text_service(
-        replies: Vec<&'static str>,
-    ) -> (String, std::thread::JoinHandle<Vec<serde_json::Value>>) {
-        use std::io::{BufRead, BufReader, Read, Write};
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let url = format!("http://{}/v1", listener.local_addr().unwrap());
-        let served = std::thread::spawn(move || {
-            let mut asked = Vec::new();
-            for reply in replies {
-                let (stream, _) = listener.accept().unwrap();
-                let mut reader = BufReader::new(stream);
-                let mut length = 0;
-                loop {
-                    let mut line = String::new();
-                    reader.read_line(&mut line).unwrap();
-                    if line.trim().is_empty() {
-                        break;
-                    }
-                    if let Some((name, value)) = line.split_once(':') {
-                        if name.eq_ignore_ascii_case("content-length") {
-                            length = value.trim().parse().unwrap();
-                        }
-                    }
-                }
-                let mut body = vec![0; length];
-                reader.read_exact(&mut body).unwrap();
-                asked.push(serde_json::from_slice(&body).unwrap());
-                let answer = serde_json::json!({
-                    "choices": [{"message": {"role": "assistant", "content": reply}}]
-                })
-                .to_string();
-                write!(
-                    reader.get_mut(),
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    answer.len(),
-                    answer
-                )
-                .unwrap();
-            }
-            asked
-        });
-        (url, served)
-    }
-
-    /// `api::text_model::ask` on these settings, the local source refused.
-    fn ask_remote(
+    /// `api::text_model::ask` on these settings, the local engine played by
+    /// `replies`, one per request; `asked` keeps what each request carried.
+    fn ask_canned(
         settings: &AppSettings,
+        replies: &std::cell::RefCell<std::collections::VecDeque<&'static str>>,
+        asked: &std::cell::RefCell<Vec<(String, String)>>,
         instructions: &str,
         text: &str,
     ) -> Result<String, String> {
-        crate::api::text_model::ask_with(settings, instructions, text, |_, _| {
-            panic!("the remote source is chosen")
+        crate::api::text_model::ask_with(settings, instructions, text, |i, t| {
+            asked.borrow_mut().push((i.to_string(), t.to_string()));
+            Ok(replies
+                .borrow_mut()
+                .pop_front()
+                .expect("one reply per request")
+                .to_string())
         })
         .map_err(|e| e.message)
     }
 
     #[test]
-    fn a_text_service_writes_the_summary_the_actions_and_the_name() {
-        let (url, served) = fake_text_service(vec![
+    fn the_text_model_writes_the_summary_the_actions_and_the_name() {
+        let replies = std::cell::RefCell::new(std::collections::VecDeque::from([
             "<think>court</think>En bref\nLe devis part lundi.\n\nActions\n- Camille : envoyer le devis (lundi)\n- Louis : relire la maquette",
             "Devis du site",
-        ]);
-        let mut settings = AppSettings::default();
-        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Remote;
-        settings.post_process_provider_id = "custom".into();
-        settings
-            .post_process_providers
-            .iter_mut()
-            .find(|provider| provider.id == "custom")
-            .expect("the custom provider ships with the app")
-            .base_url = url;
-        settings
-            .post_process_models
-            .insert("custom".into(), "any".into());
+        ]));
+        let asked = std::cell::RefCell::new(Vec::new());
+        let settings = AppSettings::default();
 
         let created = Utc.with_ymd_and_hms(2026, 11, 27, 9, 0, 0).unwrap();
         let mut project = Project::new("Réunion du 27 novembre", "fr", created);
@@ -552,22 +422,21 @@ mod tests {
             Template::Decisions,
             true,
             |step, total| steps.push((step, total)),
-            |instructions, text| ask_remote(&settings, instructions, text),
+            |instructions, text| ask_canned(&settings, &replies, &asked, instructions, text),
         )
         .unwrap();
 
-        let asked = served.join().unwrap();
+        let asked = asked.into_inner();
         assert_eq!(
             asked.len(),
             2,
             "one request for the report, one for the name"
         );
-        let sent = asked[0].to_string();
         assert!(
-            sent.contains("On envoie le devis lundi."),
+            asked[0].1.contains("On envoie le devis lundi."),
             "the transcript is sent"
         );
-        assert_eq!(asked[0]["messages"][0]["role"], "system");
+        assert!(!asked[0].0.is_empty(), "the instructions go with it");
         assert_eq!(project.title, "Devis du site");
         let report = project.summary.as_deref().unwrap();
         assert!(
@@ -596,8 +465,8 @@ mod tests {
     #[test]
     fn no_text_model_is_an_error_not_an_empty_summary() {
         let mut settings = AppSettings::default();
-        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Remote;
-        settings.post_process_models.clear();
+        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Ollama;
+        settings.murmur.text_model.ollama_model.clear();
         let mut project = Project::new("Sans modèle", "fr", Utc::now());
         let result = summarize_with(
             &settings,
@@ -605,7 +474,12 @@ mod tests {
             Template::General,
             false,
             |_, _| {},
-            |instructions, text| ask_remote(&settings, instructions, text),
+            |instructions, text| {
+                crate::api::text_model::ask_with(&settings, instructions, text, |_, _| {
+                    panic!("the local source is not chosen")
+                })
+                .map_err(|e| e.message)
+            },
         );
         assert!(result.is_err());
         assert!(project.summary.is_none());

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type } from "@tauri-apps/plugin-os";
 import "./App.css";
 import { Autorisations } from "./app/Autorisations";
+import { Bienvenue, bienvenueVue } from "./app/Bienvenue";
 import { necessaires } from "./app/useAutorisationsMac";
 import { Shell } from "./app/Shell";
 import { useSettings } from "./hooks/useSettings";
@@ -30,9 +31,12 @@ function App() {
   // macOS first: the permissions screen until the microphone and
   // Accessibility are granted (or the user goes on without them). Nothing
   // that needs them starts before, so no system prompt jumps ahead of it.
-  // Windows and Linux go straight to the app.
-  const [ecran, setEcran] = useState<"verification" | "autorisations" | "app">(
-    () => (type() === "macos" ? "verification" : "app"),
+  // Windows and Linux ask for nothing: their first launch says what murmur
+  // listens to and keeps (`Bienvenue`), then they go straight to the app.
+  const [ecran, setEcran] = useState<
+    "verification" | "autorisations" | "bienvenue" | "app"
+  >(() =>
+    type() === "macos" ? "verification" : bienvenueVue() ? "app" : "bienvenue",
   );
   useEffect(() => {
     if (ecran !== "verification") return;
@@ -90,6 +94,8 @@ function App() {
       <div dir={direction}>
         {ecran === "autorisations" ? (
           <Autorisations onTerminer={() => setEcran("app")} />
+        ) : ecran === "bienvenue" ? (
+          <Bienvenue onTerminer={() => setEcran("app")} />
         ) : (
           <Shell />
         )}

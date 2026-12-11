@@ -20,7 +20,8 @@
 //! prompts, which modes replace (`shortcut::change_post_process_enabled_setting`,
 //! `add_post_process_prompt`, `update_post_process_prompt`,
 //! `delete_post_process_prompt`, `set_post_process_selected_prompt`). The
-//! provider commands stay: they choose the `Remote` text model.
+//! provider commands are to retire too: no screen reaches them since the
+//! online text source was taken out.
 
 use std::sync::{Mutex, PoisonError};
 
@@ -594,12 +595,11 @@ pub(crate) fn next<'a>(modes: &'a [Mode], current: Option<&str>) -> Option<&'a M
     modes.get(core.iter().position(|m| std::ptr::eq(m, found))?)
 }
 
-/// Characters the chosen text model reads at once (`Engine::limit`); the
-/// remote provider gets Ollama's.
+/// Characters the chosen text model reads at once (`Engine::limit`).
 pub(crate) fn text_limit(source: TextModelSource) -> usize {
     match source {
         TextModelSource::Local => Engine::Local.limit(),
-        TextModelSource::Ollama | TextModelSource::Remote => Engine::Ollama.limit(),
+        TextModelSource::Ollama => Engine::Ollama.limit(),
     }
 }
 

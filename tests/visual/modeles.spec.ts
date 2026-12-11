@@ -123,20 +123,6 @@ test("modèles : Ollama, adresse distante signalée", async ({ page }) => {
   await verifierDA(page, "main");
 });
 
-test("modèles : service en ligne", async ({ page }) => {
-  await ouvrirCoquille(page);
-  await allerA(page, "Modèles");
-  await page
-    .getByRole("combobox", { name: "Modèle de texte" })
-    .selectOption("remote");
-  await page.getByRole("button", { name: "Saisir la clé" }).click();
-  await page.screenshot({
-    path: `${DOSSIER}/modeles-service.png`,
-    fullPage: true,
-  });
-  await verifierDA(page, "main");
-});
-
 test("modèles : voix des réunions, téléchargement", async ({ page }) => {
   await ouvrirCoquille(page);
   await allerA(page, "Modèles");

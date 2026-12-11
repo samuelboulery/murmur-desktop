@@ -23,7 +23,7 @@
   "sections": {
     "dictee": {
       "nom": "Dictée",
-      "detail": "Langue, micro, permissions"
+      "detail": "Langue, micro, autorisations"
     },
     "raccourcis": {
       "nom": "Raccourcis",
@@ -130,10 +130,10 @@
       "ouvrir": "Ouvrir murmur à l'ouverture de session"
     },
     "permissions": {
-      "titre": "Permissions",
+      "titre": "Autorisations",
       "micro": "Micro",
       "microAide": "Windows doit laisser murmur écouter le micro.",
-      "verifier": "Vérifier les permissions…",
+      "verifier": "Vérifier les autorisations…",
       "accordee": "Le micro est autorisé.",
       "refusee": "Le micro est refusé : les réglages de confidentialité de Windows s'ouvrent.",
       "echec": "La permission du micro n'a pas pu être lue."
@@ -141,7 +141,7 @@
   },
   "raccourcis": {
     "titre": "Clavier",
-    "note": "Cliquez un raccourci, puis tapez la touche ou la combinaison. Échap annule.",
+    "note": "Cliquez sur un raccourci, puis tapez la touche ou la combinaison. Échap annule.",
     "dicter": "Dicter",
     "dicterAide": "Une combinaison est avalée : l'app au premier plan ne la reçoit pas.",
     "declenchement": "Déclenchement",
@@ -223,7 +223,7 @@
       "caracteresAide": "0 : sans coupure.",
       "lignes": "Plusieurs lignes par sous-titre",
       "format": "Format personnalisé",
-      "formatAide": "Une ligne par segment, champs {début}, {fin}, {texte}, {locuteur}."
+      "formatAide": "Une ligne par segment, champs {numero}, {debut}, {fin}, {duree}, {texte}, {personne}."
     },
     "fin": {
       "titre": "Fin d'une transcription",
@@ -264,7 +264,7 @@
     "choisir": "Choisir…",
     "retirer": "Retirer",
     "dossierEchec": "Le sélecteur de dossier n'a pas pu s'ouvrir.",
-    "position": "Position de la barre de réunion",
+    "position": "Position de la pastille de réunion",
     "positionAide": "Elle se glisse aussi à la souris, et s'aimante au bord le plus proche.",
     "ancres": {
       "auto": "Sur la fenêtre de la visio",
@@ -294,7 +294,7 @@
   },
   "avance": {
     "titre": "Windows",
-    "note": "Ce que le Mac n'a pas : la façon de coller, l'accélération du moteur, l'icône de la barre système.",
+    "note": "La façon de coller, l'accélération du moteur, l'icône de la zone de notification.",
     "collage": "Méthode de collage",
     "collageAide": "Ctrl+V convient presque partout. Changez-la si une app ne reçoit pas le texte.",
     "methodes": {
@@ -398,6 +398,22 @@
     },
     "bienvenue": "Bienvenue dans murmur",
     "etapeSur": "Étape {{n}} sur {{total}} : {{nom}}",
-    "terminerEchec": "Le premier lancement n'a pas pu se terminer : {{message}}"
+    "terminerEchec": "Le premier lancement n'a pas pu se terminer : {{message}}",
+    "premier": {
+      "legende": "Premier lancement",
+      "titre": "Bienvenue dans murmur",
+      "texte": "murmur écrit ce que vous dictez et prend les notes de vos réunions. Tout se fait sur cet ordinateur.",
+      "ecoute": "Ce que murmur écoute",
+      "micro": "Votre micro",
+      "microAide": "Seulement pendant une dictée ou l'enregistrement d'une réunion. Il est fermé le reste du temps.",
+      "son": "Le son des autres apps",
+      "sonAide": "Seulement pendant l'enregistrement d'une réunion, pour entendre vos interlocuteurs. Prévenez-les avant d'enregistrer.",
+      "garde": "Ce que murmur garde",
+      "local": "Sur cet ordinateur",
+      "localAide": "L'audio, les transcriptions et les voix reconnues restent dans le dossier de murmur. Rien n'est envoyé.",
+      "modeles": "Des modèles à télécharger",
+      "modelesAide": "La transcription et les comptes rendus tournent ici, avec des modèles téléchargés une fois depuis la rubrique Modèles.",
+      "continuer": "Commencer"
+    }
   }
 }

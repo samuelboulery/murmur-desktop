@@ -874,7 +874,8 @@ pub fn reveal_project_source(app: AppHandle, meetings: Meetings<'_>, id: String)
     let id = parse_id(&id)?;
     let path = source_file(&meetings.library(), id)?;
     app.opener().reveal_item_in_dir(&path).map_err(|e| {
-        log::error!("reveal {} failed: {e}", path.display());
+        // Not the path: a media's name may say what the meeting was.
+        log::error!("reveal of the source of {id} failed: {e}");
         ApiError::new(ApiErrorCode::Io, format!("Could not show the file: {e}"))
     })
 }

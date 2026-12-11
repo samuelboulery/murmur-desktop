@@ -228,6 +228,7 @@ pub fn log_tail(log: &Path) -> String {
 enum NotReady {
     Exited(Option<i32>),
     TimedOut,
+    Closing,
 }
 
 struct Inner {
@@ -236,6 +237,15 @@ struct Inner {
     variant: Option<&'static str>,
     pid_file: Option<PathBuf>,
     last_used: Instant,
+}
+
+/// The key the bundled server asks of every request, drawn once per run of
+/// murmur and handed to the server in its environment (`LLAMA_API_KEY`).
+/// The port is fixed and local: without the key, any other program of the
+/// machine could have the model read what it likes while it runs.
+pub fn api_key() -> &'static str {
+    static KEY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    KEY.get_or_init(|| uuid::Uuid::new_v4().simple().to_string())
 }
 
 /// The one server of the app.
@@ -251,6 +261,8 @@ pub struct Supervisor<H: Host> {
     turn: Mutex<()>,
     state: Mutex<TextServerState>,
     watching: AtomicBool,
+    /// Set by `close`: murmur is quitting, nothing starts any more.
+    closing: AtomicBool,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -289,6 +301,7 @@ impl<H: Host> Supervisor<H> {
             turn: Mutex::new(()),
             state: Mutex::new(TextServerState::Stopped),
             watching: AtomicBool::new(false),
+            closing: AtomicBool::new(false),
         }
     }
 
@@ -419,6 +432,12 @@ impl<H: Host> Supervisor<H> {
         // One attempt per variant at most: each crash moves to the next one.
         for _ in 0..self.variants.len().max(1) {
             self.stop_locked(inner);
+            if self.closing.load(Ordering::SeqCst) {
+                return Err(ApiError::new(
+                    ApiErrorCode::Cancelled,
+                    "murmur is closing: the text engine does not start",
+                ));
+            }
             let (variant, exe) = layout.pick(self.variants)?;
             // A server left by a murmur killed outright holds the port.
             stop_orphan(&self.host, &layout.pid_file());
@@ -469,6 +488,13 @@ impl<H: Host> Supervisor<H> {
                         ),
                     ));
                 }
+                Err(NotReady::Closing) => {
+                    self.stop_locked(inner);
+                    return Err(ApiError::new(
+                        ApiErrorCode::Cancelled,
+                        "murmur is closing: the text engine does not start",
+                    ));
+                }
                 Err(NotReady::TimedOut) => {
                     self.stop_locked(inner);
                     return Err(ApiError::new(
@@ -491,6 +517,9 @@ impl<H: Host> Supervisor<H> {
         let health = format!("{}/health", self.base_url());
         let deadline = self.host.now() + Duration::from_secs(SERVER_START_TIMEOUT_SECS);
         while self.host.now() < deadline {
+            if self.closing.load(Ordering::SeqCst) {
+                return Err(NotReady::Closing);
+            }
             if let Some(code) = inner.child.as_mut().and_then(|c| c.exited()) {
                 return Err(NotReady::Exited(code));
             }
@@ -524,6 +553,16 @@ impl<H: Host> Supervisor<H> {
         if running || self.state() != TextServerState::Stopped {
             self.publish(TextServerState::Stopped);
         }
+    }
+
+    /// Stops the server at once, for the app's exit. Unlike `stop`, it does
+    /// not wait for the request under way, which may last minutes and would
+    /// freeze the window that is closing: that request fails, and nothing
+    /// starts afterwards. A start under way gives up at its next health poll.
+    pub fn close(&self) {
+        self.closing.store(true, Ordering::SeqCst);
+        let mut inner = lock(&self.inner);
+        self.stop_locked(&mut inner);
     }
 
     /// Stops the server when no request came for `IDLE_STOP_SECS`, or when
@@ -625,6 +664,8 @@ impl Host for SystemHost {
         let mut command = Command::new(exe);
         command
             .args(args)
+            // The server answers only who has the key of this run.
+            .env("LLAMA_API_KEY", api_key())
             .stdin(Stdio::null())
             .stdout(out)
             .stderr(err);

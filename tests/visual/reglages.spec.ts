@@ -145,21 +145,6 @@ test("réglages : remplacements, import et export par les sélecteurs", async ({
   });
 });
 
-test("réglages : service en ligne, la clé n'est jamais affichée", async ({
-  page,
-}) => {
-  await ouvrirCoquille(page);
-  await allerA(page, "Modèles");
-  await page
-    .getByRole("combobox", { name: "Modèle de texte" })
-    .selectOption("remote");
-  await expect(page.getByText("Aucune clé enregistrée")).toBeVisible();
-  await page.getByRole("button", { name: "Saisir la clé" }).click();
-  const cle = page.getByRole("textbox", { name: "Clé d'API" });
-  await expect(cle).toHaveAttribute("type", "password");
-  await expect(cle).toHaveValue("");
-});
-
 test("réglages sur le Mac simulé : même écran", async ({ page }) => {
   await ouvrirCoquille(page, "macos");
   await allerA(page, "Réglages");

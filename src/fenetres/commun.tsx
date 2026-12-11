@@ -62,10 +62,11 @@ export const phraseEchec = (
   t: TFunction<"fenetres">,
   erreur: ApiError | string,
 ): string => {
-  if (typeof erreur === "string") return erreur;
+  // Rust's own words are English and for the log: never shown.
+  if (typeof erreur === "string") return t("erreurs.internal");
   return CODES.includes(erreur.code)
     ? t(`erreurs.${erreur.code}`)
-    : erreur.message;
+    : t("erreurs.internal");
 };
 
 /**

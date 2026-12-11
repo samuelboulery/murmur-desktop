@@ -204,6 +204,22 @@ fn should_force_show_permissions_window(app: &AppHandle) -> bool {
 }
 
 fn initialize_core_logic(app_handle: &AppHandle) {
+    // murmur: the transcription models go to murmur's own folder, not to
+    // the user's shared Hugging Face cache (`~/.cache/huggingface`), where
+    // gigabytes would stay after an uninstall. Before the model manager
+    // reads the variable; a portable install has set it already.
+    if std::env::var_os("HF_HOME").is_none() {
+        if let Ok(data) = portable::app_data_dir(app_handle) {
+            std::env::set_var("HF_HOME", data.join("huggingface"));
+        }
+    }
+
+    // murmur: a text server left by a run that crashed holds gigabytes.
+    {
+        let app = app_handle.clone();
+        std::thread::spawn(move || api::text_model::stop_leftover_server(&app));
+    }
+
     // Note: Enigo (keyboard/mouse simulation) is NOT initialized here.
     // The frontend is responsible for calling the `initialize_enigo` command
     // after onboarding completes. This avoids triggering permission dialogs
@@ -1116,7 +1132,6 @@ pub fn run(cli_args: CliArgs) {
     let mut app = builder
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_os::init())
         .plugin(system_languages::init())
         .plugin(tauri_plugin_clipboard_manager::init())

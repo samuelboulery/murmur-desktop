@@ -314,7 +314,7 @@ pub struct DownloadProgress {
 }
 
 /// Return the active HF cache followed by the pre-v0.9.6 cache for portable
-/// upgrades. Downloads still use `Cache::from_env()` and therefore only write
+/// upgrades, or by the user's shared cache for an installed murmur. Downloads still use `Cache::from_env()` and therefore only write
 /// to the active portable cache.
 fn hf_caches() -> Vec<Cache> {
     let current = Cache::from_env();
@@ -326,6 +326,14 @@ fn hf_caches() -> Vec<Cache> {
             .unwrap_or_default();
         if legacy.path() != current.path() {
             caches.push(legacy);
+        }
+    } else {
+        // murmur: models are now kept in murmur's own folder (`HF_HOME`, set
+        // at launch). The ones an earlier version put in the user's shared
+        // Hugging Face cache are still found there, not downloaded again.
+        let shared = Cache::default();
+        if shared.path() != current.path() {
+            caches.push(shared);
         }
     }
 

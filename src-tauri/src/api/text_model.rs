@@ -1,32 +1,27 @@
 // Filled by workstream T (text model: llama-server, catalog, downloads).
 
 //! The text model behind the modes, the reports, the titles and the
-//! questions. Three sources (`TextModelSource`, kept in
+//! questions. Two sources (`TextModelSource`, kept in
 //! `MurmurSettings::text_model`):
 //! - `Local`: a GGUF model served by the bundled `llama-server` on
 //!   `127.0.0.1:LOCAL_PORT`, started at the first request and stopped after
 //!   `IDLE_STOP_SECS` without one, as on the Mac (`MoteurLocal`).
 //! - `Ollama`: a model already installed in Ollama, at
 //!   `TextModelSettings::ollama_url`.
-//! - `Remote`: Handy's active post-processing provider.
+//!
+//! No online service: Handy's providers (OpenAI and the others) are not a
+//! source here, so that no dictation and no meeting leaves the machine
+//! unless the user points Ollama at another one. A store that still says
+//! `remote` reads as `Local`.
 //!
 //! The Mac has Apple Intelligence, the local model and Ollama, and defaults
 //! to Apple Intelligence; murmur has no Apple source and defaults to `Local`.
-//! The remote source, the trial and the cancel of a download are murmur's
-//! own (the brief asks for them). `TextModelSettings::local_model` is a
+//! The trial and the cancel of a download are murmur's own (the brief asks
+//! for them). `TextModelSettings::local_model` is a
 //! catalog file name or, as on the Mac, the absolute path of a `.gguf` the
 //! user picked (`set_murmur_settings` checks its `GGUF` magic). An Ollama
 //! address that is not local (`localhost`, `127.0.0.1`, `::1`, `*.local`)
 //! gets the Mac's warning on screen: the text would leave the machine.
-//!
-//! Already there and kept (Handy) for the `Remote` source:
-//! `shortcut::set_post_process_provider`,
-//! `change_post_process_base_url_setting`,
-//! `change_post_process_model_setting`, `fetch_post_process_models`, and
-//! `change_post_process_api_key_setting(provider_id, api_key)`, which is the
-//! one way to store a key (an empty string clears it). Keys live where Handy
-//! keeps them, `AppSettings::post_process_api_keys`; this module never
-//! returns one: `TextModelStatus::api_key_set` says only whether it is there.
 
 #[path = "../text_model/mod.rs"]
 pub(crate) mod engine;
@@ -46,8 +41,7 @@ use tauri_specta::Event;
 use self::engine::server::{self, Layout, Supervisor, SystemHost};
 use self::engine::{client, download};
 use super::{ApiError, ApiErrorCode, ApiResult, MODELS_DIR};
-use crate::meetings::pipeline::TextModel;
-use crate::settings::{get_settings, AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
+use crate::settings::{get_settings, AppSettings};
 
 pub const LLAMA_SERVER: &str = "llama-server";
 pub const LOCAL_PORT: u16 = 11436;
@@ -88,13 +82,29 @@ pub const LOCAL_CATALOG: &[(&str, &str, &str, u64, &str)] = &[
     ),
 ];
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum TextModelSource {
     #[default]
     Local,
     Ollama,
-    Remote,
+}
+
+/// Written by hand for one reason: a store from before the online services
+/// were taken out may say `remote`. It reads as `Local`, so that the rest of
+/// the settings is kept.
+impl<'de> Deserialize<'de> for TextModelSource {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(deserializer)?;
+        match name.as_str() {
+            "local" | "remote" => Ok(Self::Local),
+            "ollama" => Ok(Self::Ollama),
+            other => Err(serde::de::Error::unknown_variant(
+                other,
+                &["local", "ollama"],
+            )),
+        }
+    }
 }
 
 /// One model of the local catalog, with what is on disk.
@@ -144,10 +154,6 @@ pub enum TextModelProblem {
     NoOllamaModel,
     /// The Ollama address is not a URL.
     BadOllamaUrl,
-    /// No remote provider or no model is chosen.
-    NoRemoteModel,
-    /// The remote provider needs a key and has none.
-    NoApiKey,
 }
 
 /// The text model as the settings and the Models screen show it.
@@ -159,8 +165,6 @@ pub struct TextModelStatus {
     /// `None`: usable.
     pub problem: Option<TextModelProblem>,
     pub server: TextServerState,
-    /// The remote provider in use has a key stored. Never the key.
-    pub api_key_set: bool,
 }
 
 /// Which family a downloading model belongs to.
@@ -238,7 +242,18 @@ pub(crate) fn server(app: &AppHandle) -> &'static Server {
 /// it the server outlives murmur until the next launch finds it.
 pub fn shutdown() {
     if let Some(server) = SERVER.get() {
-        server.stop();
+        // Not `stop`: it waits for the request under way, minutes for a
+        // report, on the thread that closes the window.
+        server.close();
+    }
+}
+
+/// Stops a `llama-server` left by a murmur that crashed or was killed: it
+/// would hold gigabytes until the next text request. For the launch, on a
+/// thread of its own (it waits for the process to end).
+pub fn stop_leftover_server(app: &AppHandle) {
+    if let Ok(layout) = layout(app) {
+        server::stop_orphan(&SystemHost, &layout.pid_file());
     }
 }
 
@@ -303,31 +318,12 @@ pub(crate) fn local_target(
 
 /// Characters of text one request may carry (`Resume.plafond`,
 /// Traitements.swift): 12 000 for the bundled engine, 40 000 for Ollama.
-/// The Mac has no remote source; it gets Ollama's. For whoever cuts a long
-/// text in parts before `ask` (`summary::chunks`).
+/// For whoever cuts a long text in parts before `ask` (`summary::chunks`).
 pub fn input_limit(settings: &AppSettings) -> usize {
     match settings.murmur.text_model.source {
         TextModelSource::Local => Engine::Local.limit(),
         TextModelSource::Ollama => Engine::Ollama.limit(),
-        TextModelSource::Remote => summary::LIMIT_OLLAMA,
     }
-}
-
-fn remote_key(settings: &AppSettings) -> Option<&str> {
-    let provider = settings.active_post_process_provider()?;
-    settings
-        .post_process_api_keys
-        .get(&provider.id)
-        .map(|key| key.trim())
-        .filter(|key| !key.is_empty())
-}
-
-/// As Handy's settings screen: only the custom provider (and Apple's) go
-/// without a key.
-fn remote_needs_key(settings: &AppSettings) -> bool {
-    settings
-        .active_post_process_provider()
-        .is_some_and(|p| p.id != "custom" && p.id != APPLE_INTELLIGENCE_PROVIDER_ID)
 }
 
 /// Why the chosen source cannot answer (`PreferencesModele.indisponibilite`,
@@ -354,15 +350,6 @@ fn problem(
                 Some(TextModelProblem::NoOllamaModel)
             } else if client::service_url(&config.ollama_url, "/api/tags").is_err() {
                 Some(TextModelProblem::BadOllamaUrl)
-            } else {
-                None
-            }
-        }
-        TextModelSource::Remote => {
-            if TextModel::from_settings(settings).is_none() {
-                Some(TextModelProblem::NoRemoteModel)
-            } else if remote_needs_key(settings) && remote_key(settings).is_none() {
-                Some(TextModelProblem::NoApiKey)
             } else {
                 None
             }
@@ -409,18 +396,12 @@ pub fn get_text_model_status(app: AppHandle) -> ApiResult<TextModelStatus> {
             }
         }
         TextModelSource::Ollama => config.ollama_model.trim().to_string(),
-        TextModelSource::Remote => settings
-            .active_post_process_provider()
-            .and_then(|p| settings.post_process_models.get(&p.id))
-            .map(|m| m.trim().to_string())
-            .unwrap_or_default(),
     };
     Ok(TextModelStatus {
         source: config.source,
         model,
         problem: problem_of(&app, &settings),
         server: SERVER.get().map_or(TextServerState::Stopped, |s| s.state()),
-        api_key_set: remote_key(&settings).is_some(),
     })
 }
 
@@ -600,23 +581,6 @@ pub(crate) fn ask_with(
             ApiErrorCode::InvalidInput => ApiError::new(ApiErrorCode::NoTextModel, e.message),
             _ => e,
         })?,
-        TextModelSource::Remote => {
-            let model = TextModel::from_settings(settings).ok_or_else(|| {
-                ApiError::new(
-                    ApiErrorCode::NoTextModel,
-                    "no remote provider or model chosen",
-                )
-            })?;
-            if remote_needs_key(settings) && remote_key(settings).is_none() {
-                return Err(ApiError::new(
-                    ApiErrorCode::NoTextModel,
-                    "the remote provider has no API key",
-                ));
-            }
-            model
-                .ask(instructions, &text)
-                .map_err(|e| ApiError::new(ApiErrorCode::Network, e))?
-        }
     };
     Ok(strip_thinking(&answer).to_string())
 }
@@ -670,7 +634,6 @@ mod tests {
     fn each_source_reads_as_much_as_on_the_mac() {
         assert_eq!(input_limit(&settings(TextModelSource::Local)), 12_000);
         assert_eq!(input_limit(&settings(TextModelSource::Ollama)), 40_000);
-        assert_eq!(input_limit(&settings(TextModelSource::Remote)), 40_000);
     }
 
     #[test]
@@ -710,11 +673,6 @@ mod tests {
         ollama.murmur.text_model.ollama_model = "a-model".into();
         ollama.murmur.text_model.ollama_url = "ftp://elsewhere".into();
         let error = ask_with(&ollama, "i", "t", |_, _| panic!("not local")).unwrap_err();
-        assert_eq!(error.code, ApiErrorCode::NoTextModel);
-
-        let mut remote = settings(TextModelSource::Remote);
-        remote.post_process_models.clear();
-        let error = ask_with(&remote, "i", "t", |_, _| panic!("not local")).unwrap_err();
         assert_eq!(error.code, ApiErrorCode::NoTextModel);
     }
 
@@ -760,24 +718,14 @@ mod tests {
             problem(&ollama, &layout, &models, MAC),
             Some(TextModelProblem::BadOllamaUrl)
         );
+    }
 
-        let mut remote = settings(TextModelSource::Remote);
-        remote.post_process_provider_id = "openai".into();
-        remote
-            .post_process_models
-            .insert("openai".into(), "a-model".into());
-        assert_eq!(
-            problem(&remote, &layout, &models, MAC),
-            Some(TextModelProblem::NoApiKey)
-        );
-        remote
-            .post_process_api_keys
-            .insert("openai".into(), "test-key".into());
-        assert_eq!(problem(&remote, &layout, &models, MAC), None);
-        remote.post_process_models.clear();
-        assert_eq!(
-            problem(&remote, &layout, &models, MAC),
-            Some(TextModelProblem::NoRemoteModel)
-        );
+    #[test]
+    fn a_store_that_still_names_the_online_source_reads_as_local() {
+        let read = |name: &str| serde_json::from_value::<TextModelSource>(serde_json::json!(name));
+        assert_eq!(read("remote").unwrap(), TextModelSource::Local);
+        assert_eq!(read("local").unwrap(), TextModelSource::Local);
+        assert_eq!(read("ollama").unwrap(), TextModelSource::Ollama);
+        assert!(read("elsewhere").is_err());
     }
 }

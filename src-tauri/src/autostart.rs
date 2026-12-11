@@ -1,6 +1,7 @@
 //! Launch-at-login (autostart) handling.
 //!
 //! All platforms apply the setting through tauri-plugin-autostart, except
+//! the Microsoft Store package on Windows, which has a startup task, and
 //! macOS 13+ where the app registers itself as a login item via
 //! `SMAppService`. The plugin's launch agent plist carries no app
 //! association, so the System Settings Login Items pane attributes it to the
@@ -25,6 +26,14 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
         return;
     }
 
+    // Installed from the Microsoft Store, murmur is a package: the registry
+    // key the plugin writes is private to the package there and starts
+    // nothing. The package declares a startup task instead.
+    #[cfg(windows)]
+    if store::set_startup_task(enabled) {
+        return;
+    }
+
     let manager = app.autolaunch();
     let result = if enabled {
         manager.enable()
@@ -37,6 +46,38 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
             enabled,
             e
         );
+    }
+}
+
+#[cfg(windows)]
+mod store {
+    use windows::core::HSTRING;
+    use windows::ApplicationModel::StartupTask;
+
+    /// `TaskId` of the `desktop:StartupTask` in `msix/AppxManifest.xml`.
+    const TASK: &str = "MurmurStartup";
+
+    fn set(enabled: bool) -> windows::core::Result<()> {
+        let task = StartupTask::GetAsync(&HSTRING::from(TASK))?.get()?;
+        if enabled {
+            // No prompt for a desktop app. A task the user turned off in
+            // Windows' own startup settings stays off: theirs to turn on.
+            let state = task.RequestEnableAsync()?.get()?;
+            log::debug!("Startup task: {state:?}");
+        } else {
+            task.Disable()?;
+        }
+        Ok(())
+    }
+
+    /// True when murmur runs as a package and its startup task took the
+    /// setting; false for an ordinary install, which has no such task.
+    pub fn set_startup_task(enabled: bool) -> bool {
+        // On a thread of its own: the wait on a WinRT operation must not
+        // run on a thread that owns a window.
+        std::thread::spawn(move || set(enabled).is_ok())
+            .join()
+            .unwrap_or(false)
     }
 }
 

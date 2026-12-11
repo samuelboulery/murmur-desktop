@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifeste du paquet Microsoft Store de murmur. scripts/msix/empaqueter.ps1
+  remplace les @JETONS@ : l'identité (Name, Publisher, PublisherDisplayName)
+  se recopie telle quelle depuis Partner Center, page « Identité du produit »,
+  à la casse près ; Microsoft signe le paquet après la certification.
+
+  runFullTrust : murmur est une app de bureau (Win32). Elle pose des
+  raccourcis globaux, colle le texte dicté dans l'app au premier plan, capte
+  le son des autres apps pendant une réunion et lance ses deux moteurs
+  locaux (llama-server, murmur-voix). Rien de cela n'existe dans le bac à
+  sable d'une app UWP. C'est la justification à donner dans Partner Center.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop rescap">
+
+  <Identity
+    Name="@NAME@"
+    Publisher="@PUBLISHER@"
+    Version="@VERSION@"
+    ProcessorArchitecture="@ARCH@" />
+
+  <Properties>
+    <DisplayName>murmur</DisplayName>
+    <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily
+      Name="Windows.Desktop"
+      MinVersion="@MIN_VERSION@"
+      MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="fr-FR" />
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application
+      Id="murmur"
+      Executable="murmur.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="murmur"
+        Description="Dictée et notes de réunion, sur cet ordinateur"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!-- Le réglage « lancer au démarrage » : src-tauri/src/autostart.rs.
+             Éteinte ici, l'app l'allume d'après le réglage. -->
+        <desktop:Extension
+          Category="windows.startupTask"
+          Executable="murmur.exe"
+          EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask
+            TaskId="MurmurStartup"
+            Enabled="false"
+            DisplayName="murmur" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="microphone" />
+  </Capabilities>
+</Package>

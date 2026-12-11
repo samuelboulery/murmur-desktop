@@ -421,22 +421,62 @@ fn release_while_paused(label: &str) -> bool {
 
 /// Records one track until `stop`, reopening its device when it fails.
 /// Reports the first open on `opened`. Returns the samples written.
+#[allow(clippy::too_many_arguments)]
 fn run_track(
     label: &'static str,
     path: PathBuf,
     microphone: Option<String>,
     clock: SharedClock,
     stop: Arc<AtomicBool>,
+    left_out: Arc<AtomicBool>,
     meter: Arc<TrackMeter>,
     opened: mpsc::Sender<Result<()>>,
 ) -> Result<u64> {
+    let result = record_track(
+        label,
+        &path,
+        microphone,
+        clock,
+        stop,
+        Arc::clone(&left_out),
+        Arc::clone(&meter),
+        opened,
+    );
+    if left_out.load(Ordering::Acquire) {
+        // Nobody will stop this track or read its file.
+        let _ = std::fs::remove_file(&path);
+        return Ok(0);
+    }
+    if let Err(e) = &result {
+        // The screen shows it while the meeting goes on.
+        meter.set_problem(Some(e.to_string()));
+    }
+    result
+}
+
+/// `run_track`'s work. `left_out` is set when the recording started without
+/// this track because its device took too long to open: the device is then
+/// released at once, so that a microphone the screen calls absent never
+/// listens.
+#[allow(clippy::too_many_arguments)]
+fn record_track(
+    label: &'static str,
+    path: &Path,
+    microphone: Option<String>,
+    clock: SharedClock,
+    stop: Arc<AtomicBool>,
+    left_out: Arc<AtomicBool>,
+    meter: Arc<TrackMeter>,
+    opened: mpsc::Sender<Result<()>>,
+) -> Result<u64> {
+    let stop = move || stop.load(Ordering::Acquire) || left_out.load(Ordering::Acquire);
     let (sender, blocks) = mpsc::channel::<Block>();
     let failed = Arc::new(AtomicBool::new(false));
     let mut opened = Some(opened);
     let mut file: Option<TrackFile> = None;
     let mut retry = RETRY;
 
-    while !stop.load(Ordering::Acquire) {
+    while !stop() {
         failed.store(false, Ordering::Release);
         let stream = match open_stream(
             label,
@@ -447,7 +487,7 @@ fn run_track(
             Ok((stream, rate)) => {
                 match file.as_mut() {
                     Some(file) => file.set_rate(rate)?,
-                    None => file = Some(TrackFile::create(&path, rate)?),
+                    None => file = Some(TrackFile::create(path, rate)?),
                 }
                 info!("Meeting track {label} opened at {rate} Hz");
                 meter.set_problem(None);
@@ -472,7 +512,7 @@ fn run_track(
         let track = file.as_mut().expect("the file exists once a stream opened");
         let opened_at = Instant::now();
         let release_now = || release_while_paused(label) && read_clock(&clock, Clock::is_paused);
-        while !stop.load(Ordering::Acquire) && !failed.load(Ordering::Acquire) && !release_now() {
+        while !stop() && !failed.load(Ordering::Acquire) && !release_now() {
             if let Ok((mono, at)) = blocks.recv_timeout(Duration::from_millis(100)) {
                 record_block(track, &meter, &clock, &mono, at)?;
             }
@@ -480,7 +520,7 @@ fn run_track(
         drop(stream);
         if release_now() && !failed.load(Ordering::Acquire) {
             info!("Meeting track {label} closed for the pause");
-            while !stop.load(Ordering::Acquire) && read_clock(&clock, Clock::is_paused) {
+            while !stop() && read_clock(&clock, Clock::is_paused) {
                 thread::sleep(Duration::from_millis(100));
             }
             // Reopened on resume; the hole until its first block is silence.
@@ -505,6 +545,12 @@ fn run_track(
         record_block(&mut file, &meter, &clock, &mono, at)?;
     }
     file.finish(read_clock(&clock, |c| c.recorded(Instant::now())))
+}
+
+/// Samples a track's file holds, 0 when it cannot be read. The writer closes
+/// the file when its thread ends, whatever the way.
+fn samples_on_disk(path: &Path) -> u64 {
+    hound::WavReader::open(path).map_or(0, |reader| u64::from(reader.duration()))
 }
 
 /// A meeting being recorded.
@@ -580,13 +626,19 @@ impl Recording {
             let path = track_path(root, &stamp, label);
             std::fs::create_dir_all(path.parent().expect("a track path has a parent"))?;
             let meter = Arc::new(TrackMeter::default());
+            let left_out = Arc::new(AtomicBool::new(false));
             let (opened, is_open) = mpsc::channel();
             let thread = thread::Builder::new()
                 .name(format!("meeting-{}", label.to_lowercase()))
                 .spawn({
                     let (path, stop, meter) = (path.clone(), Arc::clone(&stop), Arc::clone(&meter));
                     let (microphone, clock) = (microphone.clone(), Arc::clone(&clock));
-                    move || run_track(label, path, microphone, clock, stop, meter, opened)
+                    let left_out = Arc::clone(&left_out);
+                    move || {
+                        run_track(
+                            label, path, microphone, clock, stop, left_out, meter, opened,
+                        )
+                    }
                 })?;
             pending.push((
                 LiveTrack {
@@ -596,9 +648,10 @@ impl Recording {
                     thread,
                 },
                 is_open,
+                left_out,
             ));
         }
-        for (track, is_open) in pending {
+        for (track, is_open, left_out) in pending {
             match is_open.recv_timeout(OPEN_TIMEOUT) {
                 Ok(Ok(())) => tracks.push(track),
                 Ok(Err(e)) => {
@@ -606,6 +659,10 @@ impl Recording {
                     missing.push(format!("{}: {e}", track.label));
                 }
                 Err(_) => {
+                    // Its thread may still be opening the device: told to
+                    // let go, or a slow headset would be recorded to the end
+                    // of a meeting that says it has no microphone.
+                    left_out.store(true, Ordering::Release);
                     warn!("Meeting track {} did not open in time", track.label);
                     missing.push(format!("{}: the device did not answer", track.label));
                 }
@@ -685,13 +742,15 @@ impl Recording {
         for track in self.tracks {
             let written = match track.thread.join() {
                 Ok(Ok(written)) => written,
+                // What was written before the failure is kept: an error at
+                // the fiftieth minute must not cost the forty-nine before.
                 Ok(Err(e)) => {
                     warn!("Meeting track {} ended with an error: {e:#}", track.label);
-                    0
+                    samples_on_disk(&track.path)
                 }
                 Err(_) => {
                     warn!("Meeting track {} panicked", track.label);
-                    0
+                    samples_on_disk(&track.path)
                 }
             };
             if written == 0 {

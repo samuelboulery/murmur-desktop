@@ -1144,6 +1144,10 @@ pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(),
 #[tauri::command]
 #[specta::specta]
 pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    // Kept for the contract, but it never turns on: Handy's post-processing
+    // sends the text to an online service, and murmur's modes replaced it.
+    let _ = enabled;
+    let enabled = false;
     let mut settings = settings::get_settings(&app);
     settings.post_process_enabled = enabled;
     settings::write_settings(&app, settings.clone());

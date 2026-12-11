@@ -113,5 +113,9 @@
     "brain": "Brain",
     "list": "Bulleted list",
     "globe": "Globe"
+  },
+  "erreurs": {
+    "invalid_input": "Mode refused: its name is empty, or its shortcut is already taken.",
+    "unsupported": "Not available on this system yet."
   }
 }

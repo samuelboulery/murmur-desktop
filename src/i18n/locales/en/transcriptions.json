@@ -106,7 +106,8 @@
     "io": "Cannot read or write.",
     "unsupported": "Not supported.",
     "permission_denied": "Access denied.",
-    "segmentVide": "A segment cannot be empty: delete it instead."
+    "segmentVide": "A segment cannot be empty: delete it instead.",
+    "invalid_input": "Not possible: the file cannot be read, or there is nothing to change."
   },
   "ouverture": {
     "echec": "Cannot open the transcription"

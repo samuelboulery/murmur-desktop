@@ -46,11 +46,42 @@ pnpm tauri build --bundles dmg    # macOS
 Sans signature : sous macOS, signature ad hoc (`signingIdentity: "-"`). Le
 modèle `silero-vad` est déjà suivi par git.
 
+## Paquet du Microsoft Store (MSIX)
+
+Tauri ne fabrique pas de MSIX : `scripts/msix/empaqueter.ps1` le fait à partir
+d'une construction terminée, avec `makeappx` du SDK Windows.
+
+```powershell
+pnpm tauri build --bundles nsis
+pwsh scripts/msix/empaqueter.ps1 -Arch x64 -Name <Name> -Publisher <CN=...> `
+  -PublisherDisplayName <nom affiché>
+```
+
+- `Name`, `Publisher` et `PublisherDisplayName` se recopient depuis Partner
+  Center (« Identité du produit »), à la casse près. En CI ce sont les
+  variables du dépôt `MSIX_NAME`, `MSIX_PUBLISHER` et
+  `MSIX_PUBLISHER_DISPLAY_NAME` ; sans elles le paquet ne sert qu'à l'essai.
+- Le paquet n'est pas signé : Microsoft le signe après la certification. Il
+  ne s'installe donc pas tel quel. Pour l'essayer dans la VM, le signer avec
+  un certificat d'essai dont le sujet est le `Publisher` du manifeste
+  (`New-SelfSignedCertificate`, `signtool sign /fd SHA256`), installer ce
+  certificat dans « Personnes autorisées », puis passer le Windows App
+  Certification Kit.
+- La version vient de `tauri.conf.json` et devient `a.b.c.0`. Le Store refuse
+  un premier segment à 0 et réserve le quatrième.
+- Dans un paquet, le lancement au démarrage passe par la tâche de démarrage du
+  manifeste (`src-tauri/src/autostart.rs`), et désinstaller efface les données
+  de l'app, réunions et modèles compris.
+
+La marche à suivre côté Partner Center est dans [docs/store.md](docs/store.md).
+
 ## CI
 
 `.github/workflows/construire.yml`, lancé à la main (Actions, « construire »,
-choix d'une cible ou de toutes) : Windows x64 (NSIS), Windows ARM64 (NSIS) et
-macOS Apple Silicon (dmg), déposés en artefacts du run pendant 14 jours. Le
+choix d'une cible ou de toutes) : Windows x64 et ARM64 (NSIS et MSIX) et
+macOS Apple Silicon (dmg), déposés en artefacts du run pendant 14 jours. Avec
+« toutes », le job `msixbundle` réunit les deux MSIX en un `.msixbundle`, le
+fichier à envoyer au Store. Le
 bundle macOS s'appelle `murmur Tauri` pour ne pas écraser l'app Swift
 `murmur.app`.
 
