@@ -66,12 +66,12 @@ fork return `Result<_, string>` and keep it until they are retired.
    (text and voice models). Handy's transcription models keep their
    `model-download-*` events. Why: the interface keeps one store per family and
    never merges partial updates.
-4. **API key of a remote service.** Stored where Handy stores its keys,
-   `AppSettings::post_process_api_keys` in the settings store, written only by
-   `change_post_process_api_key_setting(provider_id, api_key)` (empty clears).
-   The contract never returns a key: `TextModelStatus::api_key_set` says only
-   whether it is there. Why: one store for keys, no new secret path. See "For
-   the orchestrator": `get_app_settings` still sends them.
+4. **No online text service.** The text model is the bundled engine or
+   Ollama. Handy's providers (OpenAI and the others) are not a source:
+   nothing dictated or recorded leaves the machine unless the user points
+   Ollama at another one. A store that says `remote` reads as `local`, and
+   Handy's post-processing never turns on. Why: the app promises that nothing
+   leaves the computer, and its Store listing says so.
 5. **One error type** (`ApiError`), because the fork's commands return bare
    strings the interface cannot branch on.
 
@@ -294,13 +294,13 @@ stays `summarize_meeting(id, template)` and the template settings
 ## Text model (`text_model.rs`, T)
 
 Sources: `local` (bundled `llama-server`, `127.0.0.1:11436`, start timeout
-180 s, stop after 300 s idle, request timeout 300 s), `ollama`, `remote`
-(Handy's provider). Catalog (as on the Mac): Gemma 4 E2B (default), Qwen3
+180 s, stop after 300 s idle, request timeout 300 s; it asks every request
+for the key of the run, `LLAMA_API_KEY`) and `ollama`. Catalog (as on the Mac): Gemma 4 E2B (default), Qwen3
 1,7B, Gemma 4 E4B, with sizes and sha256.
 
 | Command | Does | Errors | Emits | Called from |
 | --- | --- | --- | --- | --- |
-| `get_text_model_status() -> TextModelStatus` | `{ source, model, problem, server, api_key_set }` | | | Models, Settings, Modes |
+| `get_text_model_status() -> TextModelStatus` | `{ source, model, problem, server }` | | | Models, Settings, Modes |
 | `list_local_text_models() -> LocalTextModel[]` | catalog and disk | | | Models |
 | `download_text_model(id)` | returns at once | `not_found`, `busy` | `ModelDownload` | Models |
 | `cancel_text_model_download(id)` | removes the partial file | `not_found` | `ModelDownload` (`cancelled`) | Models |
@@ -315,7 +315,7 @@ Events: `TextServerState` (`stopped`, `starting { model }`, `running { model }`,
 `status`: `downloading { downloaded_bytes, total_bytes }`, `verifying`,
 `done`, `cancelled`, `failed { message }`, at most 10 a second per model.
 Seam: `ask(app, instructions, text) -> string`, blocking, for D, P and L.
-Kept for `remote`: `set_post_process_provider`,
+To retire, no screen calls them any more: `set_post_process_provider`,
 `change_post_process_base_url_setting`, `change_post_process_model_setting`,
 `fetch_post_process_models`, `change_post_process_api_key_setting`.
 
@@ -455,8 +455,7 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 - The Mac's "Toujours" remembers a calendar series (calendar out of scope):
   murmur remembers the app (`always_for_app`), plus `never_for_app`, as the
   brief asks. The Mac's code says "Jamais par app".
-- The Mac has no remote text model, no trial, no download cancel: added per
-  the brief.
+- The Mac has no trial and no download cancel: added per the brief.
 - The Mac's editor has no merge of two segments (only "Fusionner en phrases"
   and "Nettoyer le texte"): `merge_with_next` added per the brief, the Mac's
   two kept.
