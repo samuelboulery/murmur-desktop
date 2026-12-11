@@ -142,6 +142,10 @@ jobs:
         working-directory: crates/murmur-voix
         run: |
           set -euo pipefail
+          # Le cache Rust rend le dossier des bibliothèques sherpa-onnx vidé : le script
+          # de build le croit complet et l'édition de liens échoue. On repart de zéro.
+          rm -rf target/sherpa-onnx-prebuilt
+          cargo clean --release -p sherpa-onnx-sys
           cargo build --release --locked
           mkdir -p ../../src-tauri/resources/voix
           cp target/release/murmur-voix.exe ../../src-tauri/resources/voix/
@@ -164,6 +168,10 @@ jobs:
             if ($premier -match 'MSVC') { $ok = $bat; break }
           }
           if (-not $ok) { throw "aucun environnement MSVC ciblant x64 sous $vs" }
+          # Le cache Rust rend le dossier des bibliothèques sherpa-onnx vidé : le script
+          # de build le croit complet et l'édition de liens échoue. On repart de zéro.
+          Remove-Item -Recurse -Force target\sherpa-onnx-prebuilt -ErrorAction SilentlyContinue
+          cargo clean --release --target x86_64-pc-windows-msvc -p sherpa-onnx-sys
           cmd /c "`"$ok`" >nul && cargo build --release --locked --target x86_64-pc-windows-msvc"
           if ($LASTEXITCODE -ne 0) { throw "cargo build murmur-voix x64 a échoué" }
           New-Item -ItemType Directory -Force ..\..\src-tauri\resources\voix | Out-Null
@@ -236,6 +244,10 @@ jobs:
         working-directory: crates/murmur-voix
         run: |
           set -euo pipefail
+          # Le cache Rust rend le dossier des bibliothèques sherpa-onnx vidé : le script
+          # de build le croit complet et l'édition de liens échoue. On repart de zéro.
+          rm -rf target/sherpa-onnx-prebuilt
+          cargo clean --release -p sherpa-onnx-sys
           cargo build --release --locked
           mkdir -p ../../src-tauri/resources/voix
           cp target/release/murmur-voix ../../src-tauri/resources/voix/
