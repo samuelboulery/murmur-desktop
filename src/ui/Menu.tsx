@@ -26,6 +26,50 @@ export interface MenuProps {
   alignement?: "gauche" | "droite";
 }
 
+/** Where the list opens, and how tall it may be before it scrolls. */
+interface Pose {
+  versLeHaut: boolean;
+  hauteur: number;
+}
+
+/** The corner the list grows from: the one that touches its button. */
+const ORIGINES = {
+  bas: { gauche: "origin-top-left", droite: "origin-top-right" },
+  haut: { gauche: "origin-bottom-left", droite: "origin-bottom-right" },
+} as const;
+
+/** Room kept between the list and the edge that would cut it. */
+const MARGE = 8;
+/** Height of one entry, for the estimate made before the list exists. */
+const HAUTEUR_ENTREE = 30;
+
+/**
+ * The list opens under its button, or above when the room under it is too
+ * short for its entries and there is more above. The edge is the window's,
+ * or that of the nearest ancestor that clips (a sheet, a scrolling column):
+ * past it the entries could not be reached.
+ */
+const poser = (bouton: HTMLElement, entrees: number): Pose => {
+  const r = bouton.getBoundingClientRect();
+  let haut = 0;
+  let bas = window.innerHeight;
+  for (let e = bouton.parentElement; e; e = e.parentElement) {
+    if (getComputedStyle(e).overflowY !== "visible") {
+      const cadre = e.getBoundingClientRect();
+      haut = Math.max(haut, cadre.top);
+      bas = Math.min(bas, cadre.bottom);
+    }
+  }
+  const dessous = bas - r.bottom - MARGE;
+  const dessus = r.top - haut - MARGE;
+  const besoin = entrees * HAUTEUR_ENTREE + MARGE;
+  const versLeHaut = dessous < besoin && dessus > dessous;
+  return {
+    versLeHaut,
+    hauteur: Math.max(versLeHaut ? dessus : dessous, HAUTEUR_ENTREE * 2),
+  };
+};
+
 /** Menu of actions: the surface of a picker and a chevron saying it opens. */
 export const Menu = ({
   titre,
@@ -34,6 +78,7 @@ export const Menu = ({
   alignement = "gauche",
 }: MenuProps) => {
   const [ouvert, setOuvert] = useState(false);
+  const [pose, setPose] = useState<Pose>({ versLeHaut: false, hauteur: 0 });
   const racine = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -46,6 +91,7 @@ export const Menu = ({
       ) ?? [],
     );
   const ouvrir = (dernier = false) => {
+    if (bouton.current) setPose(poser(bouton.current, elements.length));
     setOuvert(true);
     requestAnimationFrame(() => {
       const liste = entrees();
@@ -117,11 +163,14 @@ export const Menu = ({
           aria-label={titre}
           onKeyDown={naviguer}
           className={cx(
-            "surface-taillee absolute top-[calc(100%+var(--spacing-serre))] z-40 flex min-w-[180px] animate-flottant flex-col rounded-ligne p-serre shadow-flottant",
-            alignement === "droite"
-              ? "right-0 origin-top-right"
-              : "left-0 origin-top-left",
+            "surface-taillee absolute z-40 flex min-w-[180px] animate-flottant flex-col overflow-y-auto rounded-ligne p-serre shadow-flottant",
+            pose.versLeHaut
+              ? "bottom-[calc(100%+var(--spacing-serre))]"
+              : "top-[calc(100%+var(--spacing-serre))]",
+            alignement === "droite" ? "right-0" : "left-0",
+            ORIGINES[pose.versLeHaut ? "haut" : "bas"][alignement],
           )}
+          style={{ maxHeight: pose.hauteur }}
         >
           {elements.map((element) => (
             <button
@@ -133,7 +182,7 @@ export const Menu = ({
                 fermer();
                 element.action();
               }}
-              className="flex h-controle cursor-pointer items-center gap-petit whitespace-nowrap rounded-controle px-petit text-left text-corps text-encre-corps outline-none hover:bg-surface-survol hover:text-encre-titre focus-visible:bg-surface-survol focus-visible:text-encre-titre disabled:pointer-events-none disabled:opacity-42"
+              className="flex h-controle cursor-pointer items-center gap-petit whitespace-nowrap rounded-controle px-petit text-left text-corps text-encre-corps focus-contour shrink-0 hover:bg-surface-survol hover:text-encre-titre focus-visible:bg-surface-survol focus-visible:text-encre-titre disabled:pointer-events-none disabled:opacity-42"
             >
               {element.icone}
               {element.libelle}

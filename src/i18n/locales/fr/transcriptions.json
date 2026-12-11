@@ -106,7 +106,8 @@
     "io": "Lecture ou écriture impossible.",
     "unsupported": "Non pris en charge.",
     "permission_denied": "Accès refusé.",
-    "segmentVide": "Un segment ne peut pas être vide : supprimez-le plutôt."
+    "segmentVide": "Un segment ne peut pas être vide : supprimez-le plutôt.",
+    "invalid_input": "Impossible : le fichier n'est pas lisible, ou il n'y a rien à modifier."
   },
   "ouverture": {
     "echec": "Transcription impossible à ouvrir"

@@ -223,7 +223,7 @@
       "caracteresAide": "0 : sans coupure.",
       "lignes": "Plusieurs lignes par sous-titre",
       "format": "Format personnalisé",
-      "formatAide": "Une ligne par segment, champs {début}, {fin}, {texte}, {locuteur}."
+      "formatAide": "Une ligne par segment, champs {numero}, {debut}, {fin}, {duree}, {texte}, {personne}."
     },
     "fin": {
       "titre": "Fin d'une transcription",

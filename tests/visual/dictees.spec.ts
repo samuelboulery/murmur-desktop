@@ -175,12 +175,12 @@ test("état vide", async ({ page }) => {
   await reglesDA(page);
 });
 
-test("erreur de lecture : le message de Rust, et Réessayer", async ({
+test("erreur de lecture : la phrase du code, jamais le message de Rust", async ({
   page,
 }) => {
   await ouvrir(page, "erreur");
   await expect(page.getByRole("alert").first()).toContainText(
-    "L'historique n'a pas pu être lu : base de données verrouillée.",
+    "Une erreur est survenue.",
   );
   await page.screenshot({ path: `${DOSSIER}/dictees-erreur.png` });
   await reglesDA(page);

@@ -114,7 +114,7 @@ export const CompteRendu = ({
                     className={
                       a.done
                         ? "mt-fin grid size-4 shrink-0 place-items-center rounded-icone bg-accent-obsidienne text-blanc"
-                        : "mt-fin grid size-4 shrink-0 place-items-center rounded-icone border border-arete-controle"
+                        : "mt-fin grid size-4 shrink-0 place-items-center rounded-icone border border-arete-champ"
                     }
                   >
                     {a.done && <Check size={11} />}

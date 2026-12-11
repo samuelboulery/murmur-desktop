@@ -29,7 +29,7 @@ export const Selecteur = <T extends string>({
     <select
       value={valeur}
       onChange={(e) => onChange(e.target.value as T)}
-      className="focus-contour mouvement-doux h-controle w-full cursor-pointer appearance-none truncate rounded-controle border border-arete-controle bg-surface-repos pr-[28px] pl-[10px] text-corps text-encre-corps transition-colors hover:border-arete-survol hover:bg-surface-survol disabled:pointer-events-none disabled:opacity-42"
+      className="focus-contour mouvement-doux h-controle w-full cursor-pointer appearance-none truncate rounded-controle border border-arete-champ bg-surface-repos pr-[28px] pl-[10px] text-corps text-encre-corps transition-colors hover:border-encre-second hover:bg-surface-survol disabled:pointer-events-none disabled:opacity-42"
       {...rest}
     >
       {options.map((option) => (

@@ -214,7 +214,7 @@ export const Panneau = () => {
       data-fenetre="panneau"
       role="dialog"
       aria-label={t("panneau.nom")}
-      className="surface-taillee flex w-full flex-col gap-large rounded-carte p-large text-corps text-encre-corps"
+      className="surface-taillee flex max-h-screen w-full flex-col gap-large rounded-carte p-large text-corps text-encre-corps"
       style={{ maxWidth: LARGEUR_PANNEAU }}
     >
       {/* Dictation state */}
@@ -300,7 +300,8 @@ export const Panneau = () => {
           aria-labelledby="panneau-mode"
         >
           <Legende id="panneau-mode">{t("panneau.mode")}</Legende>
-          <div className="grid grid-cols-2 gap-petit">
+          {/* Past four modes the grid scrolls: the window is fixed and the footer must stay in it. */}
+          <div className="grid max-h-[124px] grid-cols-2 gap-petit overflow-y-auto">
             {modes.map((m) => {
               const choisi = m.id === actifId;
               return (

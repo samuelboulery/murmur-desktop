@@ -165,10 +165,10 @@ test("liste vide : invite à déposer un fichier", async ({ page }) => {
   await reglesDA(page);
 });
 
-test("liste en erreur : le message de Rust, et Réessayer", async ({ page }) => {
+test("liste en erreur : la phrase du code, et Réessayer", async ({ page }) => {
   await ouvrir(page, "transcriptions=erreur");
   await expect(page.getByRole("alert").first()).toContainText(
-    "La bibliothèque n'a pas pu être lue",
+    "Une erreur est survenue.",
   );
   await page.screenshot({ path: `${DOSSIER}/transcriptions-erreur.png` });
   await reglesDA(page);
@@ -382,7 +382,9 @@ test("éditeur : recherche, remplacer, tout remplacer", async ({ page }) => {
   // Rust refuses a search with nothing to replace: its message is shown.
   await page.getByRole("textbox", { name: "Rechercher" }).fill("introuvable");
   await page.getByRole("button", { name: "Tout remplacer" }).click();
-  await expect(page.getByRole("alert")).toContainText("Rien à remplacer");
+  await expect(page.getByRole("alert")).toContainText(
+    "il n'y a rien à modifier",
+  );
 });
 
 test("éditeur : nettoyer, phrases, décaler, favoris seuls", async ({

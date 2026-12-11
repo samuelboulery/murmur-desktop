@@ -113,5 +113,9 @@
     "brain": "Cerveau",
     "list": "Liste à puces",
     "globe": "Globe"
+  },
+  "erreurs": {
+    "invalid_input": "Mode refusé : son nom est vide, ou son raccourci est déjà pris.",
+    "unsupported": "Pas encore disponible sur ce système."
   }
 }

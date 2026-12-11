@@ -16,7 +16,8 @@
   --color-halo-voile: rgb(46 70 130 / 0.2);
   --color-accent-obsidienne: #5b8cff;
   --color-accent-plein: #3f6ce0;
-  --color-accent-plein-survol: #4e78e2;
+  /* Darker on hover, not lighter: white on it stays above 4.5:1 (5.46). */
+  --color-accent-plein-survol: #3862d2;
   --color-ambre-repli: #e8a061;
   /* Icones.eclatComete: the glow of the comet on a sidebar icon. */
   --color-eclat-comete: #9db9ff;
@@ -50,6 +51,9 @@
   --color-arete-controle: rgb(255 255 255 / 0.08);
   --color-arete-bandeau: rgb(255 255 255 / 0.1);
   --color-arete-survol: rgb(255 255 255 / 0.14);
+  /* The edge of what is typed in or ticked: 3:1 on the ground and on a
+     card (WCAG 1.4.11), where the other hairlines only decorate. */
+  --color-arete-champ: rgb(255 255 255 / 0.38);
 
   /* Themes.voix: speaker dots, away from amber and from the accent. */
   --color-voix-1: #d98fb0;
@@ -224,8 +228,43 @@
 @utility focus-contour {
   outline: none;
   &:focus-visible {
-    outline: 2px solid var(--color-surface-contour);
+    /* The accent opaque: 6.3:1 on the ground, where its 60% veil
+       (surface-contour) stops at 2.9:1. */
+    outline: 2px solid var(--color-accent-obsidienne);
     outline-offset: 1px;
+  }
+}
+
+/* Windows "contrast themes": fills are dropped there, so what only a fill
+   told apart (a switch that is on, the chosen tab, a ticked box, a gauge)
+   gets a border and the system's colors. */
+@media (forced-colors: active) {
+  [role="switch"],
+  [role="checkbox"] > span:first-child,
+  [role="tab"],
+  [role="progressbar"],
+  [role="meter"],
+  [aria-current="page"],
+  [aria-pressed] {
+    border: 1px solid ButtonText;
+  }
+  [role="switch"][aria-checked="true"],
+  [role="checkbox"][aria-checked="true"] > span:first-child,
+  [role="tab"][aria-selected="true"],
+  [aria-current="page"],
+  [aria-pressed="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  [role="progressbar"] > *,
+  [role="meter"] > * {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+  :focus-visible {
+    outline: 2px solid Highlight;
   }
 }
 

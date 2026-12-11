@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { phraseErreur } from "@/lib/erreurs";
 import { subscribeWithSelector } from "zustand/middleware";
 import { produce } from "immer";
 import { listen } from "@tauri-apps/api/event";
@@ -99,10 +100,12 @@ export const useModelStore = create<ModelsStore>()(
             }),
           );
         } else {
-          set({ error: `Failed to load models: ${result.error}` });
+          console.error("Failed to load models:", result.error);
+          set({ error: phraseErreur(result.error) });
         }
       } catch (err) {
-        set({ error: `Failed to load models: ${err}` });
+        console.error("Failed to load models:", err);
+        set({ error: phraseErreur(err) });
       } finally {
         set({ loading: false });
       }
@@ -124,12 +127,14 @@ export const useModelStore = create<ModelsStore>()(
       try {
         const result = await commands.rescanLocalModels();
         if (result.status !== "ok") {
-          set({ error: `Failed to rescan models: ${result.error}` });
+          console.error("Failed to rescan models:", result.error);
+          set({ error: phraseErreur(result.error) });
         }
         // On success the backend emits `models-updated`, which reloads the list
         // via the listener registered in initialize().
       } catch (err) {
-        set({ error: `Failed to rescan models: ${err}` });
+        console.error("Failed to rescan models:", err);
+        set({ error: phraseErreur(err) });
       } finally {
         set({ isRescanning: false });
       }
@@ -143,11 +148,13 @@ export const useModelStore = create<ModelsStore>()(
           set({ currentModel: modelId });
           return true;
         } else {
-          set({ error: `Failed to switch to model: ${result.error}` });
+          console.error("Failed to switch to model:", result.error);
+          set({ error: phraseErreur(result.error) });
           return false;
         }
       } catch (err) {
-        set({ error: `Failed to switch to model: ${err}` });
+        console.error("Failed to switch to model:", err);
+        set({ error: phraseErreur(err) });
         return false;
       }
     },
@@ -209,11 +216,13 @@ export const useModelStore = create<ModelsStore>()(
           await get().loadModels();
           return true;
         } else {
-          set({ error: `Failed to cancel download: ${result.error}` });
+          console.error("Failed to cancel download:", result.error);
+          set({ error: phraseErreur(result.error) });
           return false;
         }
       } catch (err) {
-        set({ error: `Failed to cancel download: ${err}` });
+        console.error("Failed to cancel download:", err);
+        set({ error: phraseErreur(err) });
         return false;
       }
     },
@@ -227,11 +236,13 @@ export const useModelStore = create<ModelsStore>()(
           await get().loadCurrentModel();
           return true;
         } else {
-          set({ error: `Failed to delete model: ${result.error}` });
+          console.error("Failed to delete model:", result.error);
+          set({ error: phraseErreur(result.error) });
           return false;
         }
       } catch (err) {
-        set({ error: `Failed to delete model: ${err}` });
+        console.error("Failed to delete model:", err);
+        set({ error: phraseErreur(err) });
         return false;
       }
     },

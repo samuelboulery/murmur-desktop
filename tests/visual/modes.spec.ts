@@ -93,7 +93,7 @@ test("mode à instructions personnelles", async ({ page }) => {
   await reglesDA(page);
 });
 
-test("enregistrer, et le refus de Rust affiché tel quel", async ({ page }) => {
+test("enregistrer, et le refus de Rust dit en français", async ({ page }) => {
   await ouvrir(page);
   await page.getByRole("button", { name: "Mode Note" }).click();
   const nom = page.getByRole("textbox", { name: "Nom" });
@@ -104,7 +104,7 @@ test("enregistrer, et le refus de Rust affiché tel quel", async ({ page }) => {
   await expect(page.getByText("Modifications non enregistrées.")).toBeVisible();
   await enregistrer.click();
   await expect(
-    page.getByRole("alert").filter({ hasText: "Le nom du mode est vide." }),
+    page.getByRole("alert").filter({ hasText: "Mode refusé" }),
   ).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/modes-refus.png`, fullPage: true });
 
@@ -121,7 +121,7 @@ test("enregistrer, et le refus de Rust affiché tel quel", async ({ page }) => {
   await enregistrer.click();
   await expect(
     page.getByRole("alert").filter({
-      hasText: "Ce raccourci est déjà pris par le mode « Courriel ».",
+      hasText: "son raccourci est déjà pris",
     }),
   ).toBeVisible();
   await page.screenshot({
@@ -204,16 +204,16 @@ test("sur macOS la liste des apps dit pourquoi elle manque", async ({
   await expect(
     page
       .getByRole("alert")
-      .filter({ hasText: "pas encore disponible sur macOS" }),
+      .filter({ hasText: "Pas encore disponible sur ce système." }),
   ).toBeVisible();
 });
 
-test("erreur de lecture : le message de Rust, et Réessayer", async ({
+test("erreur de lecture : la phrase du code, et Réessayer", async ({
   page,
 }) => {
   await ouvrir(page, "?modes=erreur");
   await expect(page.getByRole("alert")).toContainText(
-    "Les modes n'ont pas pu être lus",
+    "Une erreur est survenue.",
   );
   await expect(page.getByRole("button", { name: "Réessayer" })).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/modes-erreur.png` });

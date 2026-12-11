@@ -116,7 +116,7 @@ export const EcranReglages = () => {
       <div className="flex min-h-0 flex-1 gap-page">
         <nav
           aria-label={t("sommaire.nom")}
-          className="flex w-[212px] shrink-0 flex-col gap-fin"
+          className="flex min-h-0 w-[212px] shrink-0 flex-col gap-fin overflow-y-auto"
         >
           <div className="pb-petit">
             <ChampRecherche

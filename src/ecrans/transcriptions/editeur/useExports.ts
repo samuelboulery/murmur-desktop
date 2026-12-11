@@ -72,7 +72,12 @@ export const useExports = (
     try {
       chemin = await save({
         defaultPath: nom.data,
-        filters: [{ name: format, extensions: [extension(format)] }],
+        filters: [
+          {
+            name: format === "perso" ? t("export.format.perso") : format,
+            extensions: [extension(format)],
+          },
+        ],
       });
     } catch (e) {
       console.error("save dialog failed:", e);

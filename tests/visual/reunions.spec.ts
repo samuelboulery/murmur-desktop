@@ -116,7 +116,7 @@ test("état vide", async ({ page }) => {
 test("erreur de lecture : le message, et Réessayer", async ({ page }) => {
   await ouvrir(page, "erreur");
   await expect(page.getByRole("alert").first()).toContainText(
-    "cannot read the library",
+    "Une erreur est survenue.",
   );
   await page.screenshot({ path: `${DOSSIER}/reunions-erreur.png` });
   await reglesDA(page);

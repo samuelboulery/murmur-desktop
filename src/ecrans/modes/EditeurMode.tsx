@@ -44,11 +44,11 @@ const LigneControle = ({
   children: ReactNode;
 }) => (
   <div className="flex items-center justify-between gap-moyen px-large py-moyen">
-    <span className="flex min-w-0 flex-col gap-fin">
+    <span className="flex shrink-0 flex-col gap-fin">
       <span className="text-corps text-encre-corps">{libelle}</span>
       {aide && <span className="text-corps text-encre-second">{aide}</span>}
     </span>
-    <span className="flex shrink-0 items-center gap-petit">{children}</span>
+    <span className="flex min-w-0 items-center gap-petit">{children}</span>
   </div>
 );
 
