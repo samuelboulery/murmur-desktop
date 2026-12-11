@@ -179,6 +179,9 @@ lâche.
 - [ ] Éditeur : corriger un segment, Entrée scinde, fusionner, changer la
       personne, favori, recherche et remplacer, Ctrl+Z annule.
 - [ ] Lecture : clic sur un horodatage, vitesses, suivi.
+- [ ] Lecture d'un média rangé hors du dossier de murmur (Bureau, autre
+      disque, nom avec accents et espaces) et réécoute des deux pistes d'une
+      réunion : l'interface ne lit que les pistes que l'app lui a nommées.
 - [ ] Les neuf exports ; « Écrire à côté du média » deux fois de suite donne
       « nom-2 » sans écraser.
 - [ ] Réglages, remplacements : importer un fichier exporté par le Mac,

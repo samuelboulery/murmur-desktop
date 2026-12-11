@@ -56,15 +56,15 @@
     "texte": "Choisissez un fichier audio ou vidéo, ou déposez-le ici."
   },
   "file": {
-    "titre_one": "File d'attente : {{count}} demande",
-    "titre_other": "File d'attente : {{count}} demandes",
+    "titre_one": "File d'attente\u00a0: {{count}} demande",
+    "titre_other": "File d'attente\u00a0: {{count}} demandes",
     "pistes_one": "{{noms}}",
-    "pistes_other": "{{count}} pistes : {{noms}}",
+    "pistes_other": "{{count}} pistes\u00a0: {{noms}}",
     "transcription": "Transcription de {{nom}}…",
     "attente": "En attente",
     "fini": "Transcription terminée",
     "annulee": "Transcription annulée",
-    "echec": "Échec : {{message}}",
+    "echec": "Échec\u00a0: {{message}}",
     "ouvrir": "Ouvrir",
     "retirer": "Retirer"
   },
@@ -94,25 +94,25 @@
     "champ": "Titre"
   },
   "corbeille": {
-    "titre": "Mettre « {{titre}} » à la corbeille ?",
+    "titre": "Mettre «\u00a0{{titre}}\u00a0» à la corbeille\u00a0?",
     "texte": "La transcription va dans la corbeille de la bibliothèque. Le média transcrit n'est pas touché.",
     "action": "Mettre à la corbeille"
   },
   "erreurs": {
     "not_found": "Introuvable.",
-    "busy": "Occupé : l'élément est en cours de traitement.",
+    "busy": "Occupé\u00a0: l'élément est en cours de traitement.",
     "no_transcription_model": "Aucun modèle de transcription n'est prêt.",
     "missing_model": "Un modèle manque.",
     "io": "Lecture ou écriture impossible.",
     "unsupported": "Non pris en charge.",
     "permission_denied": "Accès refusé.",
-    "segmentVide": "Un segment ne peut pas être vide : supprimez-le plutôt.",
-    "invalid_input": "Impossible : le fichier n'est pas lisible, ou il n'y a rien à modifier."
+    "segmentVide": "Un segment ne peut pas être vide\u00a0: supprimez-le plutôt.",
+    "invalid_input": "Impossible\u00a0: le fichier n'est pas lisible, ou il n'y a rien à modifier."
   },
   "ouverture": {
     "echec": "Transcription impossible à ouvrir"
   },
-  "occupe": "Ce projet est en cours de traitement : il reste en lecture seule jusqu'à la fin.",
+  "occupe": "Ce projet est en cours de traitement\u00a0: il reste en lecture seule jusqu'à la fin.",
   "details": {
     "transcritEn": "transcrit en {{duree}}"
   },
@@ -123,7 +123,7 @@
     "plusLent": "Lecture plus lente",
     "plusRapide": "Lecture plus rapide",
     "vitesse": "Vitesse de lecture {{v}}",
-    "impossible": "Lecture impossible : {{chemin}}"
+    "impossible": "Lecture impossible\u00a0: {{chemin}}"
   },
   "affichage": {
     "titre": "Affichage et édition",
@@ -131,9 +131,9 @@
     "suivre": "Suivre la lecture",
     "favorisSeuls": "Favoris seuls",
     "tout": "Tout le monde",
-    "personne": "Personne affichée : {{nom}}",
+    "personne": "Personne affichée\u00a0: {{nom}}",
     "renommer": "Renommer {{nom}}…",
-    "renommerTitre": "Renommer « {{nom}} »"
+    "renommerTitre": "Renommer «\u00a0{{nom}}\u00a0»"
   },
   "edition": {
     "phrases": "Fusionner en phrases",
@@ -194,7 +194,7 @@
     "texte": "Le fichier rejoint la file d'attente des transcriptions.",
     "plusieurs_one": "{{count}} fichier déposé",
     "plusieurs_other": "{{count}} fichiers déposés",
-    "question": "Comment les transcrire ?",
+    "question": "Comment les transcrire\u00a0?",
     "projets": "Un projet par fichier",
     "projetsAide": "Chaque fichier a sa transcription.",
     "pistes": "Les pistes d'un même projet",

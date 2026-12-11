@@ -6,7 +6,7 @@
   "nouveau": "Nouveau mode",
   "copie": "{{nom}} (copie)",
   "liste": {
-    "ordre": "Dans l'ordre de « mode suivant »",
+    "ordre": "Dans l'ordre de «\u00a0mode suivant\u00a0»",
     "vide": "Aucun mode. Sans mode, la dictée est collée telle qu'elle est reconnue.",
     "choisir": "Choisissez un mode à gauche pour le modifier.",
     "parDefaut": "par défaut",
@@ -22,7 +22,7 @@
     "supprimer": "Supprimer"
   },
   "suppression": {
-    "titre": "Supprimer le mode « {{nom}} » ?",
+    "titre": "Supprimer le mode «\u00a0{{nom}}\u00a0»\u00a0?",
     "texte": "Le mode disparaît de la liste. Les dictées déjà collées ne changent pas.",
     "confirmer": "Supprimer",
     "annuler": "Annuler"
@@ -38,15 +38,15 @@
     },
     "message": {
       "libelle": "Message",
-      "aide": "Message prêt à envoyer : phrases courtes, ton gardé."
+      "aide": "Message prêt à envoyer\u00a0: phrases courtes, ton gardé."
     },
     "email": {
       "libelle": "Courriel",
-      "aide": "Courriel : formule d'appel, corps, formule de politesse."
+      "aide": "Courriel\u00a0: formule d'appel, corps, formule de politesse."
     },
     "note": {
       "libelle": "Note",
-      "aide": "Note structurée : titres, puces, décisions et actions dégagées."
+      "aide": "Note structurée\u00a0: titres, puces, décisions et actions dégagées."
     },
     "custom": {
       "libelle": "Mes instructions",
@@ -54,7 +54,7 @@
     },
     "instruction": {
       "libelle": "Consigne sur la sélection",
-      "aide": "Sélectionnez un texte, dictez ce qu'il faut en faire (« plus court », « en anglais ») : il est remplacé. Sans sélection, la dictée est collée telle quelle."
+      "aide": "Sélectionnez un texte, dictez ce qu'il faut en faire («\u00a0plus court\u00a0», «\u00a0en anglais\u00a0»)\u00a0: il est remplacé. Sans sélection, la dictée est collée telle quelle."
     }
   },
   "editeur": {
@@ -63,10 +63,10 @@
     "icone": "Icône",
     "teinte": "Teinte",
     "raccourci": "Raccourci",
-    "raccourciAide": "Ouvre une dictée dans ce mode, de n'importe quelle app ; un second appui la ferme.",
+    "raccourciAide": "Ouvre une dictée dans ce mode, de n'importe quelle app\u00a0; un second appui la ferme.",
     "traitementGroupe": "Ce que le modèle de texte fait de la dictée",
     "traitement": "Traitement",
-    "traitementNote": "Hors « Texte brut », la dictée passe par le modèle de texte local avant d'être collée : quelques secondes de plus. Au-delà de {{secondes}} s ou en cas d'échec, le texte reconnu est collé tel quel.",
+    "traitementNote": "Hors «\u00a0Texte brut\u00a0», la dictée passe par le modèle de texte local avant d'être collée\u00a0: quelques secondes de plus. Au-delà de {{secondes}} s ou en cas d'échec, le texte reconnu est collé tel quel.",
     "instructions": "Instructions du mode",
     "instructionsExemple": "Mets le texte en puces courtes, à l'infinitif.",
     "compteur": "{{count}} sur {{max}} caractères.",
@@ -115,7 +115,7 @@
     "globe": "Globe"
   },
   "erreurs": {
-    "invalid_input": "Mode refusé : son nom est vide, ou son raccourci est déjà pris.",
+    "invalid_input": "Mode refusé\u00a0: son nom est vide, ou son raccourci est déjà pris.",
     "unsupported": "Pas encore disponible sur ce système."
   }
 }

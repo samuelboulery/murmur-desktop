@@ -335,7 +335,7 @@ test("export : nom proposé, boîte d'enregistrement, confirmation", async ({
   await page.getByRole("button", { name: "Exporter" }).click();
   await page.screenshot({ path: `${DOSSIER}/reunions-menu-export.png` });
   await page.getByRole("menuitem", { name: "Sous-titres (.srt)" }).click();
-  await expect(page.getByText(/^Exporté : /)).toBeVisible();
+  await expect(page.getByText(/^Exporté\s: /)).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/reunions-fiche-exporte.png` });
 });
 

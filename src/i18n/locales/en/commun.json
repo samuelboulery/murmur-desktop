@@ -42,7 +42,8 @@
     "erreur": "The window did not respond"
   },
   "raccourcis": {
-    "dicter": "Dictate"
+    "dicter": "Dictate",
+    "espace": "Space"
   },
   "alertes_one": "{{count}} alert",
   "alertes_other": "{{count}} alerts",

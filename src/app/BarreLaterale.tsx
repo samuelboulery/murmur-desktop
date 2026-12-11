@@ -87,6 +87,11 @@ const Pied = () => {
   const osType = useOsType();
   const { getSetting } = useSettings();
   const raccourci = getSetting("bindings")?.transcribe?.current_binding;
+  const touches = raccourci
+    ? keycapLabels(raccourci, osType).map((touche) =>
+        touche === "Space" ? t("raccourcis.espace") : touche,
+      )
+    : [];
   const alertes = useNoticeStore(
     (s) => s.notices.length + s.local.filter((n) => n.kept).length,
   );
@@ -121,13 +126,11 @@ const Pied = () => {
             className="inline-flex items-center gap-serre"
             aria-hidden="true"
           >
-            {keycapLabels(raccourci, osType).map((touche, i) => (
+            {touches.map((touche, i) => (
               <Touche key={i} libelle={touche} />
             ))}
           </span>
-          <span className="sr-only">
-            {keycapLabels(raccourci, osType).join(" ")}
-          </span>
+          <span className="sr-only">{touches.join(" ")}</span>
           {t("raccourcis.dicter")}
         </p>
       )}
