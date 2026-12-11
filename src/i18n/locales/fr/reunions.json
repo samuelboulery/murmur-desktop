@@ -35,7 +35,7 @@
   },
   "question": {
     "libelle": "Question à toutes vos réunions",
-    "invite": "Demander à toutes vos réunions : qu'a-t-on décidé sur le budget ?",
+    "invite": "Demander à toutes vos réunions\u00a0: qu'a-t-on décidé sur le budget\u00a0?",
     "demander": "Demander",
     "aide": "Par le modèle local, d'après les passages qui portent les mots de la question",
     "enCours": "Réponse par le modèle local…",
@@ -60,12 +60,12 @@
     "reprendre": "Reprendre",
     "arreter": "Arrêter",
     "titreDefaut": "Enregistrement en cours",
-    "pistes": "Pistes : {{pistes}}",
+    "pistes": "Pistes\u00a0: {{pistes}}",
     "duree": "Durée",
     "niveau": "Niveau de la piste {{piste}}",
-    "manquantes": "Piste non enregistrée : {{pistes}}",
+    "manquantes": "Piste non enregistrée\u00a0: {{pistes}}",
     "noteAuto": "À l'arrêt, la transcription et le compte rendu se font seuls, sur cet ordinateur.",
-    "noteManuelle": "Le son n'est pas transcrit pendant l'enregistrement : « Transcrire » le fait à la fin, sur cet ordinateur."
+    "noteManuelle": "Le son n'est pas transcrit pendant l'enregistrement\u00a0: « Transcrire » le fait à la fin, sur cet ordinateur."
   },
   "traitement": {
     "titre": "En cours",
@@ -76,7 +76,7 @@
     "transcription": "Transcription de la piste {{piste}}",
     "voix": "Distinction des voix",
     "compteRendu": "Rédaction du compte rendu ({{etape}} sur {{total}})",
-    "echec": "{{titre}} : {{message}}"
+    "echec": "{{titre}}\u00a0: {{message}}"
   },
   "renommer": {
     "titre": "Renommer la réunion",
@@ -84,7 +84,7 @@
     "confirmer": "Renommer"
   },
   "supprimer": {
-    "titre": "Mettre « {{titre}} » à la corbeille ?",
+    "titre": "Mettre « {{titre}} » à la corbeille\u00a0?",
     "texte": "La réunion va dans le dossier corbeille de la bibliothèque. L'audio reste dans le dossier des enregistrements.",
     "confirmer": "Mettre à la corbeille"
   },
@@ -112,15 +112,15 @@
       "perso": "Format perso (.txt)"
     },
     "copie": "Copié",
-    "exporte": "Exporté : {{chemin}}",
+    "exporte": "Exporté\u00a0: {{chemin}}",
     "compteRendu": "Compte rendu",
-    "gabarit": "Gabarit : {{nom}}",
+    "gabarit": "Gabarit\u00a0: {{nom}}",
     "sansCompteRendu": "Pas encore de compte rendu.",
     "faire": "Faire le compte rendu",
     "refaire": "Refaire",
     "copier": "Copier",
     "actions": "Actions",
-    "sansModele": "Aucun modèle de texte n'est prêt : le compte rendu et les questions en ont besoin.",
+    "sansModele": "Aucun modèle de texte n'est prêt\u00a0: le compte rendu et les questions en ont besoin.",
     "ouvrirModeles": "Ouvrir Modèles",
     "question": {
       "libelle": "Question sur cette réunion",
@@ -131,8 +131,8 @@
     }
   },
   "voix": {
-    "titre": "Qui parlait ?",
-    "aide": "Donnez un nom à une voix : il vaut partout, dans la transcription, le compte rendu et les actions.",
+    "titre": "Qui parlait\u00a0?",
+    "aide": "Donnez un nom à une voix\u00a0: il vaut partout, dans la transcription, le compte rendu et les actions.",
     "parole": "{{duree}} de parole",
     "ecouter": "Écouter {{voix}}",
     "ecouterCourt": "Écouter",

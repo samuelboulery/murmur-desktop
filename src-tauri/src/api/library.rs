@@ -378,6 +378,7 @@ fn tracks_of(project: &Project) -> Vec<MeetingTrackFile> {
     };
     if project.meeting.is_none() {
         return if source.is_file() {
+            crate::media_scope::allow(source);
             vec![MeetingTrackFile {
                 label: String::new(),
                 path: source.to_string_lossy().into_owned(),
@@ -395,9 +396,12 @@ fn tracks_of(project: &Project) -> Vec<MeetingTrackFile> {
         .iter()
         .filter_map(|label| {
             let path = recording.join(label.to_lowercase()).join(name);
-            path.is_file().then(|| MeetingTrackFile {
-                label: label.to_string(),
-                path: path.to_string_lossy().into_owned(),
+            path.is_file().then(|| {
+                crate::media_scope::allow(&path);
+                MeetingTrackFile {
+                    label: label.to_string(),
+                    path: path.to_string_lossy().into_owned(),
+                }
             })
         })
         .collect()

@@ -18,6 +18,7 @@ mod language_detection;
 mod languages;
 mod llm_client;
 mod managers;
+mod media_scope;
 mod meetings;
 mod memory;
 mod murmur_settings;
@@ -1146,6 +1147,7 @@ pub fn run(cli_args: CliArgs) {
         .manage(cli_args.clone())
         .manage(notices::NoticeStore::default())
         .setup(move |app| {
+            media_scope::init(app.handle());
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, MURMUR_KEEP_VULKAN_IMPLICIT_LAYERS={}",

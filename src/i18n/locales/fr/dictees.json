@@ -19,7 +19,7 @@
     "texte": "Les textes dictés apparaîtront ici."
   },
   "aucunResultat": {
-    "titre": "Aucun résultat pour « {{recherche}} »",
+    "titre": "Aucun résultat pour «\u00a0{{recherche}}\u00a0»",
     "texte": "Vérifiez l'orthographe ou essayez un autre mot."
   },
   "derniere": {
@@ -34,7 +34,7 @@
     "copierAide": "Copier la dictée",
     "supprimer": "Supprimer",
     "supprimerAide": "Mettre la dictée à la corbeille",
-    "ouvrir": "Détails de la dictée de {{heure}} : {{texte}}"
+    "ouvrir": "Détails de la dictée de {{heure}}\u00a0: {{texte}}"
   },
   "corbeille": {
     "groupe": "Corbeille",
@@ -50,12 +50,12 @@
     "supprimerDefinitivement": "Supprimer définitivement"
   },
   "confirmer": {
-    "toutTitre": "Mettre tout l'historique à la corbeille ?",
+    "toutTitre": "Mettre tout l'historique à la corbeille\u00a0?",
     "toutTexte_one": "Elles restent dans la corbeille pendant {{count}} jour.",
     "toutTexte_other": "Elles restent dans la corbeille pendant {{count}} jours.",
     "toutAction_one": "Mettre {{count}} dictée à la corbeille",
     "toutAction_other": "Mettre {{count}} dictées à la corbeille",
-    "viderTitre": "Effacer définitivement la corbeille ?",
+    "viderTitre": "Effacer définitivement la corbeille\u00a0?",
     "viderTexte": "Ces dictées ne pourront plus être récupérées.",
     "viderAction_one": "Effacer {{count}} dictée",
     "viderAction_other": "Effacer {{count}} dictées",
@@ -72,7 +72,7 @@
     "caracteres_other": "{{count}} caractères",
     "audio": "{{count}} s d'audio",
     "debit": "{{count}} mots par minute",
-    "audioGarde": "Audio gardé : {{fichier}}",
+    "audioGarde": "Audio gardé\u00a0: {{fichier}}",
     "supprimer": "Supprimer",
     "copier": "Copier",
     "copierBrut": "Copier le brut",
@@ -86,10 +86,10 @@
     "copierCeTexte": "Copier ce texte"
   },
   "sansModele": {
-    "message": "Aucun modèle de transcription n'est choisi : rien ne peut être dicté.",
+    "message": "Aucun modèle de transcription n'est choisi\u00a0: rien ne peut être dicté.",
     "action": "Ouvrir Modèles"
   },
   "echecModele": {
-    "message": "Le modèle de transcription n'a pas pu se charger : rien ne peut être dicté pour l'instant."
+    "message": "Le modèle de transcription n'a pas pu se charger\u00a0: rien ne peut être dicté pour l'instant."
   }
 }

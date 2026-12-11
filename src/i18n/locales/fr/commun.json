@@ -42,7 +42,8 @@
     "erreur": "La fenêtre n'a pas répondu"
   },
   "raccourcis": {
-    "dicter": "Dicter"
+    "dicter": "Dicter",
+    "espace": "Espace"
   },
   "alertes_one": "{{count}} alerte",
   "alertes_other": "{{count}} alertes",

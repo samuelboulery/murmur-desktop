@@ -35,7 +35,7 @@
   },
   "texte": {
     "titre": "Résumé, titre et question",
-    "note": "Ce réglage ne change que le résumé, le titre automatique, les questions et les modes de dictée. Le moteur embarqué tourne dans murmur, sur cet ordinateur : rien à installer, le modèle se télécharge une fois ici et le serveur s'arrête après cinq minutes sans usage. Ollama, lui, doit tourner à côté avec son modèle installé.",
+    "note": "Ce réglage ne change que le résumé, le titre automatique, les questions et les modes de dictée. Le moteur embarqué tourne dans murmur, sur cet ordinateur\u00a0: rien à installer, le modèle se télécharge une fois ici et le serveur s'arrête après cinq minutes sans usage. Ollama, lui, doit tourner à côté avec son modèle installé.",
     "source": "Modèle de texte",
     "sources": {
       "local": "Modèle embarqué (Gemma, Qwen…)",
@@ -52,14 +52,14 @@
       "supprimer": "Supprimer",
       "autre": "Autre fichier",
       "choisir": "Choisir un .gguf…",
-      "echec": "Le téléchargement s'est arrêté : {{message}}"
+      "echec": "Le téléchargement s'est arrêté\u00a0: {{message}}"
     },
     "serveur": {
       "titre": "Serveur local",
       "arrete": "Arrêté",
       "demarrage": "Démarrage…",
       "enMarche": "En marche",
-      "echec": "Échec : {{message}}",
+      "echec": "Échec\u00a0: {{message}}",
       "demarrer": "Démarrer",
       "arreter": "Arrêter"
     },
@@ -67,7 +67,7 @@
       "adresse": "Adresse",
       "modele": "Modèle",
       "rafraichir": "Rafraîchir",
-      "distante": "Cette adresse n'est pas sur cet ordinateur : le texte transcrit y serait envoyé."
+      "distante": "Cette adresse n'est pas sur cet ordinateur\u00a0: le texte transcrit y serait envoyé."
     },
     "essai": {
       "titre": "Essayer le modèle",
@@ -79,15 +79,15 @@
     },
     "problemes": {
       "tool_missing": "Le moteur embarqué est absent de l'installation de murmur.",
-      "no_local_model": "Aucun modèle embarqué choisi : prenez-en un ci-dessus.",
-      "not_downloaded": "Modèle embarqué pas encore téléchargé : téléchargez-le ci-dessus.",
-      "no_ollama_model": "Aucun modèle Ollama choisi : prenez-en un ci-dessus.",
-      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu : http://127.0.0.1:11434"
+      "no_local_model": "Aucun modèle embarqué choisi\u00a0: prenez-en un ci-dessus.",
+      "not_downloaded": "Modèle embarqué pas encore téléchargé\u00a0: téléchargez-le ci-dessus.",
+      "no_ollama_model": "Aucun modèle Ollama choisi\u00a0: prenez-en un ci-dessus.",
+      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu\u00a0: http://127.0.0.1:11434"
     }
   },
   "voix": {
     "titre": "Voix des réunions",
-    "note": "Avec ces modèles, la transcription d'une réunion distingue les voix du son des autres : « Intervenant 1 », « Intervenant 2 »…, à renommer dans la transcription. Tout reste sur cet ordinateur.",
+    "note": "Avec ces modèles, la transcription d'une réunion distingue les voix du son des autres\u00a0: «\u00a0Intervenant 1\u00a0», «\u00a0Intervenant 2\u00a0»…, à renommer dans la transcription. Tout reste sur cet ordinateur.",
     "outilAbsent": "L'outil de séparation des voix est absent de l'installation de murmur.",
     "modeles": "Modèles",
     "telecharges": "Téléchargés ({{taille}})",
@@ -95,7 +95,7 @@
     "telechargement": "Téléchargement des modèles de voix…",
     "annuler": "Annuler",
     "supprimer": "Supprimer",
-    "echec": "Le téléchargement s'est arrêté : {{message}}",
+    "echec": "Le téléchargement s'est arrêté\u00a0: {{message}}",
     "reconnaitre": "Reconnaître les voix déjà nommées",
     "reconnaitreAide": "Une voix renommée une fois garde son nom dans les transcriptions suivantes.",
     "connue": "Voix connue de cet ordinateur",
