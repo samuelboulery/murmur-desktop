@@ -10,8 +10,9 @@ Partner Center, nouvelle app, réserver « murmur ». Page « Identité du
 produit » : recopier `Package/Identity/Name`, `Package/Identity/Publisher` et
 `Package/Properties/PublisherDisplayName` dans les variables du dépôt GitHub
 (`MSIX_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME`), à la casse
-près. Lancer ensuite le workflow « construire » sur « toutes » : l'artefact
-`murmur-msixbundle` est le fichier à envoyer.
+près. Lancer ensuite le workflow « construire » sur « toutes » : les artefacts
+`murmur-win-x64-msix` et `murmur-win-arm64-msix` contiennent les deux paquets
+à envoyer, dans la même soumission.
 
 ## 2. Essayer le paquet avant de l'envoyer
 
