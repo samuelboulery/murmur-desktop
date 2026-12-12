@@ -95,7 +95,7 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-Les binaires d'aide (`llama-server`, `murmur-voix`) se préparent avant un
+Les binaires d'aide (`llama-server`, `klythi-voix`) se préparent avant un
 installeur ; prérequis par système, installeurs NSIS et dmg, paquet MSIX du
 Store : tout est dans [BUILD.md](BUILD.md).
 
@@ -113,8 +113,8 @@ de contrôle à passer avant un commit.
 | Publication sur le Microsoft Store                | [docs/store.md](docs/store.md)                 |
 
 ```
-crates/murmur-core   logique pure : bibliothèque, voix, modes, export
-crates/murmur-voix   binaire d'aide pour la séparation des voix (sherpa-onnx)
+crates/klythi-core   logique pure : bibliothèque, voix, modes, export
+crates/klythi-voix   binaire d'aide pour la séparation des voix (sherpa-onnx)
 src-tauri            commandes, plateforme, fenêtres, modèle de texte
 src                  interface React et TypeScript
 ```

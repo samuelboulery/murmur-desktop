@@ -93,7 +93,7 @@ pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-The helper binaries (`llama-server`, `murmur-voix`) are staged before building
+The helper binaries (`llama-server`, `klythi-voix`) are staged before building
 an installer. Per-OS prerequisites, NSIS and dmg installers, and the Store's
 MSIX package are covered in [BUILD.md](BUILD.md).
 
@@ -104,8 +104,8 @@ run before a commit. Commits use conventional prefixes (`feat:`, `fix:`,
 `docs:`...) and are written in French.
 
 ```
-crates/murmur-core   pure logic: library, voices, modes, export
-crates/murmur-voix   helper binary for speaker separation (sherpa-onnx)
+crates/klythi-core   pure logic: library, voices, modes, export
+crates/klythi-voix   helper binary for speaker separation (sherpa-onnx)
 src-tauri            commands, platform, windows, text model
 src                  React and TypeScript interface
 ```
