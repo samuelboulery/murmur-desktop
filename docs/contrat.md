@@ -49,8 +49,8 @@ fork return `Result<_, string>` and keep it until they are retired.
    `enregistrements`, `modeles`, `voix.empreintes` next to it),
    `~/Library/Application Support/app.klythi.desktop/` on macOS. No migration
    from `fr.murmur.windows`: only test data ever lived there.
-   Never `~/Library/Application Support/murmur` (the Swift app Sam uses every
-   day), and never the Swift app's variables `MURMUR_BIBLIOTHEQUE`,
+   Never `~/Library/Application Support/murmur` (the Swift app, in daily
+   use), and never the Swift app's variables `MURMUR_BIBLIOTHEQUE`,
    `MURMUR_REGLAGES`, `MURMUR_LLAMA`. Why: two apps writing one library would
    corrupt the one in daily use.
 2. **Undo stack.** In the process's memory, one per open project

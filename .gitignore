@@ -50,3 +50,9 @@ __pycache__/
 /src-tauri/resources/llama/*/
 # klythi-voix, staged by the build (CI)
 /src-tauri/resources/voix/
+
+# Notes et outils personnels, gardés en local, hors du dépôt public
+/docs/store.md
+/docs/recette-tauri.md
+/outils/
+/scripts/import-murmur-settings.py

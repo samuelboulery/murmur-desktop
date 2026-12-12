@@ -73,8 +73,6 @@ pwsh scripts/msix/empaqueter.ps1 -Arch x64 -Name <Name> -Publisher <CN=...> `
   manifeste (`src-tauri/src/autostart.rs`), et désinstaller efface les données
   de l'app, réunions et modèles compris.
 
-La marche à suivre côté Partner Center est dans [docs/store.md](docs/store.md).
-
 ## CI
 
 `.github/workflows/construire.yml`, lancé à la main (Actions, « construire »,

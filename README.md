@@ -104,13 +104,11 @@ Store : tout est dans [BUILD.md](BUILD.md).
 Commencez par [AGENTS.md](AGENTS.md) : règles du dépôt, structure, commandes
 de contrôle à passer avant un commit.
 
-| Sujet                                             | Fichier                                        |
-| ------------------------------------------------- | ---------------------------------------------- |
-| Commandes et événements entre Rust et l'interface | [docs/contrat.md](docs/contrat.md)             |
-| Règles de design, jetons, primitives              | [docs/interface.md](docs/interface.md)         |
-| Recette manuelle (micro, visio, vrai PC)          | [docs/recette-tauri.md](docs/recette-tauri.md) |
-| Essais dans une VM Windows                        | [scripts/vm/README.md](scripts/vm/README.md)   |
-| Publication sur le Microsoft Store                | [docs/store.md](docs/store.md)                 |
+| Sujet                                             | Fichier                                      |
+| ------------------------------------------------- | -------------------------------------------- |
+| Commandes et événements entre Rust et l'interface | [docs/contrat.md](docs/contrat.md)           |
+| Règles de design, jetons, primitives              | [docs/interface.md](docs/interface.md)       |
+| Essais dans une VM Windows                        | [scripts/vm/README.md](scripts/vm/README.md) |
 
 ```
 crates/klythi-core   logique pure : bibliothèque, voix, modes, export
