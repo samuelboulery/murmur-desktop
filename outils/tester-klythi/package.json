@@ -1,8 +1,0 @@
-{
-  "name": "tester-klythi",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@neondatabase/serverless": "1.2.1"
-  }
-}
