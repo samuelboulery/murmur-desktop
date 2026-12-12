@@ -92,6 +92,7 @@
   --spacing-titre: 28px; /* title bar strip, where the traffic lights live */
   --spacing-rangee-rubrique: 28px; /* a sidebar row: 6 + 16 + 6, as RangeeRubrique */
   --spacing-colonne: 720px; /* reading width of a page */
+  --spacing-libelle: 160px; /* narrowest label of a row: below it, the control moves under */
 
   /* Jeton: radii. */
   --radius-touche: 5px;

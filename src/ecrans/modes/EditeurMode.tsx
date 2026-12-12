@@ -33,7 +33,12 @@ import {
   TRAITEMENTS,
 } from "./logique";
 
-/** A row with a control on the right that is not a single field: not a `<label>`, which would click its first button. */
+/**
+ * A row with a control on the right that is not a single field: not a
+ * `<label>`, which would click its first button. Laid out as `Rangee`: the
+ * help text wraps, and when it would get narrower than `libelle` the
+ * control moves under it, where its icons and buttons wrap in turn.
+ */
 const LigneControle = ({
   libelle,
   aide,
@@ -43,12 +48,19 @@ const LigneControle = ({
   aide?: string;
   children: ReactNode;
 }) => (
-  <div className="flex items-center justify-between gap-moyen px-large py-moyen">
-    <span className="flex shrink-0 flex-col gap-fin">
+  <div className="flex flex-wrap items-center justify-between gap-x-moyen gap-y-petit px-large py-moyen">
+    <span
+      className={cx(
+        "flex min-w-0 flex-1 flex-col gap-fin",
+        aide && "basis-libelle",
+      )}
+    >
       <span className="text-corps text-encre-corps">{libelle}</span>
       {aide && <span className="text-corps text-encre-second">{aide}</span>}
     </span>
-    <span className="flex min-w-0 items-center gap-petit">{children}</span>
+    <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-petit">
+      {children}
+    </span>
   </div>
 );
 
