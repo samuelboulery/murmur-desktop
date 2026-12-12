@@ -1,9 +1,9 @@
-# Tester murmur
+# Tester Klythi
 
 Page de test pour les testeurs externes : parcours guidé (Windows et macOS),
 retours (bug, gêne, idée, captures) et onglet Suivi.
 
-- En ligne : https://tester-murmur.netlify.app (Netlify, projet `tester-murmur`). La fonction `netlify/functions/api.mjs`
+- En ligne : https://tester-murmur.netlify.app (Netlify, projet `tester-murmur` : le sous-domaine et le projet Neon gardent l'ancien nom, l'adresse est déjà donnée aux testeurs). La fonction `netlify/functions/api.mjs`
   sert `/api/*` et écrit dans Neon (projet `murmur-tests`, tables dans `schema.sql`).
 - Variables d'environnement Netlify : `DATABASE_URL` (Neon) et `ADMIN_KEY`.
   L'onglet Suivi s'ouvre avec `?cle=<ADMIN_KEY>` dans l'adresse, retenu ensuite
