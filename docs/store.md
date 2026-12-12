@@ -1,4 +1,4 @@
-# Envoyer murmur au Microsoft Store
+# Envoyer Klythi au Microsoft Store
 
 Ce que le dépôt ne peut pas faire à ta place, dans l'ordre. Les règles citées
 sont celles des Store Policies 7.20 (en vigueur depuis le 22 octobre 2026) :
@@ -6,12 +6,12 @@ sont celles des Store Policies 7.20 (en vigueur depuis le 22 octobre 2026) :
 
 ## 1. Réserver le nom et recopier l'identité
 
-Partner Center, nouvelle app, réserver « murmur ». Page « Identité du
+Partner Center, nouvelle app, réserver « Klythi ». Page « Identité du
 produit » : recopier `Package/Identity/Name`, `Package/Identity/Publisher` et
 `Package/Properties/PublisherDisplayName` dans les variables du dépôt GitHub
 (`MSIX_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME`), à la casse
 près. Lancer ensuite le workflow « construire » sur « toutes » : les artefacts
-`murmur-win-x64-msix` et `murmur-win-arm64-msix` contiennent les deux paquets
+`klythi-win-x64-msix` et `klythi-win-arm64-msix` contiennent les deux paquets
 à envoyer, dans la même soumission.
 
 ## 2. Essayer le paquet avant de l'envoyer
@@ -21,13 +21,13 @@ d'essai (voir BUILD.md), passer le Windows App Certification Kit, puis
 vérifier ce que le paquet change :
 
 - [ ] les raccourcis globaux, le collage, le son des autres apps ;
-- [ ] le modèle de texte démarre (`llama-server`) et les voix (`murmur-voix`) ;
+- [ ] le modèle de texte démarre (`llama-server`) et les voix (`klythi-voix`) ;
 - [ ] « Lancer au démarrage » allume et éteint la tâche de démarrage (Gestionnaire
       des tâches, onglet Démarrage) ;
 - [ ] l'icône de la zone de notification et son panneau ;
 - [ ] désinstaller efface bien réunions et modèles.
 
-Point à surveiller au WACK : le paquet ARM64 embarque `murmur-voix` et un
+Point à surveiller au WACK : le paquet ARM64 embarque `klythi-voix` et un
 `llama-server` en x64, que le test d'architecture peut refuser dans un paquet
 ARM. S'il le refuse, n'envoyer que le paquet x64 : Windows 11 ARM l'exécute
 en émulation.
@@ -43,15 +43,15 @@ adresse dans Partner Center. Y mettre une adresse de contact.
 
 **Justification de `runFullTrust`** (champ des capacités restreintes) :
 
-> murmur is a Win32 desktop app packaged as MSIX. It registers global keyboard
+> Klythi is a Win32 desktop app packaged as MSIX. It registers global keyboard
 > shortcuts, pastes the dictated text into the foreground application, records
 > the system audio output during a meeting (WASAPI loopback) and starts two
 > local helper processes bundled in the package (llama-server for text,
-> murmur-voix for speaker turns). None of this is available to a sandboxed app.
+> klythi-voix for speaker turns). None of this is available to a sandboxed app.
 
 **Notes pour la certification** :
 
-> murmur needs a microphone. Speech recognition and text models are downloaded
+> Klythi needs a microphone. Speech recognition and text models are downloaded
 > once from huggingface.co on first use (Models section, several hundred MB),
 > then everything runs on the device: no account, no telemetry. To test:
 > open Models, download the recommended transcription model, hold Ctrl+Space
@@ -73,7 +73,7 @@ adresse dans Partner Center. Y mettre une adresse de contact.
 Description courte proposée :
 
 > Dictée et notes de réunion, sur votre ordinateur. Maintenez un raccourci,
-> parlez, le texte s'écrit dans l'app que vous utilisez. En réunion, murmur
+> parlez, le texte s'écrit dans l'app que vous utilisez. En réunion, Klythi
 > enregistre, transcrit, distingue les voix et rédige le compte rendu. Tout
 > tourne sur votre machine : pas de compte, rien n'est envoyé. Les modèles
 > (plusieurs centaines de Mo) se téléchargent au premier usage. Les réponses
@@ -81,7 +81,7 @@ Description courte proposée :
 > contenir des erreurs.
 
 > Dictation and meeting notes, on your computer. Hold a shortcut, speak, and
-> the text is typed into the app you are using. In a meeting, murmur records,
+> the text is typed into the app you are using. In a meeting, Klythi records,
 > transcribes, tells the voices apart and writes the summary. Everything runs
 > on your machine: no account, nothing is sent. Models (several hundred MB)
 > are downloaded on first use. Answers and summaries are written by a local

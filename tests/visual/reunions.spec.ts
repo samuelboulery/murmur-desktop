@@ -135,7 +135,7 @@ test("enregistrement en cours", async ({ page }) => {
   await reglesDA(page);
   // The state is Rust's: an event with the recording paused redraws the card.
   await page.evaluate(() =>
-    window.murmurMock?.emit("meetings-state", {
+    window.klythiMock?.emit("meetings-state", {
       recording: {
         title: "Comité de pilotage",
         elapsed_secs: 760,
@@ -198,7 +198,7 @@ test("démarrer un enregistrement : source, micro, titre", async ({ page }) => {
     .click();
   await expect(dialogue).toBeHidden();
   const demande = await page.evaluate(
-    () => (window as unknown as { murmurDemarrage: unknown }).murmurDemarrage,
+    () => (window as unknown as { klythiDemarrage: unknown }).klythiDemarrage,
   );
   expect(demande).toMatchObject({ title: "Comité", microphone: false });
   expect((demande as { app: unknown }).app).not.toBeNull();

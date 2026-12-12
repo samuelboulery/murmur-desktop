@@ -208,7 +208,7 @@ test("beaucoup de dictées : afficher plus", async ({ page }) => {
 test("un événement d'historique met la liste à jour", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() =>
-    window.murmurMock?.emit("dictation-history-changed", {
+    window.klythiMock?.emit("dictation-history-changed", {
       change: "added",
       entry: {
         id: 99,
@@ -257,7 +257,7 @@ test("modèle qui ne se charge pas : la bannière le dit et mène à Modèles", 
     page.getByText("Le modèle de transcription n'a pas pu se charger"),
   ).toBeVisible();
   await page.evaluate(() =>
-    window.murmurMock?.emit("engine-state", {
+    window.klythiMock?.emit("engine-state", {
       status: { state: "ready" },
       model_name: "Canary 1B v2",
     }),

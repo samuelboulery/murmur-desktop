@@ -48,7 +48,7 @@ pub fn get_app_settings(app: AppHandle) -> Result<AppSettings, String> {
 /// and the key field writes only when its text changed.
 pub(crate) const KEY_SET: &str = "********";
 
-/// murmur: the settings as the webview sees them, the API keys masked
+/// klythi: the settings as the webview sees them, the API keys masked
 /// (contract, decision 4). A key never leaves the core.
 fn for_interface(mut settings: AppSettings) -> AppSettings {
     for key in settings.post_process_api_keys.values_mut() {

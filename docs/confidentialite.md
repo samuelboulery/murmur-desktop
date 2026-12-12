@@ -1,23 +1,23 @@
-# Politique de confidentialité de murmur
+# Politique de confidentialité de Klythi
 
 Dernière mise à jour : 11 décembre 2026.
 
-murmur est une app de dictée et de notes de réunion. Elle fonctionne sur votre
+Klythi est une app de dictée et de notes de réunion. Elle fonctionne sur votre
 ordinateur : sans compte, sans télémétrie, sans rapport de plantage, sans
 publicité.
 
-## Ce que murmur écoute
+## Ce que Klythi écoute
 
 - **Votre micro**, pendant une dictée ou l'enregistrement d'une réunion. Il
   est fermé le reste du temps.
 - **Le son des autres apps**, pendant l'enregistrement d'une réunion, pour
   entendre vos interlocuteurs.
 
-Pour écrire le texte dicté, murmur lit aussi le nom de l'app au premier plan
+Pour écrire le texte dicté, Klythi lit aussi le nom de l'app au premier plan
 et, si vous l'avez activé pour un mode, le texte sélectionné et le
 presse-papiers.
 
-## Ce que murmur garde, et où
+## Ce que Klythi garde, et où
 
 Dans son dossier de données, sur votre ordinateur :
 
@@ -31,7 +31,7 @@ Dans son dossier de données, sur votre ordinateur :
   titre de réunion.
 
 Vous supprimez une dictée, une réunion ou une personne depuis l'app.
-Désinstaller murmur efface tout le dossier.
+Désinstaller Klythi efface tout le dossier.
 
 ## Ce qui sort de votre ordinateur
 
@@ -40,7 +40,7 @@ Désinstaller murmur efface tout le dossier.
   adresse IP et le nom du fichier demandé, rien d'autre.
 - **Ollama, si vous le choisissez** comme modèle de texte et lui donnez
   l'adresse d'une autre machine : le texte à mettre en forme lui est alors
-  envoyé. murmur vous prévient quand l'adresse n'est pas celle de votre
+  envoyé. Klythi vous prévient quand l'adresse n'est pas celle de votre
   ordinateur.
 
 Rien d'autre : ni l'audio, ni les transcriptions, ni les empreintes vocales.
@@ -49,7 +49,7 @@ Rien d'autre : ni l'audio, ni les transcriptions, ni les empreintes vocales.
 
 Vous êtes responsable des enregistrements que vous faites. Prévenez les
 participants avant d'enregistrer une réunion et recueillez leur accord quand
-la loi le demande ; murmur vous le rappelle au début de chaque enregistrement.
+la loi le demande ; Klythi vous le rappelle au début de chaque enregistrement.
 
 ## Contenu écrit par une IA
 
@@ -64,25 +64,25 @@ renseigner avant publication].
 
 ---
 
-# murmur privacy policy
+# Klythi privacy policy
 
 Last updated: December 11, 2026.
 
-murmur is a dictation and meeting notes app. It runs on your computer: no
+Klythi is a dictation and meeting notes app. It runs on your computer: no
 account, no telemetry, no crash reports, no ads.
 
-## What murmur listens to
+## What Klythi listens to
 
 - **Your microphone**, during a dictation or while a meeting is recorded. It
   is closed the rest of the time.
 - **The sound of other apps**, while a meeting is recorded, to hear the other
   participants.
 
-To type the dictated text, murmur also reads the name of the app you are
+To type the dictated text, Klythi also reads the name of the app you are
 using and, if you turned it on for a mode, the selected text and the
 clipboard.
 
-## What murmur keeps, and where
+## What Klythi keeps, and where
 
 In its data folder, on your computer:
 
@@ -96,7 +96,7 @@ In its data folder, on your computer:
   meeting title.
 
 You delete a dictation, a meeting or a person from the app. Uninstalling
-murmur erases the whole folder.
+Klythi erases the whole folder.
 
 ## What leaves your computer
 
@@ -104,7 +104,7 @@ murmur erases the whole folder.
   you ask for them. These servers see your IP address and the name of the
   file, nothing else.
 - **Ollama, if you choose it** as the text model and give it the address of
-  another machine: the text to format is then sent to it. murmur warns you
+  another machine: the text to format is then sent to it. Klythi warns you
   when the address is not your own computer.
 
 Nothing else: no audio, no transcript, no voiceprint.
@@ -112,7 +112,7 @@ Nothing else: no audio, no transcript, no voiceprint.
 ## Recording other people
 
 You are responsible for the recordings you make. Tell the participants before
-you record a meeting and get their consent where the law requires it; murmur
+you record a meeting and get their consent where the law requires it; Klythi
 reminds you at the start of each recording.
 
 ## Content written by AI

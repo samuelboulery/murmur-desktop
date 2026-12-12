@@ -1,6 +1,6 @@
 // Filled by workstream L (library, editor, files, exports).
 
-//! Exports of a library project. `murmur_core::export` already writes txt,
+//! Exports of a library project. `klythi_core::export` already writes txt,
 //! md, srt, vtt, json, csv, html and the custom format `perso`
 //! (`export::text`, `export::json`, `export::meeting_markdown`,
 //! `export::write_new`); docx is the one format to write here. The Mac's pdf
@@ -16,8 +16,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use murmur_core::export as core;
-use murmur_core::{DetailedSegment, Project};
+use klythi_core::export as core;
+use klythi_core::{DetailedSegment, Project};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::State;
@@ -32,7 +32,7 @@ use crate::meetings::MeetingManager;
 pub enum ExportFormat {
     Txt,
     /// For a meeting: the whole report (title, date, summary, notes,
-    /// transcript), as `murmur_core::export::meeting_markdown` writes it. For
+    /// transcript), as `klythi_core::export::meeting_markdown` writes it. For
     /// a file: the transcript.
     Md,
     Srt,
@@ -49,7 +49,7 @@ pub enum ExportFormat {
     Perso,
 }
 
-/// Layout of an export. `murmur_core::export::ExportOptions` plus what the
+/// Layout of an export. `klythi_core::export::ExportOptions` plus what the
 /// screen decides. The defaults give the plain exports.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(default)]
@@ -65,8 +65,8 @@ pub struct ExportOptions {
     pub chars_per_line: u32,
     /// With a cut: several lines per subtitle; off: one subtitle per line.
     pub multiple_lines: bool,
-    /// Line of `Perso`, with `murmur_core::export::TEMPLATE_FIELDS` between
-    /// braces; at most `murmur_core::export::MAX_TEMPLATE_LENGTH` characters.
+    /// Line of `Perso`, with `klythi_core::export::TEMPLATE_FIELDS` between
+    /// braces; at most `klythi_core::export::MAX_TEMPLATE_LENGTH` characters.
     pub template: String,
     /// Only the favorite segments (the editor's "Favoris seuls" view).
     pub favorites_only: bool,
@@ -84,7 +84,7 @@ impl Default for ExportOptions {
             milliseconds: false,
             chars_per_line: 0,
             multiple_lines: true,
-            template: murmur_core::export::DEFAULT_TEMPLATE.to_string(),
+            template: klythi_core::export::DEFAULT_TEMPLATE.to_string(),
             favorites_only: false,
             with_words: false,
         }
@@ -253,7 +253,7 @@ fn check_target(path: &Path) -> ApiResult<()> {
 /// `LotFichiers.ecrire`). Returns the file written.
 fn write_unique(path: &Path, bytes: &[u8]) -> ApiResult<PathBuf> {
     check_target(path)?;
-    murmur_core::export::write_new(path, bytes).map_err(|e| {
+    klythi_core::export::write_new(path, bytes).map_err(|e| {
         // Never the path in the log, nor the error that quotes it: the
         // file's name is a title.
         log::error!("export failed: the file could not be written");
@@ -399,7 +399,7 @@ pub(crate) fn write_export(
 /// A file name for the project's export in `format`, with its extension:
 /// "2026-11-27 Point produit.md" for a meeting; for a file, the media's name
 /// without its extension, as on the Mac, plus `-mots` with words; through
-/// `murmur_core::export::safe_file_name`. The save dialog's default.
+/// `klythi_core::export::safe_file_name`. The save dialog's default.
 /// `NotFound`.
 #[tauri::command]
 #[specta::specta]
@@ -438,7 +438,7 @@ mod tests {
     }
 
     use chrono::{TimeZone, Utc};
-    use murmur_core::{MeetingInfo, Segment, Word};
+    use klythi_core::{MeetingInfo, Segment, Word};
 
     fn file_project() -> Project {
         let now = Utc.with_ymd_and_hms(2026, 11, 27, 9, 0, 0).unwrap();

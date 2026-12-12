@@ -404,7 +404,7 @@ fn detect_ydotool_key_syntax() -> YdotoolKeySyntax {
                     syntax
                 })
             } else {
-                // Preserve murmur's existing behavior and compatibility with current ydotool.
+                // Preserve klythi's existing behavior and compatibility with current ydotool.
                 log::warn!(
                     "Could not recognize ydotool key --help output (exit status {:?}); using raw-keycode syntax",
                     output.status.code()
@@ -505,7 +505,7 @@ fn type_text_via_xdotool(text: &str) -> Result<(), String> {
     // `--clearmodifiers` restores the modifiers that were held when xdotool
     // started. If the user releases one while xdotool is typing, that synthetic
     // restore can leave the modifier latched on the XTEST keyboard (#1817).
-    // Release both sides of murmur's supported push-style modifiers to clear any
+    // Release both sides of klythi's supported push-style modifiers to clear any
     // stale restore. Lock keys are intentionally excluded because key events
     // toggle them.
     //
@@ -876,7 +876,7 @@ fn should_send_auto_submit(auto_submit: bool, paste_method: PasteMethod) -> bool
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PasteOutcome {
     Pasted,
-    /// The focused window takes no input from murmur, so nothing arrived.
+    /// The focused window takes no input from klythi, so nothing arrived.
     Blocked,
 }
 
@@ -897,9 +897,9 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String
     let _paste = PASTE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     let settings = get_settings(&app_handle);
 
-    // Windows drops the keystrokes murmur sends to an elevated window and may
+    // Windows drops the keystrokes klythi sends to an elevated window and may
     // not say so, so ask before pasting instead of trusting the result. The
-    // paste still runs as usual; only what murmur reports changes.
+    // paste still runs as usual; only what klythi reports changes.
     let blocked =
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
     let result = paste_as_configured(text, app_handle, settings);
@@ -1154,7 +1154,7 @@ e.g. 28:1 28:0 means pressing on the Enter button on a standard US keyboard.
         use std::thread;
 
         let script_path = std::env::temp_dir().join(format!(
-            "murmur-external-script-{}-{}.sh",
+            "klythi-external-script-{}-{}.sh",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

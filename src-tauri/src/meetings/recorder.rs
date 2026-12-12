@@ -1,4 +1,4 @@
-//! murmur: records a meeting as two tracks, as the Mac app does: "Autres",
+//! klythi: records a meeting as two tracks, as the Mac app does: "Autres",
 //! what the computer plays (WASAPI loopback of the default output), and
 //! "Moi", the microphone. Each track is a 16 kHz mono WAV written as the audio
 //! arrives, and both stay on one clock: a hole in a track is filled with

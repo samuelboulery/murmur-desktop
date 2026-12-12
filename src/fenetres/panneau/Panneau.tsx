@@ -411,7 +411,7 @@ export const Panneau = () => {
         <hr className="m-0 h-px border-0 bg-arete-filet" />
         <div className="flex items-center gap-petit">
           <Bouton onClick={() => void ouvrir(null)}>
-            {t("panneau.ouvrirMurmur")}
+            {t("panneau.ouvrirKlythi")}
             <Touches libelle={mac ? "⌘0" : "Ctrl+0"} />
           </Bouton>
           <span className="flex-1" />

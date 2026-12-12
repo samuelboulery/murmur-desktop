@@ -3499,7 +3499,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "murmur"
+name = "klythi"
 version = "1.0.0"
 dependencies = [
  "anyhow",
@@ -3520,7 +3520,7 @@ dependencies = [
  "isolang",
  "libc",
  "log",
- "murmur-core",
+ "klythi-core",
  "natural",
  "objc2",
  "objc2-app-kit",
@@ -3574,7 +3574,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "murmur-core"
+name = "klythi-core"
 version = "0.1.0"
 dependencies = [
  "chrono",

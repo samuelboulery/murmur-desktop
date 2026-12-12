@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "fenetres",
-  "description": "The small windows (HUD, pastille, carnet, panneau): murmur's own commands and moving the window, no plugin",
+  "description": "The small windows (HUD, pastille, carnet, panneau): klythi's own commands and moving the window, no plugin",
   "windows": ["recording_overlay", "pastille", "carnet", "panneau"],
   "permissions": [
     "core:default",

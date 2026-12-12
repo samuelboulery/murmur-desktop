@@ -236,7 +236,7 @@ test("sélecteur annulé : rien ne change ; modèle absent : le message", async 
 test("dépôt de fichiers : un seul, puis plusieurs", async ({ page }) => {
   await ouvrir(page);
   await page.evaluate(() =>
-    window.murmurMock?.emit("tauri://drag-enter", {
+    window.klythiMock?.emit("tauri://drag-enter", {
       paths: ["/media/depot.wav"],
       position: { x: 10, y: 10 },
     }),
@@ -244,7 +244,7 @@ test("dépôt de fichiers : un seul, puis plusieurs", async ({ page }) => {
   await expect(page.getByText("Déposez pour transcrire")).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/transcriptions-depot.png` });
   await page.evaluate(() =>
-    window.murmurMock?.emit("tauri://drag-drop", {
+    window.klythiMock?.emit("tauri://drag-drop", {
       paths: ["/media/depot.wav"],
       position: { x: 10, y: 10 },
     }),
@@ -252,7 +252,7 @@ test("dépôt de fichiers : un seul, puis plusieurs", async ({ page }) => {
   await expect(page.getByText("depot.wav")).toBeVisible();
 
   await page.evaluate(() =>
-    window.murmurMock?.emit("tauri://drag-drop", {
+    window.klythiMock?.emit("tauri://drag-drop", {
       paths: ["/media/moi.wav", "/media/autres.wav"],
       position: { x: 10, y: 10 },
     }),

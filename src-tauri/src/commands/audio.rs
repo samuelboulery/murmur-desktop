@@ -87,7 +87,7 @@ fn get_windows_microphone_permission_status_impl() -> WindowsMicrophonePermissio
     let app_access = read_registry_permission_access(HKEY_CURRENT_USER, MICROPHONE_PATH);
     let desktop_app_access = read_registry_permission_access(HKEY_CURRENT_USER, DESKTOP_APPS_PATH);
 
-    // murmur is a desktop app, so the NonPackaged key (desktop_app_access) is
+    // klythi is a desktop app, so the NonPackaged key (desktop_app_access) is
     // the relevant permission scope. The UWP master key (app_access) can be
     // "deny" on systems with debloaters (e.g. O&O ShutUp10) without actually
     // blocking desktop app microphone access.
@@ -170,7 +170,7 @@ pub fn open_microphone_privacy_settings() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn update_microphone_mode(app: AppHandle, always_on: bool) -> Result<(), String> {
-    // murmur: the microphone opens only while recording, so a Bluetooth
+    // klythi: the microphone opens only while recording, so a Bluetooth
     // headset leaves its call profile as soon as a recording ends. The
     // always-on mode is gone; the command stays for the contract and keeps
     // the setting off.

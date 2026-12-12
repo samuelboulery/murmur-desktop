@@ -1,8 +1,8 @@
 [package]
-name = "murmur-voix"
+name = "klythi-voix"
 version = "0.1.0"
 edition = "2021"
-description = "Helper binary of murmur: speaker turns and voice embeddings, the only code that links sherpa-onnx"
+description = "Helper binary of klythi: speaker turns and voice embeddings, the only code that links sherpa-onnx"
 publish = false
 
 [dependencies]

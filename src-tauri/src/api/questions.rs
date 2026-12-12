@@ -2,17 +2,17 @@
 //! the summary templates, the title, a question on one project and a
 //! question to all the meetings (`Traitements.swift`, `Reunions.swift`).
 //!
-//! Every rule is the core's (`murmur_core::summary`, `murmur_core::questions`).
+//! Every rule is the core's (`klythi_core::summary`, `klythi_core::questions`).
 //! The functions here take the library and the model as arguments, so a
 //! test swaps the model for a closure.
 
 use std::sync::Arc;
 
-use murmur_core::library::Library;
-use murmur_core::questions::{self, Passage, QuestionError};
-use murmur_core::summary::{self, SummaryError, Template};
-use murmur_core::text_models::strip_thinking;
-use murmur_core::Project;
+use klythi_core::library::Library;
+use klythi_core::questions::{self, Passage, QuestionError};
+use klythi_core::summary::{self, SummaryError, Template};
+use klythi_core::text_models::strip_thinking;
+use klythi_core::Project;
 use tauri::{AppHandle, Manager};
 use uuid::Uuid;
 
@@ -242,7 +242,7 @@ pub fn templates() -> Vec<SummaryTemplate> {
 mod tests {
     use super::*;
     use chrono::{TimeZone, Utc};
-    use murmur_core::Segment;
+    use klythi_core::Segment;
     use std::cell::RefCell;
 
     fn project(text: &str) -> Project {
@@ -291,7 +291,7 @@ mod tests {
     fn meeting(title: &str, day: u32, report: &str, said: &str) -> Project {
         let at = Utc.with_ymd_and_hms(2026, 11, day, 9, 0, 0).unwrap();
         let mut p = Project::new(title, "fr", at);
-        p.meeting = Some(murmur_core::MeetingInfo::new(at));
+        p.meeting = Some(klythi_core::MeetingInfo::new(at));
         p.summary = (!report.is_empty()).then(|| report.to_string());
         p.segments = vec![Segment::new(said, 5_000, 9_000)];
         p
@@ -339,7 +339,7 @@ mod tests {
             Ok("RIEN".into())
         })
         .unwrap();
-        assert_eq!(answer, murmur_core::questions::NO_ANSWER);
+        assert_eq!(answer, klythi_core::questions::NO_ANSWER);
         assert!(*calls.borrow() > 1, "one call per chunk");
     }
 
@@ -371,7 +371,7 @@ mod tests {
             panic!("the model must not be asked")
         })
         .unwrap();
-        assert_eq!(answer.answer, murmur_core::questions::NO_PASSAGE);
+        assert_eq!(answer.answer, klythi_core::questions::NO_PASSAGE);
         assert!(answer.passages.is_empty());
     }
 

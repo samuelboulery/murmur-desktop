@@ -170,11 +170,11 @@ export const RaccourciDictee = ({ titre }: { titre: string }) => {
 };
 
 /**
- * A shortcut kept in murmur's settings (next mode, marker, notebook): the
+ * A shortcut kept in klythi's settings (next mode, marker, notebook): the
  * combination typed in this window, written as a binding ("alt+m"). Escape
  * abandons; the backend refuses a combination it cannot register.
  */
-export const RaccourciMurmur = ({
+export const RaccourciKlythi = ({
   titre,
   valeur,
   defaut = null,

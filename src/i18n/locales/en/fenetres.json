@@ -7,13 +7,13 @@
     "no_text_model": "No text model is ready. Choose one in Models.",
     "no_transcription_model": "No transcription model is ready. Choose one in Models.",
     "missing_model": "A voice model is missing. Download it in Models.",
-    "missing_tool": "A murmur tool is missing from the installation.",
+    "missing_tool": "A Klythi tool is missing from the installation.",
     "permission_denied": "The system denied access to the microphone or the files.",
     "unsupported": "Not supported on this system.",
     "cancelled": "Cancelled.",
     "io": "A file could not be read or written.",
     "network": "The service did not answer.",
-    "internal": "Internal murmur error."
+    "internal": "Internal Klythi error."
   },
   "hud": {
     "laTouche": "the key",
@@ -84,7 +84,7 @@
     "noteInvite": "Note, then Enter"
   },
   "panneau": {
-    "nom": "murmur",
+    "nom": "Klythi",
     "pret": "Ready to dictate.",
     "pretEn": "Ready to dictate in {{langue}}.",
     "ecoute": "Listening…",
@@ -106,10 +106,10 @@
     "copierAide": "Copy the last dictation",
     "fichier": "File",
     "fichierAide": "Transcribe an audio or video file",
-    "ouvrirMurmur": "Open murmur",
+    "ouvrirKlythi": "Open Klythi",
     "reglages": "Settings",
     "reglagesAide": "Settings ({{raccourci}})",
-    "quitter": "Quit murmur",
-    "quitterAide": "Quit murmur ({{raccourci}})"
+    "quitter": "Quit Klythi",
+    "quitterAide": "Quit Klythi ({{raccourci}})"
   }
 }

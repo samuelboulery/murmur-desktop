@@ -49,7 +49,7 @@ tauri_panel! {
 // the window must fit the widest state plus a little slack. The longest notice
 // titles need nearly all of it.
 //
-// murmur: the HUD's bubble is 392 wide with 16 of shadow on each side, and
+// klythi: the HUD's bubble is 392 wide with 16 of shadow on each side, and
 // the list of modes (4 rows) must fit above it: one size for every state,
 // the bubble pinned to the window's bottom (or top) edge by the page.
 const OVERLAY_WIDTH: f64 = 424.0;
@@ -144,8 +144,8 @@ fn configure_layer_shell_surface(
 /// Returns true if layer shell was successfully initialized, false otherwise
 #[cfg(target_os = "linux")]
 fn init_gtk_layer_shell(overlay_window: &tauri::webview::WebviewWindow) -> bool {
-    if utils::env_flag_enabled("MURMUR_NO_GTK_LAYER_SHELL") {
-        debug!("Skipping GTK layer shell init (MURMUR_NO_GTK_LAYER_SHELL is enabled)");
+    if utils::env_flag_enabled("KLYTHI_NO_GTK_LAYER_SHELL") {
+        debug!("Skipping GTK layer shell init (KLYTHI_NO_GTK_LAYER_SHELL is enabled)");
         return false;
     }
 
@@ -719,7 +719,7 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     });
 }
 
-/// murmur: a notice as the HUD's message, "Title. detail" (the HUD splits it
+/// klythi: a notice as the HUD's message, "Title. detail" (the HUD splits it
 /// at the first ". "), in the language of the interface.
 fn hud_message(app_handle: &AppHandle, notice: &Notice) -> String {
     let locale = settings::get_settings(app_handle).app_language;

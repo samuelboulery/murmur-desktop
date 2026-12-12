@@ -9,7 +9,7 @@ import {
   commands,
   events,
   type ApiError,
-  type MurmurSettings,
+  type KlythiSettings,
   type PastilleState,
 } from "@/bindings";
 import { Icone, cx } from "@/ui";
@@ -108,7 +108,7 @@ export const Poignee = ({ aide }: { aide: string }) => (
 export const Pastille = () => {
   const { t } = useTranslation("fenetres");
   const [etat, setEtat] = useState<PastilleState | null>(null);
-  const [murmur, setMurmur] = useState<MurmurSettings | null>(null);
+  const [klythi, setKlythi] = useState<KlythiSettings | null>(null);
   const [echec, setEchec] = useState<string | null>(null);
   const glisse = useRef(false);
   const mac = estMac();
@@ -120,10 +120,10 @@ export const Pastille = () => {
       (e) => e && setEtat(e),
     );
     executer(
-      "get_murmur_settings",
-      commands.getMurmurSettings(),
+      "get_klythi_settings",
+      commands.getKlythiSettings(),
       surEchec,
-    ).then((m) => m && setMurmur(m));
+    ).then((m) => m && setKlythi(m));
     // Let go after a drag: the window snaps to the nearest anchor, kept for
     // the next meetings (Pastille.swift, glisser). Only a move that follows a
     // press on the drag region counts, not Rust placing the window.
@@ -161,7 +161,7 @@ export const Pastille = () => {
       return e;
     });
   });
-  useEvenement(events.murmurSettingsChanged, (m) => setMurmur(m.settings));
+  useEvenement(events.klythiSettingsChanged, (m) => setKlythi(m.settings));
 
   if (!etat || etat.shape.shape === "hidden") {
     return echec ? <Coque alignement="centre">{erreur()}</Coque> : null;
@@ -179,10 +179,10 @@ export const Pastille = () => {
     etat.collapsed && ["recording", "paused", "marker"].includes(forme.shape);
   const enPause = forme.shape === "paused";
   const repere =
-    libelleRaccourci(murmur?.meeting.marker_shortcut, mac) ??
+    libelleRaccourci(klythi?.meeting.marker_shortcut, mac) ??
     (mac ? "⌥M" : "Alt+M");
   const carnet =
-    libelleRaccourci(murmur?.meeting.notebook_shortcut, mac) ??
+    libelleRaccourci(klythi?.meeting.notebook_shortcut, mac) ??
     (mac ? "⌥N" : "Alt+N");
 
   const faire = (nom: string, appel: Promise<Resultat<unknown>>) => {
@@ -530,7 +530,7 @@ export const Pastille = () => {
 
   return (
     <Coque
-      alignement={alignementPastille(murmur?.meeting.pastille_anchor)}
+      alignement={alignementPastille(klythi?.meeting.pastille_anchor)}
       forme={forme.shape}
       surDoubleClic={() => enregistrement && replier(!etat.collapsed)}
       surAppui={() => (glisse.current = true)}

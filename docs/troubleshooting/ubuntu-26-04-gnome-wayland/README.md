@@ -1,4 +1,4 @@
-# murmur on Ubuntu 26.04 GNOME Wayland
+# Klythi on Ubuntu 26.04 GNOME Wayland
 
 Tested on Ubuntu 26.04.1 LTS, GNOME Wayland, Handy 0.9.8.
 
@@ -33,7 +33,7 @@ ps -o pid,lstart -p "$(systemctl show --property=MainPID --value user@$(id -u))"
 sudo systemctl restart user@$(id -u)
 ```
 
-A reboot also works. Restart murmur afterwards.
+A reboot also works. Restart Klythi afterwards.
 
 ## 2. Install and test ydotool
 
@@ -46,30 +46,30 @@ ydotool type "HELLO FROM YDOTOOL"
 
 The service should show `active (running)` and the test should type into the focused application.
 
-## 3. Configure murmur
+## 3. Configure Klythi
 
-Edit murmur's settings with:
-
-```bash
-sed -i 's/"typing_tool": "auto"/"typing_tool": "ydotool"/' ~/.local/share/fr.murmur.desktop/settings_store.json
-sed -i 's/"keyboard_implementation": "tauri"/"keyboard_implementation": "handy_keys"/' ~/.local/share/fr.murmur.desktop/settings_store.json
-```
-
-Restart murmur:
+Edit Klythi's settings with:
 
 ```bash
-pkill murmur
-murmur --start-hidden &
+sed -i 's/"typing_tool": "auto"/"typing_tool": "ydotool"/' ~/.local/share/app.klythi.desktop/settings_store.json
+sed -i 's/"keyboard_implementation": "tauri"/"keyboard_implementation": "handy_keys"/' ~/.local/share/app.klythi.desktop/settings_store.json
 ```
 
-Check the murmur log for:
+Restart Klythi:
+
+```bash
+pkill Klythi
+Klythi --start-hidden &
+```
+
+Check the Klythi log for:
 
 ```text
 handy-keys manager thread started
 handy-keys shortcuts initialized
 ```
 
-Then use your existing murmur shortcut and test dictation.
+Then use your existing Klythi shortcut and test dictation.
 
 ## 4. Hide the overlay
 
@@ -77,7 +77,7 @@ On GNOME, the overlay is a regular window that can take the focus, so nothing is
 
 ## 5. Install wl-clipboard
 
-murmur uses `wl-copy` on Wayland when it is installed:
+Klythi uses `wl-copy` on Wayland when it is installed:
 
 ```bash
 sudo apt install wl-clipboard
@@ -89,7 +89,7 @@ sudo apt install wl-clipboard
 
 Use an external script instead: it presses Ctrl and the key that types `v` on your layout, `KEY_U` (22) on bépo or `KEY_DOT` (52) on Dvorak (codes in `/usr/include/linux/input-event-codes.h`).
 
-Create `~/.local/bin/murmur-paste`, here for bépo:
+Create `~/.local/bin/klythi-paste`, here for bépo:
 
 ```sh
 #!/bin/sh
@@ -99,7 +99,7 @@ ydotool key 29:1 22:1 22:0 29:0
 ```
 
 ```bash
-chmod +x ~/.local/bin/murmur-paste
+chmod +x ~/.local/bin/klythi-paste
 ```
 
 Set **Paste Method** to **External Script** with this path.

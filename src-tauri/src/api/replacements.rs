@@ -1,11 +1,11 @@
 //! Import and export of the replacement list as a file (K1). The format is
 //! the Mac's (`Remplacements.importer` and `exporter`), see
-//! `murmur_core::replacements`. The list itself is `AppSettings::text_replacements`.
+//! `klythi_core::replacements`. The list itself is `AppSettings::text_replacements`.
 
 use std::io::Read;
 use std::path::Path;
 
-use murmur_core::replacements::{self as core, Replacement};
+use klythi_core::replacements::{self as core, Replacement};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;

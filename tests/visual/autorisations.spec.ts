@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { commandesSansFixture } from "./outils";
 
 const DOSSIER = "test-results/captures";
-const TITRE = { level: 1, name: "Autoriser murmur" } as const;
+const TITRE = { level: 1, name: "Autoriser klythi" } as const;
 
 test("macOS, premier lancement : autoriser dans l'ordre, puis continuer", async ({
   page,
@@ -42,7 +42,7 @@ test("macOS, autorisations refusées : Réglages Système, ou plus tard", async 
   await page.goto("/?plateforme=macos&autorisations=refusees");
   await expect(page.getByRole("heading", TITRE)).toBeVisible();
   await expect(
-    page.getByText("Refusé. Activez murmur dans Réglages Système", {
+    page.getByText("Refusé. Activez klythi dans Réglages Système", {
       exact: false,
     }),
   ).toHaveCount(1);
@@ -69,12 +69,12 @@ test("Windows : jamais d'écran d'autorisations", async ({ page }) => {
   await expect(page.getByRole("heading", TITRE)).toHaveCount(0);
 });
 
-test("Windows, premier lancement : ce que murmur écoute et garde", async ({
+test("Windows, premier lancement : ce que klythi écoute et garde", async ({
   page,
 }) => {
   await page.goto("/?bienvenue");
   await expect(
-    page.getByRole("heading", { name: "Bienvenue dans murmur" }),
+    page.getByRole("heading", { name: "Bienvenue dans klythi" }),
   ).toBeVisible();
   await expect(page.getByText("Rien n'est envoyé.")).toBeVisible();
   const commencer = page.getByRole("button", { name: "Commencer" });
@@ -82,6 +82,6 @@ test("Windows, premier lancement : ce que murmur écoute et garde", async ({
   await page.keyboard.press("Enter");
   await expect(page.getByRole("navigation").first()).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Bienvenue dans murmur" }),
+    page.getByRole("heading", { name: "Bienvenue dans klythi" }),
   ).toHaveCount(0);
 });

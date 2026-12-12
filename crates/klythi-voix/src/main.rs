@@ -1,14 +1,14 @@
-//! murmur-voix: speaker turns and voice embeddings of a WAV file, as JSON on
-//! stdout. The only code of murmur that links sherpa-onnx, so its static link
+//! klythi-voix: speaker turns and voice embeddings of a WAV file, as JSON on
+//! stdout. The only code of klythi that links sherpa-onnx, so its static link
 //! (and static CRT on Windows) stays out of the app. The protocol is a
 //! contract, see README.md. No rule lives here: merging voices, thresholds on
-//! similarity and the memory of known voices belong to murmur-core.
+//! similarity and the memory of known voices belong to klythi-core.
 
 // The Windows static libraries of sherpa-onnx are built with /MT. Linking them
 // with the dynamic CRT fails late and obscurely, so fail early and clearly.
 #[cfg(all(target_env = "msvc", not(target_feature = "crt-static")))]
 compile_error!(
-    "murmur-voix needs the static CRT on Windows: build from crates/murmur-voix \
+    "klythi-voix needs the static CRT on Windows: build from crates/klythi-voix \
      (its .cargo/config.toml sets it) or set RUSTFLAGS=-C target-feature=+crt-static"
 );
 
@@ -37,9 +37,9 @@ const EXIT_USAGE: u8 = 2;
 const EXIT_INPUT: u8 = 3;
 
 const USAGE: &str = "usage:
-  murmur-voix analyse --segmentation <onnx> --embedding <onnx> [--threads 4] [--threshold 0.5] <wav>
-  murmur-voix empreintes --embedding <onnx> --spans <json file, or - for stdin> [--threads 4] <wav>
-  murmur-voix --version";
+  klythi-voix analyse --segmentation <onnx> --embedding <onnx> [--threads 4] [--threshold 0.5] <wav>
+  klythi-voix empreintes --embedding <onnx> --spans <json file, or - for stdin> [--threads 4] <wav>
+  klythi-voix --version";
 
 #[derive(Debug, PartialEq)]
 struct Failure {
@@ -423,7 +423,7 @@ fn empreintes(
 
 /// A line on stderr. If stderr itself is gone there is nowhere left to say so.
 fn warn(message: &str) {
-    let _ = writeln!(io::stderr(), "murmur-voix: {message}");
+    let _ = writeln!(io::stderr(), "klythi-voix: {message}");
 }
 
 fn to_json(value: &impl Serialize) -> Result<String, Failure> {
@@ -644,7 +644,7 @@ mod tests {
 
     #[test]
     fn wav_format() {
-        let dir = std::env::temp_dir().join(format!("murmur-voix-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("klythi-voix-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let write = |name: &str, sample_rate: u32, channels: u16| {
             let path = dir.join(name);

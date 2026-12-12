@@ -1,8 +1,8 @@
-//! murmur's own global shortcuts, beside Handy's bindings: the next mode,
+//! klythi's own global shortcuts, beside Handy's bindings: the next mode,
 //! one per mode that has one, and the meeting's marker and notebook while a
 //! meeting records. They are not in `AppSettings::bindings`: the table to
-//! register is worked out from the murmur settings each time
-//! (`sync_murmur_shortcuts`), and only the difference with what is
+//! register is worked out from the klythi settings each time
+//! (`sync_klythi_shortcuts`), and only the difference with what is
 //! registered is applied.
 //!
 //! As on the Mac (`VueApp.swift`, `configurerRaccourcisModes`,
@@ -43,7 +43,7 @@ type Table = BTreeMap<String, String>;
 struct Registry {
     /// What is registered with the keyboard backend now.
     registered: Table,
-    /// `suspend_all_bindings`: nothing of murmur is registered until
+    /// `suspend_all_bindings`: nothing of klythi is registered until
     /// `resume_all_bindings`.
     suspended: bool,
 }
@@ -53,10 +53,10 @@ static REGISTRY: Mutex<Registry> = Mutex::new(Registry {
     suspended: false,
 });
 
-/// The shortcuts murmur wants from `settings`: the meeting ones only while
+/// The shortcuts klythi wants from `settings`: the meeting ones only while
 /// `recording`. A blank shortcut is none.
 fn wanted(settings: &AppSettings, recording: bool) -> Table {
-    let murmur = &settings.murmur;
+    let klythi = &settings.klythi;
     let mut table = Table::new();
     let mut put = |id: String, keys: Option<&String>| {
         if let Some(keys) = keys.map(|k| k.trim()).filter(|k| !k.is_empty()) {
@@ -65,7 +65,7 @@ fn wanted(settings: &AppSettings, recording: bool) -> Table {
     };
     put(
         NEXT_MODE_BINDING.to_string(),
-        murmur.dictation.next_mode_shortcut.as_ref(),
+        klythi.dictation.next_mode_shortcut.as_ref(),
     );
     for mode in &crate::api::modes::ModeList::of(settings).modes {
         put(
@@ -76,11 +76,11 @@ fn wanted(settings: &AppSettings, recording: bool) -> Table {
     if recording {
         put(
             MARKER_BINDING.to_string(),
-            murmur.meeting.marker_shortcut.as_ref(),
+            klythi.meeting.marker_shortcut.as_ref(),
         );
         put(
             NOTEBOOK_BINDING.to_string(),
-            murmur.meeting.notebook_shortcut.as_ref(),
+            klythi.meeting.notebook_shortcut.as_ref(),
         );
     }
     table
@@ -103,7 +103,7 @@ fn apply(
         .collect();
     for (id, keys) in gone {
         if let Err(e) = unregister(&id, &keys) {
-            error!("Failed to unregister the murmur shortcut {id} ({keys}): {e}");
+            error!("Failed to unregister the klythi shortcut {id} ({keys}): {e}");
         }
         registered.remove(&id);
     }
@@ -115,7 +115,7 @@ fn apply(
             Ok(()) => {
                 registered.insert(id.clone(), keys.clone());
             }
-            Err(e) => error!("Failed to register the murmur shortcut {id} ({keys}): {e}"),
+            Err(e) => error!("Failed to register the klythi shortcut {id} ({keys}): {e}"),
         }
     }
 }
@@ -124,7 +124,7 @@ fn binding(id: &str, keys: &str) -> ShortcutBinding {
     ShortcutBinding {
         id: id.to_string(),
         name: id.to_string(),
-        description: "murmur shortcut".to_string(),
+        description: "klythi shortcut".to_string(),
         default_binding: String::new(),
         current_binding: keys.to_string(),
     }
@@ -135,9 +135,9 @@ fn meeting_recording(app: &AppHandle) -> bool {
         .is_some_and(|m| m.is_recording())
 }
 
-/// Sets, moves or removes murmur's shortcuts after the settings, the modes
+/// Sets, moves or removes klythi's shortcuts after the settings, the modes
 /// or the meeting recording changed. Does nothing when all is in place.
-pub fn sync_murmur_shortcuts(app: &AppHandle) {
+pub fn sync_klythi_shortcuts(app: &AppHandle) {
     let settings = get_settings(app);
     let recording = meeting_recording(app);
     let mut registry = REGISTRY.lock().unwrap_or_else(PoisonError::into_inner);
@@ -155,16 +155,16 @@ pub fn sync_murmur_shortcuts(app: &AppHandle) {
 }
 
 /// `suspend_all_bindings` (true) and `resume_all_bindings` (false): while
-/// the user records a shortcut, none of murmur's fires either.
+/// the user records a shortcut, none of klythi's fires either.
 pub(super) fn set_suspended(app: &AppHandle, suspended: bool) {
     REGISTRY
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .suspended = suspended;
-    sync_murmur_shortcuts(app);
+    sync_klythi_shortcuts(app);
 }
 
-/// Before the keyboard implementation changes: removes murmur's shortcuts
+/// Before the keyboard implementation changes: removes klythi's shortcuts
 /// from the current one, so that the next sync sets them in the new one.
 pub(super) fn unregister_all(app: &AppHandle) {
     let mut registry = REGISTRY.lock().unwrap_or_else(PoisonError::into_inner);
@@ -194,7 +194,7 @@ pub(super) fn watch_meeting_recording(app: &AppHandle) {
                 let now = meeting_recording(&app);
                 if now != was {
                     debug!("Meeting recording {now}: syncing the meeting shortcuts");
-                    sync_murmur_shortcuts(&app);
+                    sync_klythi_shortcuts(&app);
                     was = now;
                 }
                 std::thread::sleep(RECORDING_POLL);
@@ -206,8 +206,8 @@ pub(super) fn watch_meeting_recording(app: &AppHandle) {
     }
 }
 
-/// What a murmur shortcut does, from its binding id. `None`: not one of
-/// murmur's (`NEXT_MODE_BINDING` goes through Handy's `ACTION_MAP`).
+/// What a klythi shortcut does, from its binding id. `None`: not one of
+/// klythi's (`NEXT_MODE_BINDING` goes through Handy's `ACTION_MAP`).
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Target<'a> {
     Mode(&'a str),
@@ -226,7 +226,7 @@ pub(super) fn target(binding_id: &str) -> Option<Target<'_>> {
     }
 }
 
-/// A press of a murmur shortcut. Releases do nothing: a mode's shortcut is
+/// A press of a klythi shortcut. Releases do nothing: a mode's shortcut is
 /// a toggle on the Mac (`Coordinateur.basculer`), the meeting ones act on
 /// the press.
 pub(super) fn handle(app: &AppHandle, target: Target<'_>, hotkey: &str, is_pressed: bool) {
@@ -256,12 +256,12 @@ mod tests {
 
     fn settings() -> AppSettings {
         let mut s = get_default_settings();
-        s.murmur.modes = default_modes();
-        s.murmur.modes[1].shortcut = Some("ctrl+alt+1".into());
-        s.murmur.modes[2].shortcut = Some("  ".into());
-        s.murmur.dictation.next_mode_shortcut = Some("ctrl+alt+n".into());
-        s.murmur.meeting.marker_shortcut = Some("alt+m".into());
-        s.murmur.meeting.notebook_shortcut = Some("alt+n".into());
+        s.klythi.modes = default_modes();
+        s.klythi.modes[1].shortcut = Some("ctrl+alt+1".into());
+        s.klythi.modes[2].shortcut = Some("  ".into());
+        s.klythi.dictation.next_mode_shortcut = Some("ctrl+alt+n".into());
+        s.klythi.meeting.marker_shortcut = Some("alt+m".into());
+        s.klythi.meeting.notebook_shortcut = Some("alt+n".into());
         s
     }
 
@@ -269,7 +269,7 @@ mod tests {
     fn the_table_holds_the_next_mode_and_each_mode_with_a_shortcut() {
         let s = settings();
         let table = wanted(&s, false);
-        let mode = format!("{MODE_BINDING_PREFIX}{}", s.murmur.modes[1].id);
+        let mode = format!("{MODE_BINDING_PREFIX}{}", s.klythi.modes[1].id);
         assert_eq!(
             table.keys().cloned().collect::<Vec<_>>(),
             vec![mode.clone(), NEXT_MODE_BINDING.to_string()]
@@ -285,7 +285,7 @@ mod tests {
         assert_eq!(table[MARKER_BINDING], "alt+m");
         assert_eq!(table[NOTEBOOK_BINDING], "alt+n");
         let mut s = settings();
-        s.murmur.meeting.notebook_shortcut = None;
+        s.klythi.meeting.notebook_shortcut = None;
         assert!(!wanted(&s, true).contains_key(NOTEBOOK_BINDING));
     }
 
@@ -373,8 +373,8 @@ mod tests {
         let mut s = settings();
         let mut registered = Table::new();
         run(&mut registered, &wanted(&s, false), &[]);
-        let id = s.murmur.modes[1].id.clone();
-        s.murmur.modes.remove(1);
+        let id = s.klythi.modes[1].id.clone();
+        s.klythi.modes.remove(1);
         assert_eq!(
             run(&mut registered, &wanted(&s, false), &[]),
             vec![format!("-{MODE_BINDING_PREFIX}{id}=ctrl+alt+1")]

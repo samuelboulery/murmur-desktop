@@ -174,7 +174,7 @@ async function fetchTarget(target) {
     return;
   }
 
-  const work = mkdtempSync(join(tmpdir(), "murmur-sidecar-"));
+  const work = mkdtempSync(join(tmpdir(), "klythi-sidecar-"));
   try {
     const url = `https://github.com/${lock.repo}/releases/download/${lock.tag}/${entry.file}`;
     const archive = join(work, entry.file);

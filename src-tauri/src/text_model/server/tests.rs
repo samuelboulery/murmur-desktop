@@ -295,7 +295,7 @@ fn closing_does_not_wait_for_the_request_under_way() {
             Ok(())
         })
         .unwrap();
-    // Nothing starts once murmur is closing.
+    // Nothing starts once klythi is closing.
     let error = b
         .supervisor
         .with(&b.layout, &b.model, &|_| Ok(()))
@@ -336,7 +336,7 @@ fn an_orphan_llama_server_is_stopped_before_the_start() {
     fs::write(b.layout.pid_file(), "4242\n").unwrap();
     b.host.world.lock().unwrap().executables.insert(
         4242,
-        r"C:\Program Files\murmur\resources\llama\win-x64\llama-server.exe".into(),
+        r"C:\Program Files\klythi\resources\llama\win-x64\llama-server.exe".into(),
     );
     b.supervisor.ensure(&b.layout, &b.model).unwrap();
     assert_eq!(b.host.world.lock().unwrap().terminated, vec![4242]);
@@ -352,7 +352,7 @@ fn only_a_live_llama_server_is_taken_for_an_orphan() {
         clock: Arc::new(Mutex::new(Instant::now())),
     };
     host.world.lock().unwrap().executables.extend([
-        (4242, "/Applications/murmur.app/llama-server".to_string()),
+        (4242, "/Applications/klythi.app/llama-server".to_string()),
         (77, "/usr/bin/vim".into()),
     ]);
     let orphan = |text: Option<&str>| {

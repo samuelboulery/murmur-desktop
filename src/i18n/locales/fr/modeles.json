@@ -35,7 +35,7 @@
   },
   "texte": {
     "titre": "Résumé, titre et question",
-    "note": "Ce réglage ne change que le résumé, le titre automatique, les questions et les modes de dictée. Le moteur embarqué tourne dans murmur, sur cet ordinateur\u00a0: rien à installer, le modèle se télécharge une fois ici et le serveur s'arrête après cinq minutes sans usage. Ollama, lui, doit tourner à côté avec son modèle installé.",
+    "note": "Ce réglage ne change que le résumé, le titre automatique, les questions et les modes de dictée. Le moteur embarqué tourne dans Klythi, sur cet ordinateur\u00a0: rien à installer, le modèle se télécharge une fois ici et le serveur s'arrête après cinq minutes sans usage. Ollama, lui, doit tourner à côté avec son modèle installé.",
     "source": "Modèle de texte",
     "sources": {
       "local": "Modèle embarqué (Gemma, Qwen…)",
@@ -78,7 +78,7 @@
       "reponse": "{{reponse}} ({{ms}} ms)"
     },
     "problemes": {
-      "tool_missing": "Le moteur embarqué est absent de l'installation de murmur.",
+      "tool_missing": "Le moteur embarqué est absent de l'installation de Klythi.",
       "no_local_model": "Aucun modèle embarqué choisi\u00a0: prenez-en un ci-dessus.",
       "not_downloaded": "Modèle embarqué pas encore téléchargé\u00a0: téléchargez-le ci-dessus.",
       "no_ollama_model": "Aucun modèle Ollama choisi\u00a0: prenez-en un ci-dessus.",
@@ -88,7 +88,7 @@
   "voix": {
     "titre": "Voix des réunions",
     "note": "Avec ces modèles, la transcription d'une réunion distingue les voix du son des autres\u00a0: «\u00a0Intervenant 1\u00a0», «\u00a0Intervenant 2\u00a0»…, à renommer dans la transcription. Tout reste sur cet ordinateur.",
-    "outilAbsent": "L'outil de séparation des voix est absent de l'installation de murmur.",
+    "outilAbsent": "L'outil de séparation des voix est absent de l'installation de Klythi.",
     "modeles": "Modèles",
     "telecharges": "Téléchargés ({{taille}})",
     "telecharger": "Télécharger ({{taille}})",

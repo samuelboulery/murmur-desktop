@@ -43,7 +43,7 @@ export const useExports = (
 
   useEffect(() => {
     let vivant = true;
-    void appeler(commands.getMurmurSettings()).then((r) => {
+    void appeler(commands.getKlythiSettings()).then((r) => {
       if (!vivant) return;
       if (r.ok) setOptions(r.data.files.export_options);
       else surErreur(r.message);

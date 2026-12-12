@@ -1,5 +1,5 @@
-/* murmur design tokens: the "Obsidienne organique" art direction of the macOS
- * app (Sources/Murmur/Theme.swift), dark only. Every color of the app lives in
+/* klythi design tokens: the "Obsidienne organique" art direction of the macOS
+ * app (Sources/Klythi/Theme.swift), dark only. Every color of the app lives in
  * this file and nowhere else (`pnpm check:da` enforces it). Names are the Swift
  * ones: Jeton (spacing, radius), Encre (ink), Surface, Arete, Police, Mouvement.
  */

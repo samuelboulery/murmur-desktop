@@ -24,7 +24,7 @@ for (const [name, handler] of Object.entries(pluginFixtures)) {
 /** Commands that reached the mock without a fixture, for tests to assert on. */
 const missing = new Set<string>();
 
-export interface MurmurMock {
+export interface KlythiMock {
   /** Sends a backend event, as Rust would: `emit("meetings-state", state)`. */
   emit: (event: string, payload?: unknown) => Promise<void>;
   /** Commands called without a fixture since load. */
@@ -33,7 +33,7 @@ export interface MurmurMock {
 
 declare global {
   interface Window {
-    murmurMock?: MurmurMock;
+    klythiMock?: KlythiMock;
   }
 }
 
@@ -74,7 +74,7 @@ export const installMock = () => {
     },
     { shouldMockEvents: true },
   );
-  window.murmurMock = {
+  window.klythiMock = {
     emit: (event, payload) => emit(event, payload),
     missing: () => [...missing].sort(),
   };

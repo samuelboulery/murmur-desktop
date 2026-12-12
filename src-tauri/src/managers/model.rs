@@ -16,14 +16,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 
-// murmur: also the text and voice models' downloader (`api::text_model`).
+// klythi: also the text and voice models' downloader (`api::text_model`).
 pub(crate) mod download;
 
 use download::{
     HttpDownloadOutcome, RateMeter, DOWNLOAD_STALL_TIMEOUT, PROGRESS_THROTTLE, PROGRESS_TICK,
 };
 
-/// Where a model comes from and how murmur obtains it: the routing discriminant
+/// Where a model comes from and how klythi obtains it: the routing discriminant
 /// for downloading and on-disk resolution.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub enum ModelSource {
@@ -314,7 +314,7 @@ pub struct DownloadProgress {
 }
 
 /// Return the active HF cache followed by the pre-v0.9.6 cache for portable
-/// upgrades, or by the user's shared cache for an installed murmur. Downloads still use `Cache::from_env()` and therefore only write
+/// upgrades, or by the user's shared cache for an installed klythi. Downloads still use `Cache::from_env()` and therefore only write
 /// to the active portable cache.
 fn hf_caches() -> Vec<Cache> {
     let current = Cache::from_env();
@@ -328,7 +328,7 @@ fn hf_caches() -> Vec<Cache> {
             caches.push(legacy);
         }
     } else {
-        // murmur: models are now kept in murmur's own folder (`HF_HOME`, set
+        // klythi: models are now kept in klythi's own folder (`HF_HOME`, set
         // at launch). The ones an earlier version put in the user's shared
         // Hugging Face cache are still found there, not downloaded again.
         let shared = Cache::default();
@@ -591,7 +591,7 @@ struct FileTransfer<'a> {
     progress: ProgressTarget,
 }
 
-/// Bridges hf-hub's async download progress to murmur's `model-download-progress`
+/// Bridges hf-hub's async download progress to klythi's `model-download-progress`
 /// event. hf-hub clones the reporter, so shared state lives behind an `Arc`.
 #[derive(Clone)]
 struct HfDownloadProgress {
@@ -1155,7 +1155,7 @@ impl ModelManager {
     }
 
     /// Re-run the local discovery scans (custom models dir + shared HF cache) so
-    /// models dropped in or downloaded outside murmur show up without a restart.
+    /// models dropped in or downloaded outside klythi show up without a restart.
     /// The merge is additive: only new ids are inserted, so existing entries keep
     /// their values — including runtime-probed capabilities from
     /// [`Self::set_runtime_capabilities`]. It then runs [`Self::update_download_status`],
@@ -1634,7 +1634,7 @@ impl ModelManager {
 
             // Probe GGUF headers for advertised capabilities so a dropped-in
             // model surfaces streaming / translation / languages just like a
-            // murmur-downloaded one. Legacy `.bin` files have no GGUF header, so
+            // klythi-downloaded one. Legacy `.bin` files have no GGUF header, so
             // they stay "unknown" until transcribe-cpp reconciles them at load.
             let probe = if is_gguf {
                 GgufHeaderProber.probe_file(&path)
@@ -1678,7 +1678,7 @@ impl ModelManager {
     }
 
     /// Discover transcribe-cpp-compatible GGUF models already present in the
-    /// shared Hugging Face cache, so models downloaded by murmur (or any other
+    /// shared Hugging Face cache, so models downloaded by klythi (or any other
     /// tool) appear in "Your Models" without re-downloading. Only architectures
     /// transcribe-cpp recognises are surfaced; arbitrary (e.g. LLM) GGUFs that
     /// share the cache are ignored.
@@ -2413,7 +2413,7 @@ impl ModelManager {
                     deleted = true;
                 }
             }
-            // Files already missing (e.g. removed outside murmur) is not a failure:
+            // Files already missing (e.g. removed outside klythi) is not a failure:
             // deleting is idempotent, so this still needs to fall through and clear
             // the stale "Downloaded" entry rather than erroring out and leaving it stuck.
             if !deleted {
@@ -2456,7 +2456,7 @@ impl ModelManager {
             deleted_something = true;
         }
 
-        // Files already missing (e.g. removed outside murmur) is not a failure:
+        // Files already missing (e.g. removed outside klythi) is not a failure:
         // deleting is idempotent, so this still needs to fall through and clear
         // the stale "Downloaded" entry rather than erroring out and leaving it stuck.
         if !deleted_something {

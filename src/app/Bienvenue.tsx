@@ -5,7 +5,7 @@ import { Bouton, Groupe, Icone } from "@/ui";
 import { BarreTitre } from "./BarreTitre";
 import { Fond } from "./Shell";
 
-const CLE = "murmur.bienvenue.vue";
+const CLE = "klythi.bienvenue.vue";
 
 /**
  * True once the welcome was read on this machine. Under the simulated
@@ -68,7 +68,7 @@ const Ligne = ({
 
 /**
  * First launch on Windows and Linux, which ask for no permission: says what
- * murmur listens to and that it stays on the machine, before anything is
+ * klythi listens to and that it stays on the machine, before anything is
  * recorded. The Mac says it on its permissions screen (`Autorisations`).
  */
 export const Bienvenue = ({ onTerminer }: { onTerminer: () => void }) => {

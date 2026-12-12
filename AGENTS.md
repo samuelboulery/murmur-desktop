@@ -4,13 +4,14 @@ Guidance for AI coding assistants working in this repository.
 
 ## What this is
 
-murmur: local dictation and meeting notes for Windows and macOS, one Tauri 2
+Klythi: local dictation and meeting notes for Windows and macOS, one Tauri 2
 app (Rust backend, React and TypeScript frontend). A fork of Handy 0.10.2; the
-macOS Swift app of the same name is the design reference and lives in another
-repository.
+macOS Swift app named murmur is the design reference and lives in another
+repository. Klythi was itself called murmur until version 1.0.0: the Git
+branch (`murmur`) and the repository (`murmur-desktop`) keep that name.
 
-- **Names**: Cargo package and binary `murmur` (`murmur.exe`), library
-  `murmur_lib`, identifier `fr.murmur.desktop`. Never `fr.murmur`: that is the
+- **Names**: shown as `Klythi`; Cargo package and binary `klythi` (`klythi.exe`), library
+  `klythi_lib`, identifier `app.klythi.desktop`. Never `fr.murmur`: that is the
   Swift app, whose identifier and folders this app must not share.
   `handy-keys`, `handy-recorder` and `@handy-computer/models` are real
   dependencies and keep their names.
@@ -25,10 +26,10 @@ repository.
 ## Layout
 
 ```
-crates/murmur-core    pure logic, no Tauri: library format (the Swift app's:
+crates/klythi-core    pure logic, no Tauri: library format (the Swift app's:
                       French JSON keys, same file names), voices, voiceprints,
                       modes, replacements, editing, detection, questions, export
-crates/murmur-voix    helper binary, the only one linking sherpa-onnx
+crates/klythi-voix    helper binary, the only one linking sherpa-onnx
                       (speaker turns and voiceprints); protocol in its README
 src-tauri/src
   api/<domain>.rs     every command of the contract, typed by specta,
@@ -38,7 +39,7 @@ src-tauri/src
   platform/           per-OS seams (who holds the microphone, foreground app,
                       selected text, window styles), Windows and macOS
   shortcut/           global shortcuts (dictation, modes, marker, notebook)
-  murmur_settings.rs  everything murmur adds to the settings, one struct
+  klythi_settings.rs  everything Klythi adds to the settings, one struct
 src
   styles/tokens.css   design tokens (dark only), the Swift app's Theme
   ui/                 primitives (Page, Carte, Rangee, Bouton, ...)
@@ -66,7 +67,7 @@ pnpm exec tsc --noEmit && pnpm lint && pnpm check:da && pnpm check:translations
 pnpm test:ui
 
 # Core
-cd crates/murmur-core && cargo fmt -- --check && cargo clippy --all-targets -- -D warnings && cargo test
+cd crates/klythi-core && cargo fmt -- --check && cargo clippy --all-targets -- -D warnings && cargo test
 
 # App
 cd src-tauri && CMAKE_POLICY_VERSION_MINIMUM=3.5 cargo test --lib
@@ -94,8 +95,8 @@ cd src-tauri && cargo clippy -- -D warnings && cargo fmt -- --check
   (`pnpm check:da`).
 - **Helper binaries** are staged, not committed: `llama-server` under
   `src-tauri/resources/llama/<target>/` by `node scripts/fetch-sidecars.mjs
---target <target>` (pinned in `scripts/sidecars.lock.json`), `murmur-voix`
-  under `src-tauri/resources/voix/`. Windows ARM64 ships the x64 `murmur-voix`
+--target <target>` (pinned in `scripts/sidecars.lock.json`), `klythi-voix`
+  under `src-tauri/resources/voix/`. Windows ARM64 ships the x64 `klythi-voix`
   and both llama builds (the ARM64 one crashes on some machines; the app falls
   back and remembers).
 - **Commits**: conventional prefixes (`feat:`, `fix:`, `docs:`, `refactor:`,
@@ -121,7 +122,7 @@ Debug page: `Ctrl+Shift+D` (`Cmd+Shift+D` on macOS).
 
 **Adding a new error:**
 
-1. Add a `NoticeCode` in `src-tauri/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or murmur can't do its job. **Warning** means the user got a result, but not the one they set up.
+1. Add a `NoticeCode` in `src-tauri/src/notices.rs`, with its level in `NoticeCode::level` and its title in `NoticeCode::tray_title`. **Error** means nothing came out, or Klythi can't do its job. **Warning** means the user got a result, but not the one they set up.
 2. Add the title as `errors.<name>Title` in `src/i18n/locales/fr/translation.json` and `en/translation.json` (`pnpm check:translations` fails otherwise). The `Title` suffix is what makes `build.rs` give the tray `strings.<name>_title`. A dictation title has to fit the overlay pill, at most 215px of 12px text.
 3. Map the code to its title and optional explanation in `NOTICE_DISPLAY` in `src/lib/notices.ts`. TypeScript won't compile until you do.
 4. Call `notices::raise` where the failure happens, and regenerate `bindings.ts`
@@ -137,7 +138,7 @@ notices::raise(
 **Rules:**
 
 - Rust sends codes, never display strings. Use `with_detail` for what only Rust knows, such as a model name or a raw error.
-- murmur keeps one notice per `NoticeSource`, and a newer one replaces it. A notice ends when its source next succeeds or when the user dismisses it in the footer. When a source next succeeds, call `notices::clear` before raising anything about that session, or the clear wipes the session's own notice.
-- A message from the frontend goes through `notify` in `stores/noticeStore.ts`, the app's only toast. Without a `key` it's a click's result and ends with its pop-up, such as a failed copy. With one it stays in the footer until dismissed or cleared, such as a file murmur can't read. It's text the frontend already translated, so it needs no `NoticeCode`, and it doesn't show in the tray.
+- Klythi keeps one notice per `NoticeSource`, and a newer one replaces it. A notice ends when its source next succeeds or when the user dismisses it in the footer. When a source next succeeds, call `notices::clear` before raising anything about that session, or the clear wipes the session's own notice.
+- A message from the frontend goes through `notify` in `stores/noticeStore.ts`, the app's only toast. Without a `key` it's a click's result and ends with its pop-up, such as a failed copy. With one it stays in the footer until dismissed or cleared, such as a file Klythi can't read. It's text the frontend already translated, so it needs no `NoticeCode`, and it doesn't show in the tray.
 - A dictation notice replaces the overlay, so call `raise` instead of hiding the overlay. If a newer session owns the overlay by then, call `raise_without_overlay`.
 - A raised notice pops up in the window as a toast. Its X dismisses the notice; otherwise the toast times out and the notice stays in the tray and footer, where the user can bring it back up. During onboarding it pops up below the top bar, and the footer lists it once onboarding ends. Only dictation notices show on the overlay.

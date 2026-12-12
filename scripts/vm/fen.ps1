@@ -1,4 +1,4 @@
-# usage: fen.ps1 [x y]... : clique aux points, puis note pendant 3 s les fenêtres de murmur.exe (titre, classe, cadre, visible) et la fenêtre au premier plan.
+# usage: fen.ps1 [x y]... : clique aux points, puis note pendant 3 s les fenêtres de klythi.exe (titre, classe, cadre, visible) et la fenêtre au premier plan.
 Add-Type -TypeDefinition @'
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public class Fen {
@@ -21,7 +21,7 @@ public class Fen {
 '@
 [Fen]::SetProcessDPIAware() | Out-Null
 $pids = New-Object 'System.Collections.Generic.HashSet[uint32]'
-Get-Process murmur -ErrorAction SilentlyContinue | ForEach-Object { [void]$pids.Add([uint32]$_.Id) }
+Get-Process klythi -ErrorAction SilentlyContinue | ForEach-Object { [void]$pids.Add([uint32]$_.Id) }
 $out = @("avant:") + [Fen]::Liste($pids)
 $i = 0
 while ($i -lt $args.Count) { [Fen]::Click([int]$args[$i], [int]$args[$i + 1]); $i += 2; if ($i -lt $args.Count) { Start-Sleep -Milliseconds 900 } }
@@ -30,4 +30,4 @@ foreach ($n in 1..15) {
   $out += "t=$($n * 200) premier plan: " + [Fen]::Desc([Fen]::GetForegroundWindow())
   $out += [Fen]::Liste($pids) | Where-Object { $_ -match '308|434|panneau|Panneau' -or $_ -match 'vis=True' }
 }
-$out | Out-File -Encoding utf8 C:\murmur-test\fen.txt
+$out | Out-File -Encoding utf8 C:\klythi-test\fen.txt

@@ -372,7 +372,7 @@ export const texteExporte = (id: string) =>
 
 /** `start_meeting`: the request is kept on `window` for a test to read. */
 export const demarrer = (request: unknown) => {
-  (window as unknown as { murmurDemarrage?: unknown }).murmurDemarrage =
+  (window as unknown as { klythiDemarrage?: unknown }).klythiDemarrage =
     request;
   return null;
 };

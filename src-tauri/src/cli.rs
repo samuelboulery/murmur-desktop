@@ -2,7 +2,7 @@ use clap::Parser;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug, Clone, Default)]
-#[command(name = "murmur", about = "murmur - Speech to Text")]
+#[command(name = "klythi", about = "Klythi - Speech to Text")]
 pub struct CliArgs {
     /// Start with the main window hidden
     #[arg(long)]
@@ -58,33 +58,33 @@ pub struct CliArgs {
     #[arg(long, value_name = "N")]
     pub repeat: Option<usize>,
 
-    /// murmur: transcribe the recording in this folder (`autres/*.wav`,
+    /// klythi: transcribe the recording in this folder (`autres/*.wav`,
     /// `moi/*.wav`) headlessly, save it to the meeting library and exit.
     #[arg(long, value_name = "DIR")]
     pub process_meeting: Option<PathBuf>,
 
-    /// murmur: record both meeting tracks for this many seconds (under
+    /// klythi: record both meeting tracks for this many seconds (under
     /// --meeting-root, or a temporary folder), print what each track holds
     /// and exit.
     #[arg(long, value_name = "SECONDS")]
     pub record_meeting: Option<u64>,
 
-    /// murmur: where --record-meeting writes its recording.
+    /// klythi: where --record-meeting writes its recording.
     #[arg(long, value_name = "DIR")]
     pub meeting_root: Option<PathBuf>,
 
-    /// murmur: with --record-meeting, record the computer's sound only and
+    /// klythi: with --record-meeting, record the computer's sound only and
     /// leave the microphone closed.
     #[arg(long)]
     pub skip_microphone: bool,
 
-    /// murmur: start the bundled text engine with this GGUF (default: the
+    /// klythi: start the bundled text engine with this GGUF (default: the
     /// chosen local model), ask one fixed question, print one JSON object
     /// (variant, load and answer times) and exit.
     #[arg(long, value_name = "GGUF", num_args = 0..=1)]
     pub text_model_check: Option<Option<PathBuf>>,
 
-    /// murmur: print as JSON what the system seams answer (microphone users,
+    /// klythi: print as JSON what the system seams answer (microphone users,
     /// foreground app, number of running apps, length of the selected text)
     /// and exit. Opens no device and no window.
     #[arg(long)]
@@ -102,10 +102,10 @@ mod tests {
     #[test]
     fn the_text_model_check_takes_an_optional_model() {
         let parse = |args: &[&str]| CliArgs::try_parse_from(args).unwrap().text_model_check;
-        assert_eq!(parse(&["murmur"]), None);
-        assert_eq!(parse(&["murmur", "--text-model-check"]), Some(None));
+        assert_eq!(parse(&["klythi"]), None);
+        assert_eq!(parse(&["klythi", "--text-model-check"]), Some(None));
         assert_eq!(
-            parse(&["murmur", "--text-model-check", "model.gguf"]),
+            parse(&["klythi", "--text-model-check", "model.gguf"]),
             Some(Some(PathBuf::from("model.gguf")))
         );
     }

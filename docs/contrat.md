@@ -1,7 +1,7 @@
-# murmur contract
+# Klythi contract
 
 Every command, type and event the screens need, in `src-tauri/src/api/`
-(one file per domain) and `src-tauri/src/murmur_settings.rs`, registered in
+(one file per domain) and `src-tauri/src/klythi_settings.rs`, registered in
 `specta_builder()` (`lib.rs`) and exported to `src/bindings.ts`. Bodies are
 stubs that return `ApiError { code: "not_implemented" }`. The Rust doc comments
 are the reference; this page is the map.
@@ -20,9 +20,9 @@ last stub is filled.
 | T | `text_model.rs`, `aux_models.rs` | llama-server, catalog, Ollama, downloads |
 | R | `recording.rs`, `windows.rs` (pastille, carnet), `platform/` | recording, pause, markers, notebook, call detection, window styles |
 | D | `dictation.rs`, `modes.rs`, `history.rs`, HUD in `windows.rs` | dictation, modes, history, HUD |
-| P | `voices.rs` | voice separation and memory, `murmur-voix`, titles, questions |
+| P | `voices.rs` | voice separation and memory, `klythi-voix`, titles, questions |
 | L | `library.rs`, `files.rs`, `export.rs` | library, editor, file queue, exports |
-| orchestrator | `settings.rs`, `lib.rs`, `murmur_settings.rs`, `Cargo.toml`, capabilities, main and panneau in `windows.rs` | wiring |
+| orchestrator | `settings.rs`, `lib.rs`, `klythi_settings.rs`, `Cargo.toml`, capabilities, main and panneau in `windows.rs` | wiring |
 
 Screens and windows: Dictations, Modes, Transcriptions, Meetings, Models,
 Settings (main window), HUD (`recording_overlay`), pastille, carnet, panneau.
@@ -44,10 +44,10 @@ fork return `Result<_, string>` and keep it until they are retired.
 
 ## Decisions
 
-1. **Library folder.** The Tauri app data folder of `fr.murmur.desktop` on
-   both systems: `%APPDATA%\fr.murmur.desktop\bibliotheque` on Windows (with
+1. **Library folder.** The Tauri app data folder of `app.klythi.desktop` on
+   both systems: `%APPDATA%\app.klythi.desktop\bibliotheque` on Windows (with
    `enregistrements`, `modeles`, `voix.empreintes` next to it),
-   `~/Library/Application Support/fr.murmur.desktop/` on macOS. No migration
+   `~/Library/Application Support/app.klythi.desktop/` on macOS. No migration
    from `fr.murmur.windows`: only test data ever lived there.
    Never `~/Library/Application Support/murmur` (the Swift app Sam uses every
    day), and never the Swift app's variables `MURMUR_BIBLIOTHEQUE`,
@@ -79,13 +79,13 @@ fork return `Result<_, string>` and keep it until they are retired.
 
 | Command | Does | Errors | Emits | Called from |
 | --- | --- | --- | --- | --- |
-| `get_murmur_settings() -> MurmurSettings` | reads | | | every screen |
-| `set_murmur_settings(settings) -> MurmurSettings` | checks, saves whole, returns as kept | `invalid_input` (first field refused) | `MurmurSettingsChanged`, `ModesChanged` | Settings, Modes, Models, Meetings |
+| `get_klythi_settings() -> KlythiSettings` | reads | | | every screen |
+| `set_klythi_settings(settings) -> KlythiSettings` | checks, saves whole, returns as kept | `invalid_input` (first field refused) | `KlythiSettingsChanged`, `ModesChanged` | Settings, Modes, Models, Meetings |
 
-Event `MurmurSettingsChanged { settings }`: after any write, including the
+Event `KlythiSettingsChanged { settings }`: after any write, including the
 ones commands make (modes, detection rules, pastille anchor).
 
-`MurmurSettings` (field `murmur` of `AppSettings`, `#[serde(default)]` on
+`KlythiSettings` (field `klythi` of `AppSettings`, `#[serde(default)]` on
 every struct, defaults from the Mac):
 
 | Field | Default |
@@ -180,7 +180,7 @@ Event `ModesChanged { modes, active_id }`. `AppRef { id, name }`: `id` is the
 lowercase executable on Windows (`outlook.exe`), the bundle id on macOS.
 
 A mode's `shortcut` is a global shortcut (binding id `mode:<id>`, in
-`shortcut/murmur.rs`), set at startup and after every change of the modes or
+`shortcut/klythi.rs`), set at startup and after every change of the modes or
 the settings, lifted by `suspend_all_bindings`. As on the Mac
 (`Coordinateur.basculer`): a press opens a dictation in that mode, the next
 press pastes it, whatever hold-or-toggle says; ignored while the text is
@@ -238,7 +238,7 @@ clicked). `CALL_APPS` and `BROWSERS`: Windows executables.
 | `get_pastille_state() -> PastilleState` | | | | pastille |
 | `set_pastille_collapsed(collapsed)` | recording, paused, marker only | | `PastilleState` | pastille |
 | `dismiss_pastille()` | puts away `ready`, `failed`, `to_transcribe` | | `PastilleState` | pastille |
-| `answer_meeting_proposal(answer)` | `record`, `ignore`, `always_for_app`, `never_for_app` | `invalid_input` | `PastilleState`, `MurmurSettingsChanged` | pastille |
+| `answer_meeting_proposal(answer)` | `record`, `ignore`, `always_for_app`, `never_for_app` | `invalid_input` | `PastilleState`, `KlythiSettingsChanged` | pastille |
 | `continue_meeting_recording()` | cancels the proposed end | `invalid_input` | `PastilleState` | pastille |
 | `process_meeting_job(id)` | queues a `pending` job, transcription only | `not_found` | `MeetingsState` | pastille, Meetings |
 
@@ -445,15 +445,15 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 
 ## Where the Mac was ambiguous, and the choice
 
-- Mode raw values are French on the Mac; murmur stores English snake_case,
+- Mode raw values are French on the Mac; Klythi stores English snake_case,
   and its own icon keys and English tint names.
 - The Mac's HUD has no locked state and shows no tint: `locked` kept (Handy
   has toggle), tint dropped.
 - The Mac's history records neither mode nor duration nor language, and is not
   paginated: added because the brief asks for them.
-- The Mac's notebook cannot edit or delete a line: neither can murmur's.
+- The Mac's notebook cannot edit or delete a line: neither can Klythi's.
 - The Mac's "Toujours" remembers a calendar series (calendar out of scope):
-  murmur remembers the app (`always_for_app`), plus `never_for_app`, as the
+  Klythi remembers the app (`always_for_app`), plus `never_for_app`, as the
   brief asks. The Mac's code says "Jamais par app".
 - The Mac has no trial and no download cancel: added per the brief.
 - The Mac's editor has no merge of two segments (only "Fusionner en phrases"
@@ -462,8 +462,8 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 - Several files dropped on the Mac make one multi-track project: `as_tracks`
   keeps it possible; the default of the screen is the queue, as the brief asks.
 - Export: the Mac's pdf and avid are left out; its speaker prefix has no
-  toggle, so murmur has none.
-- Undo on the Mac does not restore a summary rewritten by a rename: murmur
+  toggle, so Klythi has none.
+- Undo on the Mac does not restore a summary rewritten by a rename: Klythi
   snapshots it too.
 
 ## For the orchestrator
@@ -483,7 +483,7 @@ Panneau, as on the Mac: status (`HudState`, `MeetingsState`), meeting row
 - docx: needs a zip writer. `zip` is already in `Cargo.lock` (transitive), so
   a direct dependency adds no crate; `crc32fast` is there too for a stored
   zip written by hand.
-- Bundle: `llama-server` and `murmur-voix` as sidecars (`externalBin`).
+- Bundle: `llama-server` and `klythi-voix` as sidecars (`externalBin`).
 - `pnpm install --frozen-lockfile` fails on pnpm 11 with
   `ERR_PNPM_IGNORED_BUILDS` (esbuild); it wrote an untracked
   `pnpm-workspace.yaml` with `allowBuilds: esbuild: set this to true or false`

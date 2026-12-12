@@ -42,7 +42,7 @@ const STOP_WAIT: Duration = Duration::from_secs(5);
 /// How often the idle watcher looks at the clock.
 const WATCH_EVERY: Duration = Duration::from_secs(10);
 
-/// The engine builds murmur may ship, in the order they are tried.
+/// The engine builds klythi may ship, in the order they are tried.
 pub fn variants_for(os: &str, arch: &str) -> &'static [&'static str] {
     match (os, arch) {
         // The arm64 build first; the x64 one runs under emulation when the
@@ -77,7 +77,7 @@ pub fn server_args(port: u16, model: &Path) -> Vec<String> {
         "-m",
         &model.to_string_lossy(),
         "-c",
-        &murmur_core::text_models::CONTEXT_TOKENS.to_string(),
+        &klythi_core::text_models::CONTEXT_TOKENS.to_string(),
         "-ngl",
         "99",
         "--no-webui",
@@ -240,7 +240,7 @@ struct Inner {
 }
 
 /// The key the bundled server asks of every request, drawn once per run of
-/// murmur and handed to the server in its environment (`LLAMA_API_KEY`).
+/// klythi and handed to the server in its environment (`LLAMA_API_KEY`).
 /// The port is fixed and local: without the key, any other program of the
 /// machine could have the model read what it likes while it runs.
 pub fn api_key() -> &'static str {
@@ -261,7 +261,7 @@ pub struct Supervisor<H: Host> {
     turn: Mutex<()>,
     state: Mutex<TextServerState>,
     watching: AtomicBool,
-    /// Set by `close`: murmur is quitting, nothing starts any more.
+    /// Set by `close`: klythi is quitting, nothing starts any more.
     closing: AtomicBool,
 }
 
@@ -435,11 +435,11 @@ impl<H: Host> Supervisor<H> {
             if self.closing.load(Ordering::SeqCst) {
                 return Err(ApiError::new(
                     ApiErrorCode::Cancelled,
-                    "murmur is closing: the text engine does not start",
+                    "klythi is closing: the text engine does not start",
                 ));
             }
             let (variant, exe) = layout.pick(self.variants)?;
-            // A server left by a murmur killed outright holds the port.
+            // A server left by a klythi killed outright holds the port.
             stop_orphan(&self.host, &layout.pid_file());
             self.publish(TextServerState::Starting {
                 model: file_name(model),
@@ -492,7 +492,7 @@ impl<H: Host> Supervisor<H> {
                     self.stop_locked(inner);
                     return Err(ApiError::new(
                         ApiErrorCode::Cancelled,
-                        "murmur is closing: the text engine does not start",
+                        "klythi is closing: the text engine does not start",
                     ));
                 }
                 Err(NotReady::TimedOut) => {

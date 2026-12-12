@@ -2,7 +2,7 @@
 
 //! The text model behind the modes, the reports, the titles and the
 //! questions. Two sources (`TextModelSource`, kept in
-//! `MurmurSettings::text_model`):
+//! `KlythiSettings::text_model`):
 //! - `Local`: a GGUF model served by the bundled `llama-server` on
 //!   `127.0.0.1:LOCAL_PORT`, started at the first request and stopped after
 //!   `IDLE_STOP_SECS` without one, as on the Mac (`MoteurLocal`).
@@ -15,11 +15,11 @@
 //! `remote` reads as `Local`.
 //!
 //! The Mac has Apple Intelligence, the local model and Ollama, and defaults
-//! to Apple Intelligence; murmur has no Apple source and defaults to `Local`.
-//! The trial and the cancel of a download are murmur's own (the brief asks
+//! to Apple Intelligence; klythi has no Apple source and defaults to `Local`.
+//! The trial and the cancel of a download are klythi's own (the brief asks
 //! for them). `TextModelSettings::local_model` is a
 //! catalog file name or, as on the Mac, the absolute path of a `.gguf` the
-//! user picked (`set_murmur_settings` checks its `GGUF` magic). An Ollama
+//! user picked (`set_klythi_settings` checks its `GGUF` magic). An Ollama
 //! address that is not local (`localhost`, `127.0.0.1`, `::1`, `*.local`)
 //! gets the Mac's warning on screen: the text would leave the machine.
 
@@ -30,9 +30,9 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::time::Instant;
 
+use klythi_core::summary;
+use klythi_core::text_models::{strip_thinking, Engine, Model, CATALOG};
 use log::warn;
-use murmur_core::summary;
-use murmur_core::text_models::{strip_thinking, Engine, Model, CATALOG};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -55,7 +55,7 @@ pub const DEFAULT_LOCAL_MODEL: &str = "gemma-4-E2B-it-Q4_0.gguf";
 
 /// A downloadable GGUF model: file name (also its id), label, Hugging Face
 /// repository, size in bytes, sha256. The Mac's `MoteurLocal.catalogue`.
-// Kept for the test that holds it against `murmur_core::text_models::CATALOG`,
+// Kept for the test that holds it against `klythi_core::text_models::CATALOG`,
 // the one the app reads.
 #[cfg(test)]
 pub const LOCAL_CATALOG: &[(&str, &str, &str, u64, &str)] = &[
@@ -204,7 +204,7 @@ pub struct ModelDownload {
     pub status: DownloadStatus,
 }
 
-/// The answer of a trial. murmur's own: the Mac has none.
+/// The answer of a trial. klythi's own: the Mac has none.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct TextModelTest {
     pub answer: String,
@@ -239,7 +239,7 @@ pub(crate) fn server(app: &AppHandle) -> &'static Server {
 }
 
 /// Stops the bundled server. For the app's exit (`RunEvent::Exit`): without
-/// it the server outlives murmur until the next launch finds it.
+/// it the server outlives klythi until the next launch finds it.
 pub fn shutdown() {
     if let Some(server) = SERVER.get() {
         // Not `stop`: it waits for the request under way, minutes for a
@@ -248,7 +248,7 @@ pub fn shutdown() {
     }
 }
 
-/// Stops a `llama-server` left by a murmur that crashed or was killed: it
+/// Stops a `llama-server` left by a klythi that crashed or was killed: it
 /// would hold gigabytes until the next text request. For the launch, on a
 /// thread of its own (it waits for the process to end).
 pub fn stop_leftover_server(app: &AppHandle) {
@@ -306,7 +306,7 @@ pub(crate) fn local_target(
     settings: &AppSettings,
 ) -> ApiResult<(Layout, PathBuf)> {
     let layout = layout(app)?;
-    let model = local_model_path(&settings.murmur.text_model.local_model, &models_dir(app)?)
+    let model = local_model_path(&settings.klythi.text_model.local_model, &models_dir(app)?)
         .ok_or_else(|| {
             ApiError::new(
                 ApiErrorCode::NoTextModel,
@@ -320,7 +320,7 @@ pub(crate) fn local_target(
 /// Traitements.swift): 12 000 for the bundled engine, 40 000 for Ollama.
 /// For whoever cuts a long text in parts before `ask` (`summary::chunks`).
 pub fn input_limit(settings: &AppSettings) -> usize {
-    match settings.murmur.text_model.source {
+    match settings.klythi.text_model.source {
         TextModelSource::Local => Engine::Local.limit(),
         TextModelSource::Ollama => Engine::Ollama.limit(),
     }
@@ -334,7 +334,7 @@ fn problem(
     models: &Path,
     variants: &'static [&'static str],
 ) -> Option<TextModelProblem> {
-    let config = &settings.murmur.text_model;
+    let config = &settings.klythi.text_model;
     match config.source {
         TextModelSource::Local => {
             if layout.pick(variants).is_err() {
@@ -383,7 +383,7 @@ async fn blocking<T: Send + 'static>(
 #[specta::specta]
 pub fn get_text_model_status(app: AppHandle) -> ApiResult<TextModelStatus> {
     let settings = get_settings(&app);
-    let config = &settings.murmur.text_model;
+    let config = &settings.klythi.text_model;
     let model = match config.source {
         TextModelSource::Local => {
             let choice = config.local_model.trim();
@@ -411,7 +411,7 @@ pub fn get_text_model_status(app: AppHandle) -> ApiResult<TextModelStatus> {
 pub fn list_local_text_models(app: AppHandle) -> ApiResult<Vec<LocalTextModel>> {
     let models = models_dir(&app)?;
     let settings = get_settings(&app);
-    let selected = settings.murmur.text_model.local_model.trim();
+    let selected = settings.klythi.text_model.local_model.trim();
     Ok(CATALOG
         .iter()
         .map(|m| LocalTextModel {
@@ -568,7 +568,7 @@ pub(crate) fn ask_with(
             "nothing to process: no speech recognized",
         ));
     };
-    let config = &settings.murmur.text_model;
+    let config = &settings.klythi.text_model;
     let answer = match config.source {
         TextModelSource::Local => local(instructions, &text)?,
         TextModelSource::Ollama => client::ollama_chat(
@@ -588,10 +588,10 @@ pub(crate) fn ask_with(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use murmur_core::text_models::VOICE_MODELS;
+    use klythi_core::text_models::VOICE_MODELS;
 
     #[test]
-    fn the_contract_catalogs_are_murmur_cores() {
+    fn the_contract_catalogs_are_klythi_cores() {
         // Labels are the contract's own (English for the voice models).
         let key = |m: &Model| (m.id, m.repo, m.bytes, m.sha256);
         let contract = |c: &[(&'static str, &str, &'static str, u64, &'static str)]| {
@@ -626,7 +626,7 @@ mod tests {
 
     fn settings(source: TextModelSource) -> AppSettings {
         let mut settings = AppSettings::default();
-        settings.murmur.text_model.source = source;
+        settings.klythi.text_model.source = source;
         settings
     }
 
@@ -670,8 +670,8 @@ mod tests {
         let mut ollama = settings(TextModelSource::Ollama);
         let error = ask_with(&ollama, "i", "t", |_, _| panic!("not local")).unwrap_err();
         assert_eq!(error.code, ApiErrorCode::NoTextModel);
-        ollama.murmur.text_model.ollama_model = "a-model".into();
-        ollama.murmur.text_model.ollama_url = "ftp://elsewhere".into();
+        ollama.klythi.text_model.ollama_model = "a-model".into();
+        ollama.klythi.text_model.ollama_url = "ftp://elsewhere".into();
         let error = ask_with(&ollama, "i", "t", |_, _| panic!("not local")).unwrap_err();
         assert_eq!(error.code, ApiErrorCode::NoTextModel);
     }
@@ -697,14 +697,14 @@ mod tests {
             problem(&local, &layout, &models, MAC),
             Some(TextModelProblem::NotDownloaded)
         );
-        local.murmur.text_model.local_model = String::new();
+        local.klythi.text_model.local_model = String::new();
         assert_eq!(
             problem(&local, &layout, &models, MAC),
             Some(TextModelProblem::NoLocalModel)
         );
         std::fs::create_dir_all(&models).unwrap();
         std::fs::write(models.join(DEFAULT_LOCAL_MODEL), b"GGUF").unwrap();
-        local.murmur.text_model.local_model = DEFAULT_LOCAL_MODEL.into();
+        local.klythi.text_model.local_model = DEFAULT_LOCAL_MODEL.into();
         assert_eq!(problem(&local, &layout, &models, MAC), None);
 
         let mut ollama = settings(TextModelSource::Ollama);
@@ -712,8 +712,8 @@ mod tests {
             problem(&ollama, &layout, &models, MAC),
             Some(TextModelProblem::NoOllamaModel)
         );
-        ollama.murmur.text_model.ollama_model = "a-model".into();
-        ollama.murmur.text_model.ollama_url = "ftp://elsewhere".into();
+        ollama.klythi.text_model.ollama_model = "a-model".into();
+        ollama.klythi.text_model.ollama_url = "ftp://elsewhere".into();
         assert_eq!(
             problem(&ollama, &layout, &models, MAC),
             Some(TextModelProblem::BadOllamaUrl)

@@ -1,4 +1,4 @@
-//! murmur's own settings: the field `murmur` of `AppSettings`, read and
+//! klythi's own settings: the field `klythi` of `AppSettings`, read and
 //! written as a whole by `api::settings`. Every field has a default, so a
 //! store written by an older build still loads. Defaults follow the Mac
 //! (`Reglages.swift`, `VueReglages.swift`, `Reunion.swift`, `ModeleTexte.swift`,
@@ -18,7 +18,7 @@ use crate::api::windows::WindowFrame;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Type)]
 #[serde(default)]
-pub struct MurmurSettings {
+pub struct KlythiSettings {
     /// The dictation modes, in order (`api::modes`). Never empty once
     /// validated.
     pub modes: Vec<Mode>,
@@ -30,7 +30,7 @@ pub struct MurmurSettings {
     pub files: FileSettings,
 }
 
-impl Default for MurmurSettings {
+impl Default for KlythiSettings {
     fn default() -> Self {
         Self {
             modes: default_modes(),
@@ -124,7 +124,7 @@ impl Default for MeetingSettings {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(default)]
 pub struct TextModelSettings {
-    /// The Mac defaults to Apple Intelligence, which murmur does not have.
+    /// The Mac defaults to Apple Intelligence, which klythi does not have.
     pub source: TextModelSource,
     /// A file name of `LOCAL_CATALOG`, or the absolute path of a `.gguf`.
     pub local_model: String,
@@ -179,8 +179,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_store_without_murmur_fields_takes_the_defaults_of_the_mac() {
-        let settings: MurmurSettings =
+    fn a_store_without_klythi_fields_takes_the_defaults_of_the_mac() {
+        let settings: KlythiSettings =
             serde_json::from_str(r#"{"meeting":{"detect_calls":true}}"#).unwrap();
         assert!(settings.meeting.detect_calls);
         assert!(settings.meeting.process_after_stop && settings.meeting.recognize_voices);
