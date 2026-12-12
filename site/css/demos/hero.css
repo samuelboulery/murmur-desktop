@@ -1,0 +1,264 @@
+/* Démo « hero » : fausse fenêtre de message, touches, pastille d'écoute.
+   Classes d-hero-, variables de css/tokens.css seulement. */
+
+.d-hero {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  max-width: var(--largeur-demo);
+  margin-inline: auto;
+}
+
+.d-hero-scene {
+  --d-hero-pastille-h: 40px;
+  --d-hero-echelle: 0.36;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-large);
+  padding-bottom: calc(var(--d-hero-pastille-h) / 2);
+}
+
+@container (min-width: 480px) {
+  .d-hero-scene {
+    --d-hero-pastille-h: 56px;
+    --d-hero-echelle: 0.6;
+    gap: var(--espace-page);
+  }
+}
+
+/* ------------------------------------------------------------ Touches */
+.d-hero-touches {
+  align-self: flex-start;
+  font-size: 16px;
+}
+@container (min-width: 480px) {
+  .d-hero-touches {
+    font-size: 20px;
+  }
+}
+
+/* ------------------------------------------------------- Fausse fenêtre */
+.d-hero-fenetre {
+  border-radius: var(--rayon-fenetre);
+  border: 1px solid var(--arete-bandeau);
+  background:
+    linear-gradient(var(--surface-haute), var(--surface-haute)),
+    var(--fond-fenetre);
+  box-shadow: var(--ombre-fenetre);
+  overflow: hidden;
+}
+
+.d-hero-barre {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border-bottom: 1px solid var(--arete-filet);
+}
+.d-hero-ronds {
+  position: absolute;
+  left: 14px;
+  display: flex;
+  gap: var(--espace-petit);
+}
+.d-hero-ronds > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-piste);
+}
+.d-hero-titre {
+  font-size: var(--app-mention);
+  color: var(--encre-second);
+}
+
+.d-hero-contenu {
+  padding: var(--espace-large) var(--espace-large)
+    calc(var(--d-hero-pastille-h) / 2 + var(--espace-large));
+}
+@container (min-width: 480px) {
+  .d-hero-contenu {
+    padding-inline: var(--espace-page);
+  }
+}
+
+.d-hero-champ {
+  display: flex;
+  gap: var(--espace-petit);
+  min-height: 32px;
+  align-items: center;
+  border-bottom: 1px solid var(--arete-filet);
+  font-size: var(--app-second);
+  color: var(--encre-corps);
+}
+.d-hero-champ__libelle {
+  min-width: 3.4em;
+  color: var(--encre-second);
+}
+
+.d-hero-texte {
+  margin-top: var(--espace-large);
+  min-height: calc(3 * 1.5em);
+  font-size: var(--texte-corps);
+  line-height: 1.5;
+  color: var(--encre-titre);
+  text-wrap: pretty;
+}
+.d-hero-mots {
+  transition: opacity var(--duree-sortie) var(--ease-sortie);
+}
+.d-hero-mot {
+  color: var(--encre-second);
+  animation: k-ecran 120ms var(--ease-doux);
+}
+.d-hero-propre {
+  color: var(--encre-titre);
+  animation: k-ecran var(--duree-doux) var(--ease-doux);
+}
+.d-hero-texte[data-etat="sortie"] .d-hero-mots {
+  opacity: 0;
+}
+.d-hero-curseur {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  background: var(--encre-titre);
+  animation: k-curseur 1s steps(1) infinite;
+}
+
+/* ----------------------------------------------------------- Pastille */
+.d-hero-pastille {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--d-hero-pastille-h);
+  padding: 0 18px 0 16px;
+  border-radius: var(--rayon-plein);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface-taillee), var(--surface-taillee)) padding-box,
+    var(--arete-taillee) border-box;
+  box-shadow: var(--ombre-pastille);
+  font-size: var(--app-second);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--encre-second);
+}
+@container (min-width: 480px) {
+  .d-hero-pastille {
+    gap: var(--espace-moyen);
+    padding: 0 22px 0 20px;
+    font-size: var(--app-corps);
+  }
+}
+
+.d-hero-barres {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--d-hero-echelle) * 8px);
+  height: calc(56px * var(--d-hero-echelle));
+}
+.d-hero-barre-onde {
+  width: max(3px, calc(6px * var(--d-hero-echelle)));
+  border-radius: var(--rayon-plein);
+  background: var(--encre-titre);
+  height: max(
+    3px,
+    calc(
+      var(--d-hero-h) * 1px * var(--d-hero-echelle) *
+        (0.16 + 0.84 * var(--d-hero-niveau, 1))
+    )
+  );
+  transition:
+    height var(--duree-jauge) var(--ease-jauge),
+    background-color var(--duree-doux) var(--ease-doux);
+}
+.d-hero-barre-onde--centre {
+  background: var(--accent-obsidienne);
+}
+
+.d-hero-point,
+.d-hero-roue,
+.d-hero-duree {
+  display: none;
+}
+
+.d-hero-pastille[data-etat="ecoute"] .d-hero-point,
+.d-hero-pastille[data-etat="ecoute"] .d-hero-duree,
+.d-hero-pastille[data-etat="transcription"] .d-hero-roue {
+  display: inline-block;
+}
+.d-hero-pastille[data-etat="ecoute"],
+.d-hero-pastille[data-etat="transcription"] {
+  color: var(--encre-titre);
+}
+.d-hero-pastille[data-etat="ecoute"] .d-hero-barre-onde,
+.d-hero-pastille[data-etat="transcription"] .d-hero-barre-onde {
+  background: var(--ambre-repli);
+}
+/* Pendant l'onde, la hauteur suit le pas de 60 ms : la jauge reste vive. */
+.d-hero-pastille[data-etat="ecoute"] .d-hero-barre-onde {
+  transition:
+    height 120ms var(--ease-doux),
+    background-color var(--duree-doux) var(--ease-doux);
+}
+
+/* ------------------------------------------------------- Bouton pause */
+.d-hero-pied {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--espace-moyen);
+}
+.d-hero-pause {
+  width: 36px;
+  padding: 0;
+}
+.d-hero-pause .d-hero-icone {
+  width: 16px;
+  height: 16px;
+}
+.d-hero-pause[aria-pressed="false"] .d-hero-icone--lecture,
+.d-hero-pause[aria-pressed="true"] .d-hero-icone--pause {
+  display: none;
+}
+
+/* Animation arrêtée (bouton, survol, hors écran) : le curseur se fige aussi. */
+.d-hero--arret .d-hero-curseur,
+.d-hero--arret .d-hero-point {
+  animation-play-state: paused;
+}
+
+/* --------------------------------------------------- Mouvement réduit */
+.d-hero--fixe .d-hero-curseur {
+  display: none;
+}
+.d-hero--fixe *,
+.d-hero--fixe {
+  animation: none;
+  transition: none;
+}
+
+@media (forced-colors: active) {
+  .d-hero-fenetre {
+    border-color: CanvasText;
+  }
+  .d-hero-pastille {
+    background: Canvas;
+  }
+  .d-hero-barre-onde,
+  .d-hero-curseur {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .d-hero-pastille[data-etat="ecoute"] .d-hero-barre-onde {
+    background: Highlight;
+  }
+}
