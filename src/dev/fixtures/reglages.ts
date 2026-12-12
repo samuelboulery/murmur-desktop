@@ -24,7 +24,8 @@ export const settings: AppSettings = {
   selected_model: "canary-1b-v2",
   selected_language: "fr",
   spoken_languages: ["fr", "en"],
-  app_language: "fr",
+  // `?langue=en` shows the interface in English, as on a Mac set to English.
+  app_language: new URLSearchParams(location.search).get("langue") ?? "fr",
   bindings: {
     transcribe: binding("transcribe", "Transcribe", "ctrl+space"),
     cancel: binding("cancel", "Cancel", "escape"),

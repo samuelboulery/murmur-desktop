@@ -219,3 +219,46 @@ test("erreur de lecture : la phrase du code, et Réessayer", async ({
   await page.screenshot({ path: `${DOSSIER}/modes-erreur.png` });
   await reglesDA(page);
 });
+
+// A control never leaves its row, at the window's minimum width and in
+// English, whose help texts run longer (first launch on a Mac set to English).
+for (const { langue, largeur } of [
+  { langue: "fr", largeur: 1040 },
+  { langue: "fr", largeur: 896 },
+  { langue: "en", largeur: 1040 },
+  { langue: "en", largeur: 896 },
+]) {
+  test(`éditeur sans débordement, ${langue}, ${largeur} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: largeur, height: 700 });
+    await page.goto(`/?langue=${langue}`);
+    await expect(
+      page.locator('[data-coquille="barre-laterale"]'),
+    ).toBeVisible();
+    await allerA(page, "Modes");
+    await page.waitForTimeout(300);
+    const debords = await page.evaluate(() => {
+      const trouves: string[] = [];
+      const controles = document.querySelectorAll<HTMLElement>(
+        "main button, main input, main select, main textarea",
+      );
+      for (const el of Array.from(controles)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0) continue;
+        // The row's group card, or the page when the control is outside one.
+        const cadre = (
+          el.closest(".rounded-carte") ?? document.querySelector("main")!
+        ).getBoundingClientRect();
+        if (r.right > cadre.right + 0.5 || r.left < cadre.left - 0.5)
+          trouves.push(el.getAttribute("aria-label") ?? el.textContent ?? "");
+      }
+      return trouves;
+    });
+    await page.screenshot({
+      path: `${DOSSIER}/modes-editeur-${langue}-${largeur}.png`,
+      fullPage: true,
+    });
+    expect(debords, "contrôle hors de son cadre").toEqual([]);
+  });
+}
