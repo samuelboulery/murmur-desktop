@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tester murmur</title>
+<title>Tester Klythi</title>
 <style>
 /*
 VOICE: calme, précis, une recette lisible par quelqu'un qui n'a jamais vu l'app.
-IDEA: le carnet de recette de murmur, avec les couleurs obsidienne de l'app.
+IDEA: le carnet de recette de Klythi, avec les couleurs obsidienne de l'app.
 PICTURE: le parcours lui-même, étapes numérotées et état coché, avec la jauge d'avancement.
 COLOUR and TYPE: fond obsidienne la nuit, blanc le jour, un seul bleu (accent de l'app), police système comme l'app.
 LAYOUT: une colonne de lecture de 760px, onglets en haut, sommaire des sections au-dessus du parcours.
@@ -134,8 +134,8 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <a class="saut" href="#contenu">Aller au contenu</a>
 <header class="tete">
   <div class="col">
-    <p class="marque"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="var(--accent)"><rect x="2" y="8" width="2.4" height="6" rx="1.2"/><rect x="6.5" y="5" width="2.4" height="12" rx="1.2"/><rect x="11" y="2" width="2.4" height="18" rx="1.2"/><rect x="15.5" y="6" width="2.4" height="10" rx="1.2"/></g></svg>murmur, version de test</p>
-    <h1>Tester murmur</h1>
+    <p class="marque"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="var(--accent)"><rect x="2" y="8" width="2.4" height="6" rx="1.2"/><rect x="6.5" y="5" width="2.4" height="12" rx="1.2"/><rect x="11" y="2" width="2.4" height="18" rx="1.2"/><rect x="15.5" y="6" width="2.4" height="10" rx="1.2"/></g></svg>Klythi, version de test</p>
+    <h1>Tester Klythi</h1>
     <p class="chapo">Suivez le parcours étape par étape. Notez ce qui marche, signalez ce qui coince, proposez vos idées. Comptez deux à trois séances d'une heure, pas besoin de tout faire d'un coup : votre avancement est gardé.</p>
     <div class="reglage">
       <fieldset class="os" id="choix-os"><legend>Votre ordinateur</legend><div class="seg">
@@ -250,14 +250,14 @@ const SYS={win:{nom:"Windows",dicter:"Ctrl + Espace",alt:"Alt",cmd:"Ctrl",zone:"
            mac:{nom:"macOS",dicter:"Option + Espace",alt:"Option",cmd:"Cmd",zone:"dans la barre des menus, en haut à droite",editeur:"TextEdit"}};
 const SECTIONS=[
 {id:"demarrer",t:"Installer et démarrer",i:"Une seule fois, au début. Comptez un quart d'heure avec les téléchargements.",e:[
- {id:"inst-win",os:"win",t:"Installer murmur",f:"Lancez l'installeur reçu (le fichier qui finit par setup.exe). Windows affiche « Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ». L'installeur n'est pas encore signé, c'est attendu.",a:"L'installation se termine et murmur s'ouvre."},
- {id:"inst-mac",os:"mac",t:"Installer murmur",f:"Ouvrez le fichier .dmg reçu et glissez « murmur Tauri » dans Applications. Au premier lancement, macOS refuse de l'ouvrir : allez dans Réglages Système, Confidentialité et sécurité, puis cliquez sur « Ouvrir quand même » en bas de la page.",a:"murmur s'ouvre. Si macOS dit que l'app est endommagée, signalez-le et arrêtez-vous là."},
+ {id:"inst-win",os:"win",t:"Installer Klythi",f:"Lancez l'installeur reçu (le fichier qui finit par setup.exe). Windows affiche « Windows a protégé votre ordinateur » : cliquez sur « Informations complémentaires », puis sur « Exécuter quand même ». L'installeur n'est pas encore signé, c'est attendu.",a:"L'installation se termine et Klythi s'ouvre."},
+ {id:"inst-mac",os:"mac",t:"Installer Klythi",f:"Ouvrez le fichier .dmg reçu et glissez « Klythi » dans Applications. Au premier lancement, macOS refuse de l'ouvrir : allez dans Réglages Système, Confidentialité et sécurité, puis cliquez sur « Ouvrir quand même » en bas de la page.",a:"Klythi s'ouvre. Si macOS dit que l'app est endommagée, signalez-le et arrêtez-vous là."},
  {id:"fenetre",t:"Faire le tour de la fenêtre",f:"Cliquez sur chacune des six rubriques de la barre de gauche : Dictées, Modes, Transcriptions, Réunions, Réglages, Modèles.",a:"Chaque écran s'affiche en français, sans texte coupé ni message en anglais."},
  {id:"modele-transcription",t:"Télécharger le modèle qui entend",f:"Dans Dictées, un bandeau dit qu'aucun modèle n'est choisi. Suivez-le jusqu'à Modèles, téléchargez un modèle de transcription et choisissez-le.",a:"Le téléchargement avance, puis le bandeau de Dictées disparaît."},
  {id:"modele-voix",t:"Télécharger les voix des réunions",f:"Dans Modèles, section « Voix des réunions », téléchargez les deux modèles (36 Mo en tout).",a:"Les deux modèles apparaissent comme installés."},
  {id:"modele-texte",t:"Télécharger le modèle qui met en forme",f:"Dans Modèles, section « Résumé, titre et question », téléchargez Qwen3 (1,3 Go). Une fois fini, cliquez sur « Essayer ».",a:"Une réponse s'affiche en moins d'une minute."},
- {id:"perm-mac",os:"mac",t:"Accorder les autorisations",f:"À la première dictée, macOS demande l'accès au micro, puis à l'accessibilité (pour coller le texte). Acceptez les deux. Si rien ne se colle ensuite : Réglages Système, Confidentialité et sécurité, Accessibilité, cochez murmur Tauri.",a:"Les demandes arrivent au bon moment et on comprend à quoi elles servent."}]},
-{id:"dictee",t:"Dicter",i:"Le cœur de murmur. Ouvrez {editeur} avant de commencer.",e:[
+ {id:"perm-mac",os:"mac",t:"Accorder les autorisations",f:"À la première dictée, macOS demande l'accès au micro, puis à l'accessibilité (pour coller le texte). Acceptez les deux. Si rien ne se colle ensuite : Réglages Système, Confidentialité et sécurité, Accessibilité, cochez Klythi.",a:"Les demandes arrivent au bon moment et on comprend à quoi elles servent."}]},
+{id:"dictee",t:"Dicter",i:"Le cœur de Klythi. Ouvrez {editeur} avant de commencer.",e:[
  {id:"dic-base",t:"Dicter une phrase",f:"Cliquez dans un document vide. Maintenez {dicter}, dites une ou deux phrases, relâchez.",a:"Une petite fenêtre montre le niveau du micro et le temps, puis le texte se colle là où était le curseur."},
  {id:"dic-apps",t:"Dicter dans d'autres apps",f:"Refaites la même chose dans Word ou Pages, dans un champ de navigateur (un courriel, un formulaire) et dans une messagerie.",a:"Le texte se colle partout, sans caractère en trop."},
  {id:"dic-annuler",t:"Annuler une dictée",f:"Lancez une dictée, parlez, puis appuyez sur Échap avant de relâcher.",a:"Rien ne se colle."},
@@ -268,7 +268,7 @@ const SECTIONS=[
  {id:"mod-forme",t:"Dicter dans un mode",f:"Dans Modes, choisissez « Courriel », puis dictez quelques phrases. Recommencez avec « Message » et « Note ».",a:"Le texte collé est mis en forme (formules d'un courriel, puces d'une note) et garde votre sens."},
  {id:"mod-suivant",t:"Changer de mode en dictant",f:"Pendant une dictée, appuyez sur le raccourci « Mode suivant » indiqué dans Modes.",a:"La liste des modes s'affiche dans la petite fenêtre et le mode change."},
  {id:"mod-raccourci",t:"Donner un raccourci à un mode",f:"Dans Modes, donnez un raccourci à « Courriel ». Appuyez une fois pour dicter, une seconde fois pour coller. Retirez ensuite ce raccourci.",a:"Le raccourci marche. Une fois retiré, la touche retrouve son usage habituel."},
- {id:"mod-pris",t:"Choisir un raccourci déjà pris",f:"Essayez de donner à un mode le raccourci de la dictée ({dicter}).",a:"murmur refuse avec un message clair."},
+ {id:"mod-pris",t:"Choisir un raccourci déjà pris",f:"Essayez de donner à un mode le raccourci de la dictée ({dicter}).",a:"Klythi refuse avec un message clair."},
  {id:"mod-app",t:"Lier un mode à une app",f:"Liez un mode à une app, par exemple votre messagerie. Dictez dans cette app, puis dans une autre.",a:"Le mode se choisit seul dans l'app liée, et pas ailleurs."},
  {id:"mod-contexte",t:"Donner le contexte au modèle",f:"Activez « Donner le contexte au modèle » sur un mode. Sélectionnez le texte d'un courriel reçu, puis dictez une réponse.",a:"La réponse tient compte du texte sélectionné."}]},
 {id:"reunions",t:"Enregistrer une réunion",i:"Il faut une vraie visio (Teams, Zoom, Meet) avec au moins une autre personne. À défaut, une vidéo qui parle fait l'affaire pour les premières étapes.",e:[
@@ -277,10 +277,10 @@ const SECTIONS=[
  {id:"reu-pause",t:"Pause et reprise",f:"Mettez en pause une vingtaine de secondes, puis reprenez.",a:"À la réécoute, votre voix et celle des autres restent synchronisées."},
  {id:"reu-repere",t:"Poser un repère et prendre une note",f:"Pendant l'enregistrement, appuyez sur {alt} + M pour poser un repère, puis sur {alt} + N pour ouvrir le carnet et tapez une note.",a:"Le repère et la note se retrouvent dans la fiche de la réunion, à la bonne minute."},
  {id:"reu-arret",t:"Arrêter",f:"Arrêtez l'enregistrement et attendez.",a:"Transcription, voix et compte rendu s'enchaînent. La pastille annonce que c'est prêt et ouvre la fiche."},
- {id:"reu-detection",t:"Laisser murmur repérer la visio",f:"Activez la détection des appels dans Réglages, puis rejoignez une visio.",a:"La pastille propose d'enregistrer. « Toujours » et « Jamais » sont retenus la fois suivante."},
+ {id:"reu-detection",t:"Laisser Klythi repérer la visio",f:"Activez la détection des appels dans Réglages, puis rejoignez une visio.",a:"La pastille propose d'enregistrer. « Toujours » et « Jamais » sont retenus la fois suivante."},
  {id:"reu-fin",t:"Raccrocher",f:"Pendant un enregistrement, quittez la visio.",a:"Un compte à rebours s'affiche avant l'arrêt. « Continuer » l'annule."},
  {id:"reu-partage",t:"Partager son écran",f:"Pendant un enregistrement, partagez votre écran dans la visio et demandez aux autres ce qu'ils voient.",a:"Les autres ne voient pas la pastille."},
- {id:"reu-panneau",t:"Ouvrir le panneau",f:"Cliquez sur l'icône de murmur {zone}.",a:"Un panneau s'ouvre à côté, on peut y changer de mode. Un clic ailleurs le ferme."}]},
+ {id:"reu-panneau",t:"Ouvrir le panneau",f:"Cliquez sur l'icône de Klythi {zone}.",a:"Un panneau s'ouvre à côté, on peut y changer de mode. Un clic ailleurs le ferme."}]},
 {id:"voix",t:"Reconnaître les voix",i:"Après une réunion à plusieurs.",e:[
  {id:"voix-qui",t:"Qui parlait ?",f:"Dans la fiche de la réunion, ouvrez « Qui parlait ? » et cliquez sur « Écouter » à côté d'une voix. Donnez-lui un nom.",a:"On entend la bonne personne et son nom s'affiche dans la transcription."},
  {id:"voix-retour",t:"Retrouver une personne",f:"Enregistrez une autre réunion avec la même personne.",a:"Son nom revient tout seul."},
@@ -308,13 +308,13 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let os=LS.get("murmur-test-os","win");
-let etats=LS.get("murmur-test-etats",{});
+let os=LS.get("klythi-test-os",LS.get("murmur-test-os","win"));
+let etats=LS.get("klythi-test-etats",LS.get("murmur-test-etats",{}));
 let retours=[],progres=[],proprio=false,serveurOk=true;
 const nouvelId=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12));
-let moi=LS.get("murmur-test-id",null);if(!moi){moi=nouvelId();LS.set("murmur-test-id",moi)}
-let prenom=LS.get("murmur-test-prenom","");
-let cle=new URLSearchParams(location.search).get("cle")||LS.get("murmur-test-cle","");
+let moi=LS.get("klythi-test-id",LS.get("murmur-test-id",null));if(!moi){moi=nouvelId();LS.set("klythi-test-id",moi)}
+let prenom=LS.get("klythi-test-prenom",LS.get("murmur-test-prenom",""));
+let cle=new URLSearchParams(location.search).get("cle")||LS.get("klythi-test-cle",LS.get("murmur-test-cle",""));
 async function api(chemin,opt={}){const h={"content-type":"application/json"};if(cle)h["x-cle"]=cle;const r=await fetch("/api/"+chemin,{...opt,headers:h});if(!r.ok)throw new Error(String(r.status));return r.json()}
 const ETAPES=()=>SECTIONS.flatMap(s=>s.e.filter(e=>!e.os||e.os===os).map(e=>({...e,sec:s.id,secT:s.t})));
 const TOUTES=SECTIONS.flatMap(s=>s.e.map(e=>({...e,sec:s.id,secT:s.t})));
@@ -345,7 +345,7 @@ function rendreSelectEtape(){
 
 let progTimer=null;
 function sauverEtats(){
-  LS.set("murmur-test-etats",etats);
+  LS.set("klythi-test-etats",etats);
   clearTimeout(progTimer);
   progTimer=setTimeout(()=>{api("progression/"+moi,{method:"PUT",body:JSON.stringify({etats,systeme:os,prenom})}).catch(()=>bandeau("Votre avancement est gardé sur cet ordinateur, mais n'a pas pu être envoyé à Sam. Il partira au prochain changement."))},800);
 }
@@ -381,7 +381,7 @@ async function envoyer(ev){
   ev.preventDefault();
   const r=lireForm(),msg=$("#form-msg");
   if(!valider(r))return;
-  prenom=r.prenom;LS.set("murmur-test-prenom",prenom);
+  prenom=r.prenom;LS.set("klythi-test-prenom",prenom);
   const b=$("#envoyer");b.disabled=true;msg.textContent="Envoi en cours";
   try{
     const captures=[];const fs=[...$("#f-captures").files].slice(0,5);
@@ -439,7 +439,7 @@ function route(focus){
 
 document.addEventListener("change",ev=>{
   const t=ev.target;
-  if(t.name==="os"){os=t.value;LS.set("murmur-test-os",os);rendreParcours();rendreSelectEtape();sauverEtats();return}
+  if(t.name==="os"){os=t.value;LS.set("klythi-test-os",os);rendreParcours();rendreSelectEtape();sauverEtats();return}
   if(t.dataset.etape){etats[t.dataset.etape]=t.value;const li=$("#e-"+t.dataset.etape);li.dataset.etat=t.value;const b=li.querySelector("[data-signaler]:not([data-type])");if(b)b.hidden=t.value!=="ko";rendreJauge();
     const s=SECTIONS.find(x=>x.e.some(e=>e.id===t.dataset.etape));const es=s.e.filter(e=>!e.os||e.os===os);
     const lien=$(`#sommaire a[data-sec="${s.id}"] small`);if(lien)lien.textContent=es.filter(e=>etats[e.id]).length+"/"+es.length;
@@ -470,7 +470,7 @@ async function charger(){
 }
 $("#f-prenom").value=prenom;
 (async()=>{
-  if(cle){try{await api("suivi");proprio=true;LS.set("murmur-test-cle",cle);if(location.search){history.replaceState(null,"",location.pathname+location.hash)}}catch(e){proprio=false;cle="";LS.set("murmur-test-cle","")}}
+  if(cle){try{await api("suivi");proprio=true;LS.set("klythi-test-cle",cle);if(location.search){history.replaceState(null,"",location.pathname+location.hash)}}catch(e){proprio=false;cle="";LS.set("klythi-test-cle","")}}
   $("#onglet-suivi").hidden=!proprio;route(false);
   try{const p=await api("progression/"+moi);if(p&&p.etats){etats={...p.etats,...etats};rendreParcours();rendreSelectEtape()}}catch(e){}
   await charger();
