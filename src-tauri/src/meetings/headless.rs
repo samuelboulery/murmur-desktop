@@ -1,4 +1,4 @@
-//! murmur: the meetings from the command line, to check a build without a
+//! klythi: the meetings from the command line, to check a build without a
 //! window: `--record-meeting` records both tracks, `--process-meeting`
 //! transcribes a recording into the library. Each prints one JSON object and
 //! returns the process's exit code (0 ok, 1 failure, 2 bad input).
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
-use murmur_core::Library;
+use klythi_core::Library;
 use serde_json::json;
 use tauri::{AppHandle, Manager};
 
@@ -23,7 +23,7 @@ use crate::settings::get_settings;
 /// reports what each track holds.
 pub fn record(root: Option<&Path>, seconds: u64, skip_microphone: bool) -> i32 {
     let root = root.map_or_else(
-        || std::env::temp_dir().join("murmur-meeting-check"),
+        || std::env::temp_dir().join("klythi-meeting-check"),
         Path::to_path_buf,
     );
     let labels: &[&'static str] = if skip_microphone {
@@ -125,7 +125,7 @@ pub fn process(app: &AppHandle, dir: &Path, model: Option<&str>) -> i32 {
         Ok(_) => "separated".to_string(),
         Err(e) => e.to_string(),
     };
-    let memory = if settings.murmur.meeting.recognize_voices {
+    let memory = if settings.klythi.meeting.recognize_voices {
         voices::memory_path(app).ok()
     } else {
         None

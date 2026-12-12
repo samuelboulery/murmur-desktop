@@ -26,7 +26,7 @@ const FEED_SAMPLES: usize = 60 * 16_000;
 /// minute of audio.
 const SCORE_FRAMES: usize = 2_000;
 
-/// murmur: one stretch of speech in a long recording and what was said in it.
+/// klythi: one stretch of speech in a long recording and what was said in it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpokenSpan {
     /// In samples of 16 kHz audio.
@@ -35,7 +35,7 @@ pub struct SpokenSpan {
     pub text: String,
 }
 
-/// murmur: the speech of a recording, span by span.
+/// klythi: the speech of a recording, span by span.
 pub struct SpeechTranscription {
     pub spans: Vec<SpokenSpan>,
     /// The language it ran in.
@@ -156,7 +156,7 @@ impl TranscriptionManager {
         }))
     }
 
-    /// murmur: transcribe the speech of a recording that is mostly silence,
+    /// klythi: transcribe the speech of a recording that is mostly silence,
     /// such as one track of a meeting. The spans where a voice is heard are
     /// each decoded on their own, so silence is never decoded and every text
     /// keeps its place in the recording. Spans with no text are left out.
@@ -179,7 +179,7 @@ impl TranscriptionManager {
         self.transcribe_speech_with(audio, language, control, &|spans| spans)
     }
 
-    /// murmur: [`Self::transcribe_speech`], where `plan` turns the spans the
+    /// klythi: [`Self::transcribe_speech`], where `plan` turns the spans the
     /// voice detector found (in samples) into the units decoded, such as
     /// spans cut where the voice changes (`meetings::voices`). A unit outside
     /// the recording is dropped.

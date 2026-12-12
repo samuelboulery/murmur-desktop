@@ -6,7 +6,7 @@
 use std::future::Future;
 use std::time::Duration;
 
-use murmur_core::text_models::{strip_thinking, TEMPERATURE};
+use klythi_core::text_models::{strip_thinking, TEMPERATURE};
 use serde_json::{json, Value};
 
 use crate::api::text_model::REQUEST_TIMEOUT_SECS;

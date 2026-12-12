@@ -38,4 +38,4 @@ export const ouvrirGalerie = async (page: Page) => {
 
 /** Commands the screens called without a fixture (src/dev/fixtures). */
 export const commandesSansFixture = (page: Page) =>
-  page.evaluate(() => window.murmurMock?.missing() ?? ["mock absent"]);
+  page.evaluate(() => window.klythiMock?.missing() ?? ["mock absent"]);

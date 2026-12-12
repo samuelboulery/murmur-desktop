@@ -5,7 +5,7 @@ import {
   commands,
   events,
   type MeetingListItem,
-  type MurmurSettings,
+  type KlythiSettings,
 } from "@/bindings";
 import { useNavigation } from "@/app/navigation";
 import {
@@ -51,7 +51,7 @@ export const ListeReunions = () => {
   const [peuplee, setPeuplee] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [erreurAction, setErreurAction] = useState<string | null>(null);
-  const [reglages, setReglages] = useState<MurmurSettings | null>(null);
+  const [reglages, setReglages] = useState<KlythiSettings | null>(null);
   const [enregistrer, setEnregistrer] = useState(false);
   const [aRenommer, setARenommer] = useState<MeetingListItem | null>(null);
   const [aSupprimer, setASupprimer] = useState<MeetingListItem | null>(null);
@@ -80,13 +80,13 @@ export const ListeReunions = () => {
   }, [recharger, revision]);
 
   const lireReglages = useCallback(async () => {
-    const r = await appeler(commands.getMurmurSettings());
+    const r = await appeler(commands.getKlythiSettings());
     if (r.ok) setReglages(r.data);
     else setErreurAction(libelleErreur(t, r));
   }, [t]);
   useEffect(() => {
     void lireReglages();
-    const ecoute = events.murmurSettingsChanged.listen(
+    const ecoute = events.klythiSettingsChanged.listen(
       () => void lireReglages(),
     );
     return () => void ecoute.then((retirer) => retirer());
@@ -95,7 +95,7 @@ export const ListeReunions = () => {
   const proposerDetection = async () => {
     if (!reglages) return;
     const r = await appeler(
-      commands.setMurmurSettings({
+      commands.setKlythiSettings({
         ...reglages,
         meeting: { ...reglages.meeting, detect_calls: true },
       }),

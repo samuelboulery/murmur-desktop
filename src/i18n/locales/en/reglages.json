@@ -127,12 +127,12 @@
     },
     "session": {
       "titre": "Login",
-      "ouvrir": "Open murmur when you sign in"
+      "ouvrir": "Open Klythi when you sign in"
     },
     "permissions": {
       "titre": "Permissions",
       "micro": "Microphone",
-      "microAide": "Windows must let murmur listen to the microphone.",
+      "microAide": "Windows must let Klythi listen to the microphone.",
       "verifier": "Check permissions…",
       "accordee": "The microphone is allowed.",
       "refusee": "The microphone is denied: the Windows privacy settings open.",
@@ -143,7 +143,7 @@
     "titre": "Keyboard",
     "note": "Click a shortcut, then type the key or combination. Escape cancels.",
     "dicter": "Dictate",
-    "dicterAide": "murmur keeps the combination: the app you are using does not receive it.",
+    "dicterAide": "Klythi keeps the combination: the app you are using does not receive it.",
     "declenchement": "Trigger",
     "declenchementAide": "Escape cancels a dictation in progress, in every mode.",
     "modes": {
@@ -310,14 +310,14 @@
       "cpu": "Processor"
     },
     "icone": "Icon in the system tray",
-    "iconeAide": "Without it, closing the window quits murmur."
+    "iconeAide": "Without it, closing the window quits Klythi."
   },
   "apropos": {
-    "titre": "murmur",
+    "titre": "Klythi",
     "version": "Version",
     "versionEchec": "The version could not be read.",
     "credit": "Built from Handy",
-    "creditAide": "murmur is an adaptation of Handy, a free local dictation project.",
+    "creditAide": "Klythi is an adaptation of Handy, a free local dictation project.",
     "projet": "View the project",
     "licences": "Licenses",
     "licencesAide": "Handy is under the MIT license. Models keep their own license.",
@@ -327,19 +327,19 @@
   "accueil": {
     "permissions": {
       "legende": "First launch",
-      "titre": "Allow murmur",
-      "texte": "macOS asks for your consent before murmur listens and types. Nothing leaves this Mac.",
+      "titre": "Allow Klythi",
+      "texte": "macOS asks for your consent before Klythi listens and types. Nothing leaves this Mac.",
       "necessaires": "To dictate",
       "facultatives": "For meetings",
       "micro": "Microphone",
       "microAide": "To hear your voice.",
-      "microRefuse": "Denied. Turn murmur on in System Settings, Privacy & Security, Microphone.",
+      "microRefuse": "Denied. Turn Klythi on in System Settings, Privacy & Security, Microphone.",
       "accessibilite": "Accessibility",
       "accessibiliteAide": "To read your shortcut and type the text into the app you are using.",
-      "accessibiliteAttente": "Turn murmur on in System Settings, Privacy & Security, Accessibility.",
+      "accessibiliteAttente": "Turn Klythi on in System Settings, Privacy & Security, Accessibility.",
       "sonSysteme": "Other apps' sound",
       "sonSystemeAide": "To record the people you talk with. macOS will ask at the first recording.",
-      "sonSystemeRefuse": "Denied. Only your microphone will be recorded. Turn murmur on in System Settings, Privacy & Security, System Audio Recording.",
+      "sonSystemeRefuse": "Denied. Only your microphone will be recorded. Turn Klythi on in System Settings, Privacy & Security, System Audio Recording.",
       "autoriser": "Allow…",
       "ouvrir": "Open Settings",
       "accordee": "Allowed",
@@ -386,7 +386,7 @@
     },
     "retour": "Back",
     "plusTard": "Later",
-    "ouvrir": "Open murmur",
+    "ouvrir": "Open Klythi",
     "remplacer": {
       "titre": "Choose another model",
       "texte": "The model in use is no longer supported. Pick one: it will be downloaded, then used."
@@ -396,21 +396,21 @@
       "model": "Model",
       "shortcut": "Shortcut"
     },
-    "bienvenue": "Welcome to murmur",
+    "bienvenue": "Welcome to Klythi",
     "etapeSur": "Step {{n}} of {{total}}: {{nom}}",
     "terminerEchec": "The first launch could not finish: {{message}}",
     "premier": {
       "legende": "First launch",
-      "titre": "Welcome to murmur",
-      "texte": "murmur writes what you dictate and takes the notes of your meetings. Everything happens on this computer.",
-      "ecoute": "What murmur listens to",
+      "titre": "Welcome to Klythi",
+      "texte": "Klythi writes what you dictate and takes the notes of your meetings. Everything happens on this computer.",
+      "ecoute": "What Klythi listens to",
       "micro": "Your microphone",
       "microAide": "Only during a dictation or while a meeting is recorded. It is closed the rest of the time.",
       "son": "The sound of other apps",
       "sonAide": "Only while a meeting is recorded, to hear the other participants. Tell them before you record.",
-      "garde": "What murmur keeps",
+      "garde": "What Klythi keeps",
       "local": "On this computer",
-      "localAide": "Audio, transcripts and recognized voices stay in murmur's folder. Nothing is sent.",
+      "localAide": "Audio, transcripts and recognized voices stay in Klythi's folder. Nothing is sent.",
       "modeles": "Models to download",
       "modelesAide": "Transcription and summaries run here, with models downloaded once from the Models section.",
       "continuer": "Get started"

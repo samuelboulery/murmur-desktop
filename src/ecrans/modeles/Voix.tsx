@@ -8,7 +8,7 @@ import {
   type VoicesStatus,
 } from "@/bindings";
 import { libelleErreur } from "@/ecrans/reglages/erreur";
-import { useMurmur } from "@/ecrans/reglages/useMurmur";
+import { useKlythi } from "@/ecrans/reglages/useKlythi";
 import {
   Bandeau,
   BarreDouce,
@@ -24,7 +24,7 @@ import { useTelechargements } from "./telechargements";
 /** The two voice models, and the people the meetings learned to recognise. */
 export const Voix = () => {
   const { t, i18n } = useTranslation("modeles");
-  const { reglages, modifier } = useMurmur();
+  const { reglages, modifier } = useKlythi();
   const [statut, setStatut] = useState<VoicesStatus | null>(null);
   const [modeles, setModeles] = useState<AuxModel[]>([]);
   const [personnes, setPersonnes] = useState<KnownPerson[]>([]);

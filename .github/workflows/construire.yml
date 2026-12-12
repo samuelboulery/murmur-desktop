@@ -1,6 +1,6 @@
 name: construire
 
-# Construit à la main les installeurs de murmur, sans signature :
+# Construit à la main les installeurs de klythi, sans signature :
 # Windows x64 et ARM64 (NSIS, et le paquet MSIX du Microsoft Store),
 # macOS Apple Silicon (dmg).
 # Recette Windows ARM64 : scripts/vm/README.md. Aucun secret n'est lu.
@@ -67,15 +67,15 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          # win-arm64 prépare aussi murmur-voix en x64 (le lien statique ARM64 échoue)
+          # win-arm64 prépare aussi klythi-voix en x64 (le lien statique ARM64 échoue)
           targets: ${{ matrix.id == 'win-arm64' && 'aarch64-pc-windows-msvc,x86_64-pc-windows-msvc' || '' }}
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
             src-tauri
-            crates/murmur-voix
-            crates/murmur-core
+            crates/klythi-voix
+            crates/klythi-core
           key: ${{ matrix.id }}
 
       - name: Dépendances du front
@@ -114,8 +114,8 @@ jobs:
             if (-not $omp) { throw "OpenMP introuvable sous $dir" }
             $dirs = "$($crt.FullName);$($omp.FullName)"
           }
-          Add-Content $env:GITHUB_ENV "MURMUR_VC_REDIST_DIRS=$dirs"
-          Add-Content $env:GITHUB_ENV "MURMUR_VS_ROOT=$vs"
+          Add-Content $env:GITHUB_ENV "KLYTHI_VC_REDIST_DIRS=$dirs"
+          Add-Content $env:GITHUB_ENV "KLYTHI_VS_ROOT=$vs"
 
       # La même action que Handy : elle prend le SDK chez LunarG et le garde en cache
       # (Chocolatey a répondu 504 au premier essai).
@@ -136,10 +136,10 @@ jobs:
           $prefix = "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows" -replace '\\','/'
           Add-Content $env:GITHUB_ENV "CMAKE_PREFIX_PATH=$prefix"
 
-      - name: murmur-voix x64 (Windows x64)
+      - name: klythi-voix x64 (Windows x64)
         if: matrix.id == 'win-x64'
         shell: bash
-        working-directory: crates/murmur-voix
+        working-directory: crates/klythi-voix
         run: |
           set -euo pipefail
           # Le cache Rust rend le dossier des bibliothèques sherpa-onnx vidé : le script
@@ -148,17 +148,17 @@ jobs:
           cargo clean --release -p sherpa-onnx-sys
           cargo build --release --locked
           mkdir -p ../../src-tauri/resources/voix
-          cp target/release/murmur-voix.exe ../../src-tauri/resources/voix/
+          cp target/release/klythi-voix.exe ../../src-tauri/resources/voix/
 
       # Hôte ARM64, cible x64. Sans environnement MSVC, rustc prend le link.exe de Git
       # (coreutils) : on cherche un vcvars dont le premier link.exe est celui de MSVC.
-      - name: murmur-voix x64 émulé (Windows ARM64)
+      - name: klythi-voix x64 émulé (Windows ARM64)
         if: matrix.id == 'win-arm64'
         shell: pwsh
-        working-directory: crates/murmur-voix
+        working-directory: crates/klythi-voix
         run: |
           $ErrorActionPreference = 'Stop'
-          $vs = $env:MURMUR_VS_ROOT
+          $vs = $env:KLYTHI_VS_ROOT
           $ok = $null
           foreach ($nom in @('vcvarsarm64_amd64.bat', 'vcvars64.bat')) {
             $bat = Join-Path $vs "VC\Auxiliary\Build\$nom"
@@ -173,9 +173,9 @@ jobs:
           Remove-Item -Recurse -Force target\sherpa-onnx-prebuilt -ErrorAction SilentlyContinue
           cargo clean --release --target x86_64-pc-windows-msvc -p sherpa-onnx-sys
           cmd /c "`"$ok`" >nul && cargo build --release --locked --target x86_64-pc-windows-msvc"
-          if ($LASTEXITCODE -ne 0) { throw "cargo build murmur-voix x64 a échoué" }
+          if ($LASTEXITCODE -ne 0) { throw "cargo build klythi-voix x64 a échoué" }
           New-Item -ItemType Directory -Force ..\..\src-tauri\resources\voix | Out-Null
-          Copy-Item target\x86_64-pc-windows-msvc\release\murmur-voix.exe ..\..\src-tauri\resources\voix\
+          Copy-Item target\x86_64-pc-windows-msvc\release\klythi-voix.exe ..\..\src-tauri\resources\voix\
 
       # Recette de scripts/vm/env.cmd : clang-cl + Ninja, ggml refuse MSVC en ARM
       - name: Environnement clang-cl (Windows ARM64)
@@ -183,7 +183,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $vs = $env:MURMUR_VS_ROOT
+          $vs = $env:KLYTHI_VS_ROOT
           # importe l'environnement de vcvarsarm64 dans les étapes suivantes
           $bat = Join-Path $vs "VC\Auxiliary\Build\vcvarsarm64.bat"
           cmd /c "`"$bat`" >nul && set" | ForEach-Object {
@@ -229,19 +229,19 @@ jobs:
         shell: pwsh
         env:
           CIBLE: ${{ matrix.id }}
-          MSIX_NAME: ${{ vars.MSIX_NAME || 'fr.murmur.desktop' }}
-          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=murmur' }}
-          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'murmur' }}
+          MSIX_NAME: ${{ vars.MSIX_NAME || 'app.klythi.desktop' }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=klythi' }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME || 'klythi' }}
         run: |
           $arch = if ($env:CIBLE -eq 'win-arm64') { 'arm64' } else { 'x64' }
           ./scripts/msix/empaqueter.ps1 -Arch $arch -Name $env:MSIX_NAME `
             -Publisher $env:MSIX_PUBLISHER -PublisherDisplayName $env:MSIX_PUBLISHER_DISPLAY_NAME
 
       # ---------- macOS ----------
-      - name: murmur-voix (macOS)
+      - name: klythi-voix (macOS)
         if: runner.os == 'macOS'
         shell: bash
-        working-directory: crates/murmur-voix
+        working-directory: crates/klythi-voix
         run: |
           set -euo pipefail
           # Le cache Rust rend le dossier des bibliothèques sherpa-onnx vidé : le script
@@ -250,24 +250,23 @@ jobs:
           cargo clean --release -p sherpa-onnx-sys
           cargo build --release --locked
           mkdir -p ../../src-tauri/resources/voix
-          cp target/release/murmur-voix ../../src-tauri/resources/voix/
-          chmod +x ../../src-tauri/resources/voix/murmur-voix
+          cp target/release/klythi-voix ../../src-tauri/resources/voix/
+          chmod +x ../../src-tauri/resources/voix/klythi-voix
 
-      # productName distinct : l'app Swift murmur.app (fr.murmur) reste intacte dans /Applications.
-      # mainBinaryName garde l'exécutable "murmur", l'identifiant fr.murmur.desktop ne change pas.
+      # L'app Swift murmur.app (fr.murmur) n'est pas touchée : nom, exécutable et
+      # identifiant (app.klythi.desktop) sont tous différents.
       - name: Image disque (macOS)
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          pnpm tauri build --bundles dmg \
-            --config '{"productName":"murmur Tauri","mainBinaryName":"murmur"}'
+          pnpm tauri build --bundles dmg
 
       # ---------- Artefacts ----------
       - name: Artefact (Windows)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: murmur-${{ matrix.id }}
+          name: klythi-${{ matrix.id }}
           path: src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
           retention-days: 14
@@ -276,7 +275,7 @@ jobs:
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
-          name: murmur-${{ matrix.id }}-msix
+          name: klythi-${{ matrix.id }}-msix
           path: src-tauri/target/release/bundle/msix/*.msix
           if-no-files-found: error
           retention-days: 14
@@ -285,7 +284,7 @@ jobs:
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
-          name: murmur-${{ matrix.id }}
+          name: klythi-${{ matrix.id }}
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14

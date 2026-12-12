@@ -376,7 +376,7 @@ fn ensure(app: &AppHandle, label: &str) -> ApiResult<WebviewWindow> {
     }
     let url = WebviewUrl::App(format!("index.html?fenetre={label}").into());
     let mut builder = WebviewWindowBuilder::new(app, label, url)
-        .title("murmur")
+        .title("Klythi")
         .decorations(false)
         .transparent(true)
         .always_on_top(true)
@@ -413,7 +413,7 @@ fn ensure(app: &AppHandle, label: &str) -> ApiResult<WebviewWindow> {
         other => {
             return Err(ApiError::new(
                 ApiErrorCode::InvalidInput,
-                format!("{other} is not a window murmur creates here"),
+                format!("{other} is not a window klythi creates here"),
             ))
         }
     };
@@ -451,7 +451,7 @@ fn hide(window: &WebviewWindow) {
 
 fn anchor(app: &AppHandle) -> PastilleAnchor {
     crate::settings::get_settings(app)
-        .murmur
+        .klythi
         .meeting
         .pastille_anchor
 }
@@ -501,7 +501,7 @@ fn place_pastille(
 
 fn place_carnet(app: &AppHandle, carnet: &WebviewWindow, pastille: Option<Rect>) {
     let kept = crate::settings::get_settings(app)
-        .murmur
+        .klythi
         .meeting
         .carnet_frame;
     let all = screens(app);
@@ -752,7 +752,7 @@ pub async fn open_window(app: AppHandle, window: AppWindow) -> ApiResult<()> {
         AppWindow::Main => open_main_window(app, None).await,
         AppWindow::Hud | AppWindow::Pastille => Err(ApiError::new(
             ApiErrorCode::InvalidInput,
-            "This window is shown by murmur itself",
+            "This window is shown by klythi itself",
         )),
         AppWindow::Carnet => {
             recording::set_notebook_open(&app, true)?;
@@ -809,7 +809,7 @@ pub async fn close_window(app: AppHandle, window: AppWindow) -> ApiResult<()> {
 /// The pastille was dropped after a drag: it snaps to the nearest anchor
 /// (thirds across, halves down, as on the Mac), which is saved in
 /// `MeetingSettings::pastille_anchor` and returned. Emits
-/// `MurmurSettingsChanged`.
+/// `KlythiSettingsChanged`.
 #[tauri::command]
 #[specta::specta]
 pub async fn pastille_drag_ended(app: AppHandle) -> ApiResult<PastilleAnchor> {

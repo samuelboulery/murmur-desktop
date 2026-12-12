@@ -156,7 +156,7 @@ pub enum OverlayStyle {
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ModelUnloadTimeout {
-    // murmur: the model stays loaded. A reload costs one to four seconds on
+    // klythi: the model stays loaded. A reload costs one to four seconds on
     // the next dictation; the weights are memory-mapped, so the system can
     // still reclaim them under pressure.
     #[default]
@@ -244,7 +244,7 @@ pub enum RecordingRetentionPeriod {
 pub enum KeyboardImplementation {
     Tauri,
     HandyKeys,
-    /// No built-in global shortcuts; trigger murmur via CLI flags or signals
+    /// No built-in global shortcuts; trigger klythi via CLI flags or signals
     /// (e.g. from a Wayland compositor keybinding).
     None,
 }
@@ -261,7 +261,7 @@ impl Default for KeyboardImplementation {
 impl Default for PasteMethod {
     fn default() -> Self {
         // Default to CtrlV for macOS and Windows. On Linux, Shift+Insert pastes in
-        // terminals and GUI apps alike (murmur also puts the text on the primary
+        // terminals and GUI apps alike (klythi also puts the text on the primary
         // selection, which terminals read), and unlike Direct typing it doesn't
         // depend on the keyboard layout.
         #[cfg(target_os = "linux")]
@@ -322,7 +322,7 @@ impl SoundTheme {
 }
 
 /// UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
-/// and `Dark` force one of the two palettes murmur already ships.
+/// and `Dark` force one of the two palettes klythi already ships.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum Theme {
@@ -360,7 +360,7 @@ pub enum VadBackend {
     Earshot,
 }
 
-/// When murmur's spoken-language detector picks the language for Auto.
+/// When klythi's spoken-language detector picks the language for Auto.
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum LanguageDetectionMode {
@@ -481,22 +481,22 @@ pub struct AppSettings {
     /// "from becomes to" rules applied to every transcription, in order.
     #[serde(default)]
     pub text_replacements: Vec<TextReplacement>,
-    /// murmur: the form of a meeting's summary, one of murmur-core's
+    /// klythi: the form of a meeting's summary, one of klythi-core's
     /// templates (`decisions`, `general`, `equipe`, `entretien`, `cours`).
     #[serde(default = "default_meeting_template")]
     pub meeting_template: String,
-    /// murmur: folder each meeting's Markdown report is written to. `None`:
+    /// klythi: folder each meeting's Markdown report is written to. `None`:
     /// no file is written.
     #[serde(default)]
     pub meeting_notes_dir: Option<String>,
-    /// murmur: summarize a meeting as soon as it is transcribed, when a text
+    /// klythi: summarize a meeting as soon as it is transcribed, when a text
     /// model is set up.
     #[serde(default = "default_meeting_auto_summary")]
     pub meeting_auto_summary: bool,
-    /// murmur's own settings, read and written whole through
-    /// `api::settings` (`get_murmur_settings`, `set_murmur_settings`).
+    /// klythi's own settings, read and written whole through
+    /// `api::settings` (`get_klythi_settings`, `set_klythi_settings`).
     #[serde(default)]
-    pub murmur: crate::murmur_settings::MurmurSettings,
+    pub klythi: crate::klythi_settings::KlythiSettings,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -591,7 +591,7 @@ pub struct AppSettings {
     /// decides whether silence is dropped from recordings.
     #[serde(default = "default_long_form_chunking")]
     pub long_form_chunking: bool,
-    /// murmur: also cut a dictation at its short pauses and decode each chunk
+    /// klythi: also cut a dictation at its short pauses and decode each chunk
     /// while the key is still held, so less is left to decode at release.
     /// Needs `long_form_chunking`. Off: every chunk keeps up to 40 s of context.
     #[serde(default = "default_eager_chunks")]
@@ -726,7 +726,7 @@ fn default_paste_delay_ms() -> u64 {
 }
 
 fn default_paste_delay_after_ms() -> u64 {
-    // Linux apps fetch the pasted text from murmur only when they handle the
+    // Linux apps fetch the pasted text from klythi only when they handle the
     // key, so restoring the old clipboard too soon pastes the old content
     // (#502). Only new installs get this; existing settings keep their value.
     #[cfg(target_os = "linux")]
@@ -1130,7 +1130,7 @@ pub fn get_default_settings() -> AppSettings {
         language_detection: LanguageDetectionMode::default(),
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
-        murmur: crate::murmur_settings::MurmurSettings::default(),
+        klythi: crate::klythi_settings::KlythiSettings::default(),
     }
 }
 
@@ -1228,7 +1228,7 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
     }
 
     // Handy's post-processing sends the dictation to an online service.
-    // murmur's modes replaced it and nothing leaves the machine: a store
+    // klythi's modes replaced it and nothing leaves the machine: a store
     // that had it on is read as off, whatever it says.
     if settings.post_process_enabled {
         settings.post_process_enabled = false;
@@ -1528,12 +1528,12 @@ fn self_update_possible() -> bool {
     true
 }
 
-/// murmur: this fork must never update itself to an official Handy release.
+/// klythi: this fork must never update itself to an official Handy release.
 /// Flip only once the fork has its own update endpoint and signing key.
 const FORK_UPDATES_DISABLED: bool = true;
 
 /// Update checks are forced off (without touching the persisted setting) when
-/// `MURMUR_DISABLE_UPDATER` is set, e.g. by the Nix package, since self-update
+/// `KLYTHI_DISABLE_UPDATER` is set, e.g. by the Nix package, since self-update
 /// can't work against an immutable /nix/store install — or when this build
 /// cannot install its own update (see `linux_self_update_possible`).
 pub fn update_checks_forced_disabled() -> bool {
@@ -1541,13 +1541,13 @@ pub fn update_checks_forced_disabled() -> bool {
     static IS_UPDATER_DISABLED: OnceLock<bool> = OnceLock::new();
     *IS_UPDATER_DISABLED.get_or_init(|| {
         FORK_UPDATES_DISABLED
-            || utils::env_flag_enabled("MURMUR_DISABLE_UPDATER")
+            || utils::env_flag_enabled("KLYTHI_DISABLE_UPDATER")
             || !self_update_possible()
     })
 }
 
 /// Effective updater state: the user's stored preference, overridden to `false`
-/// while `MURMUR_DISABLE_UPDATER` is set. Callers deciding whether to actually
+/// while `KLYTHI_DISABLE_UPDATER` is set. Callers deciding whether to actually
 /// check for updates must use this rather than reading `update_checks_enabled`
 /// directly, so the forced-off state never leaks into the persisted setting.
 pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {

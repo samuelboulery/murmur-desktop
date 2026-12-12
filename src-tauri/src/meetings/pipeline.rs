@@ -1,4 +1,4 @@
-//! murmur: what happens to a meeting once it is recorded. Each track is
+//! klythi: what happens to a meeting once it is recorded. Each track is
 //! transcribed where a voice is heard, the tracks are interleaved into one
 //! conversation, and the result is a project in the Mac app's library format.
 //! The summary, its title and its actions come after, from a text model.
@@ -7,11 +7,11 @@ use std::path::Path;
 
 use anyhow::{anyhow, Context, Result};
 use chrono::{DateTime, SubsecRound, Utc};
+use klythi_core::summary::{self, SummaryError, SummaryOptions, Template};
+use klythi_core::tracks::{self, Track};
+use klythi_core::voices::{Span, Turn};
+use klythi_core::{actions, editing, DetailedSegment, MeetingInfo, Project, Segment};
 use log::{info, warn};
-use murmur_core::summary::{self, SummaryError, SummaryOptions, Template};
-use murmur_core::tracks::{self, Track};
-use murmur_core::voices::{Span, Turn};
-use murmur_core::{actions, editing, DetailedSegment, MeetingInfo, Project, Segment};
 use tauri::AppHandle;
 
 use super::voices::{self, ToolWav, VoicePass};
@@ -171,7 +171,7 @@ pub struct MeetingFacts<'a> {
 pub fn default_title(started: DateTime<Utc>) -> String {
     format!(
         "Réunion du {}",
-        murmur_core::export::french_long_date(started, &chrono::Local)
+        klythi_core::export::french_long_date(started, &chrono::Local)
     )
 }
 
@@ -262,7 +262,7 @@ fn summarize_with(
     options.template = template;
     // The `perso` template reads the user's own instructions
     // (`consigneCompteRendu`, Traitements.swift); other templates ignore them.
-    options.custom = &settings.murmur.meeting.summary_instructions;
+    options.custom = &settings.klythi.meeting.summary_instructions;
     options.notes = project.notes.as_deref();
     options.vocabulary = &vocabulary;
 
@@ -465,8 +465,8 @@ mod tests {
     #[test]
     fn no_text_model_is_an_error_not_an_empty_summary() {
         let mut settings = AppSettings::default();
-        settings.murmur.text_model.source = crate::api::text_model::TextModelSource::Ollama;
-        settings.murmur.text_model.ollama_model.clear();
+        settings.klythi.text_model.source = crate::api::text_model::TextModelSource::Ollama;
+        settings.klythi.text_model.ollama_model.clear();
         let mut project = Project::new("Sans modèle", "fr", Utc::now());
         let result = summarize_with(
             &settings,
@@ -488,7 +488,7 @@ mod tests {
     #[test]
     fn the_own_instructions_reach_the_perso_template() {
         let mut settings = AppSettings::default();
-        settings.murmur.meeting.summary_instructions = "trois lignes, ton neutre".into();
+        settings.klythi.meeting.summary_instructions = "trois lignes, ton neutre".into();
         let mut project = Project::new("Point", "fr", Utc::now());
         project.segments = vec![Segment::new("Moi : On avance.", 0, 4)];
         let sent = std::cell::RefCell::new(Vec::new());

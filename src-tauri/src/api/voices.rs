@@ -1,4 +1,4 @@
-// Filled by workstream P (voices: separation, memory, the `murmur-voix` binary, meeting processing).
+// Filled by workstream P (voices: separation, memory, the `klythi-voix` binary, meeting processing).
 
 //! "Who was speaking?": telling apart the voices of the others' track,
 //! naming them, remembering them, and what the text model does with a
@@ -28,7 +28,7 @@
 use std::sync::Arc;
 
 use chrono::{DateTime, SecondsFormat, Utc};
-use murmur_core::voiceprints::Store;
+use klythi_core::voiceprints::Store;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, State};
@@ -42,15 +42,15 @@ use crate::settings::get_settings;
 
 /// Name of the helper binary that separates voices and computes voiceprints,
 /// shipped next to the app's executable.
-pub const VOICE_TOOL: &str = "murmur-voix";
-/// Prefix of a voice that is not named yet (`murmur_core::actions`).
+pub const VOICE_TOOL: &str = "klythi-voix";
+/// Prefix of a voice that is not named yet (`klythi_core::actions`).
 /// Contract constants, for the readers of this file: the code reads the
 /// core's.
 #[allow(dead_code)]
-pub const SPEAKER_PREFIX: &str = murmur_core::actions::SPEAKER_PREFIX;
+pub const SPEAKER_PREFIX: &str = klythi_core::actions::SPEAKER_PREFIX;
 /// Voiceprints kept per person, the latest.
 #[allow(dead_code)]
-pub const VOICEPRINTS_PER_PERSON: usize = murmur_core::voiceprints::PER_PERSON;
+pub const VOICEPRINTS_PER_PERSON: usize = klythi_core::voiceprints::PER_PERSON;
 /// Longest `MeetingSettings::summary_instructions` (template `perso`).
 pub const SUMMARY_INSTRUCTIONS_CHARS: usize = 1_000;
 
@@ -59,7 +59,7 @@ pub const SUMMARY_INSTRUCTIONS_CHARS: usize = 1_000;
 pub struct VoicesStatus {
     /// `MeetingSettings::recognize_voices`.
     pub enabled: bool,
-    /// The `murmur-voix` binary is in the bundle.
+    /// The `klythi-voix` binary is in the bundle.
     pub tool_found: bool,
     /// Both voice models are downloaded (`api::aux_models`).
     pub models_ready: bool,
@@ -95,7 +95,7 @@ pub struct KnownPeopleChanged {
     pub people: Vec<KnownPerson>,
 }
 
-/// A summary template (`murmur_core::summary::Template`).
+/// A summary template (`klythi_core::summary::Template`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct SummaryTemplate {
     /// Raw value kept in the files: `general`, `decisions`, `equipe`,
@@ -113,7 +113,7 @@ pub struct SummaryTemplate {
 #[specta::specta]
 pub fn get_voices_status(app: AppHandle) -> ApiResult<VoicesStatus> {
     Ok(VoicesStatus {
-        enabled: get_settings(&app).murmur.meeting.recognize_voices,
+        enabled: get_settings(&app).klythi.meeting.recognize_voices,
         tool_found: chain::find_tool(&app).is_some(),
         models_ready: chain::find_models(&app).is_some(),
     })
@@ -250,9 +250,9 @@ pub async fn ask_meetings(app: tauri::AppHandle, question: String) -> ApiResult<
 /// project. Learns the voices that carry a real name and unlearns the ones
 /// that lost theirs (the Mac's `Depot.synchroniser`). Never fails the save:
 /// errors are logged.
-pub fn learn_from_project(app: &tauri::AppHandle, project: &murmur_core::Project) {
+pub fn learn_from_project(app: &tauri::AppHandle, project: &klythi_core::Project) {
     // Off, nothing is learned (`Empreintes.synchroniser`, guard `actif`).
-    if !get_settings(app).murmur.meeting.recognize_voices {
+    if !get_settings(app).klythi.meeting.recognize_voices {
         return;
     }
     let learned = chain::memory_path(app).and_then(|path| {
@@ -282,7 +282,7 @@ fn not_found(what: &str) -> ApiError {
     ApiError::new(ApiErrorCode::NotFound, format!("Not found: {what}"))
 }
 
-fn memory_error(e: murmur_core::voiceprints::VoiceprintError) -> ApiError {
+fn memory_error(e: klythi_core::voiceprints::VoiceprintError) -> ApiError {
     log::error!("Memory of voices: {e}");
     ApiError::new(ApiErrorCode::Io, e.to_string())
 }
@@ -327,8 +327,8 @@ fn people(store: &Store) -> Vec<KnownPerson> {
 
 /// The voices still numbered, the most talkative first (`aNommer`,
 /// Locuteurs.swift), with the bounds of their longest segment.
-fn unnamed(segments: &[murmur_core::Segment]) -> Vec<UnnamedVoice> {
-    murmur_core::voices::voices_to_name(segments)
+fn unnamed(segments: &[klythi_core::Segment]) -> Vec<UnnamedVoice> {
+    klythi_core::voices::voices_to_name(segments)
         .into_iter()
         .map(|voice| {
             let end = segments
@@ -350,8 +350,8 @@ fn unnamed(segments: &[murmur_core::Segment]) -> Vec<UnnamedVoice> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use murmur_core::voiceprints::{Voice, MODEL};
-    use murmur_core::Segment;
+    use klythi_core::voiceprints::{Voice, MODEL};
+    use klythi_core::Segment;
 
     fn said(text: &str, start: i64, end: i64, speaker: &str) -> Segment {
         let mut segment = Segment::new(text, start, end);

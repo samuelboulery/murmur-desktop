@@ -165,7 +165,7 @@ fn plan_cuts(candidates: &[CutCandidate], samples: usize, from: usize) -> Vec<us
     cuts
 }
 
-/// murmur: a dictation is cut at its pauses long before it reaches 40 s, so
+/// klythi: a dictation is cut at its pauses long before it reaches 40 s, so
 /// that only the audio after the last pause is left to decode when the key is
 /// released. The price is context: each chunk is punctuated on its own.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -190,11 +190,11 @@ impl Default for EagerCuts {
 }
 
 impl EagerCuts {
-    /// Calibration knob: `MURMUR_EAGER_CUTS="3,0.4,1"` (seconds: chunk, gap,
+    /// Calibration knob: `KLYTHI_EAGER_CUTS="3,0.4,1"` (seconds: chunk, gap,
     /// rest) turns eager cuts on for whole clips too, which have none by
     /// default, so that a file from the CLI is cut as a dictation would be.
     pub fn from_env() -> Option<Self> {
-        Self::parse(&std::env::var("MURMUR_EAGER_CUTS").ok()?)
+        Self::parse(&std::env::var("KLYTHI_EAGER_CUTS").ok()?)
     }
 
     fn parse(value: &str) -> Option<Self> {
@@ -210,7 +210,7 @@ impl EagerCuts {
             }),
             _ => {
                 warn!(
-                    "MURMUR_EAGER_CUTS ignored, expected \"chunk,gap,rest\" in seconds: {value:?}"
+                    "KLYTHI_EAGER_CUTS ignored, expected \"chunk,gap,rest\" in seconds: {value:?}"
                 );
                 None
             }
@@ -243,7 +243,7 @@ fn plan_eager_cuts(
     cuts
 }
 
-/// murmur: what to multiply a recording by before the voice detector scores
+/// klythi: what to multiply a recording by before the voice detector scores
 /// it. A quiet microphone (a peak of 3 % was seen on a line-in) scores under
 /// the detector's threshold and loses the soft start of each sentence. Only
 /// the scoring is amplified: the decoder gets the recording as it is.
@@ -253,7 +253,7 @@ pub fn scoring_gain(audio: &[f32]) -> f32 {
     crate::audio_toolkit::vad::gain_for_peak(audio.iter().fold(0.0f32, |max, x| max.max(x.abs())))
 }
 
-/// murmur: where the speech is in a recording that is mostly silence, such as
+/// klythi: where the speech is in a recording that is mostly silence, such as
 /// one track of a meeting. Each span is decoded on its own, so silence is
 /// never decoded and a span's position dates its text.
 ///
@@ -859,12 +859,12 @@ mod tests {
 
     /// Where the voice detector hears speech in a real recording, at its own
     /// level and brought to a normal one. Says times and scores, never words.
-    /// `MURMUR_WAV=<file> cargo test spans_of_a_real_recording -- --ignored --nocapture`.
+    /// `KLYTHI_WAV=<file> cargo test spans_of_a_real_recording -- --ignored --nocapture`.
     #[test]
-    #[ignore = "needs a 16 kHz mono WAV in MURMUR_WAV"]
+    #[ignore = "needs a 16 kHz mono WAV in KLYTHI_WAV"]
     fn spans_of_a_real_recording() {
         use crate::audio_toolkit::vad::{SileroVad, SpeechScorer};
-        let wav = std::env::var("MURMUR_WAV").expect("MURMUR_WAV names the file");
+        let wav = std::env::var("KLYTHI_WAV").expect("KLYTHI_WAV names the file");
         let audio = crate::audio_toolkit::read_wav_samples(&wav).unwrap();
         for gain in [1.0, scoring_gain(&audio)] {
             let mut vad =

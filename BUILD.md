@@ -1,4 +1,4 @@
-# Construire murmur
+# Construire Klythi
 
 App Tauri 2 (Rust + React). Gestionnaire de paquets : **pnpm seul**.
 
@@ -10,7 +10,7 @@ App Tauri 2 (Rust + React). Gestionnaire de paquets : **pnpm seul**.
   x64 : Vulkan SDK (`winget install KhronosGroup.VulkanSDK`).
   ARM64 : outils ARM64, Clang et Ninja de Visual Studio, voir
   [scripts/vm/README.md](scripts/vm/README.md) (recette complète, variables
-  `TRANSCRIBE_CMAKE_ARGS`, `clang-cl`, `MURMUR_VC_REDIST_DIRS`).
+  `TRANSCRIBE_CMAKE_ARGS`, `clang-cl`, `KLYTHI_VC_REDIST_DIRS`).
 
 ## Développer
 
@@ -28,13 +28,13 @@ ce qu'elle livre :
 # llama-server, sous src-tauri/resources/llama/<cible>/ (win-x64, win-arm64, macos-arm64)
 node scripts/fetch-sidecars.mjs --target <cible>
 
-# murmur-voix (diarisation), sous src-tauri/resources/voix/
-cd crates/murmur-voix && cargo build --release --locked
+# klythi-voix (diarisation), sous src-tauri/resources/voix/
+cd crates/klythi-voix && cargo build --release --locked
 ```
 
-Sous Windows ARM64, `murmur-voix` se construit en x64
+Sous Windows ARM64, `klythi-voix` se construit en x64
 (`--target x86_64-pc-windows-msvc`, exécuté émulé) et l'installeur embarque
-aussi `llama/win-x64`. Le détail est dans `crates/murmur-voix/README.md`.
+aussi `llama/win-x64`. Le détail est dans `crates/klythi-voix/README.md`.
 
 ## Installeur
 
@@ -80,11 +80,11 @@ La marche à suivre côté Partner Center est dans [docs/store.md](docs/store.md
 `.github/workflows/construire.yml`, lancé à la main (Actions, « construire »,
 choix d'une cible ou de toutes) : Windows x64 et ARM64 (NSIS et MSIX) et
 macOS Apple Silicon (dmg), déposés en artefacts du run pendant 14 jours. Avec
-« toutes », les artefacts `murmur-win-x64-msix` et `murmur-win-arm64-msix`
+« toutes », les artefacts `klythi-win-x64-msix` et `klythi-win-arm64-msix`
 sont les deux fichiers à envoyer au Store (pas de `.msixbundle` : le paquet
 ARM64 demande Windows 11, le x64 accepte Windows 10, et un lot exige les mêmes
 dépendances). Le
-bundle macOS s'appelle `murmur Tauri` pour ne pas écraser l'app Swift
+bundle macOS s'appelle `Klythi.app` : il ne touche pas l'app Swift
 `murmur.app`.
 
 ## Dépannage
@@ -93,8 +93,8 @@ bundle macOS s'appelle `murmur Tauri` pour ne pas écraser l'app Swift
   ad hoc, nouvelle identité de code) :
 
   ```bash
-  osascript -e 'tell application id "fr.murmur.desktop" to quit' || true
-  tccutil reset Accessibility fr.murmur.desktop
+  osascript -e 'tell application id "app.klythi.desktop" to quit' || true
+  tccutil reset Accessibility app.klythi.desktop
   ```
 
   Rouvrir l'app et accorder à nouveau l'accessibilité.

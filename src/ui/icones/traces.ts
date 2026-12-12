@@ -1,4 +1,4 @@
-// The drawn icons of the macOS app (Sources/Murmur/Icones.swift), at rest, in
+// The drawn icons of the macOS app (Sources/Klythi/Icones.swift), at rest, in
 // a 24-unit square. Paths are copied as they are; names are the SF Symbols
 // names the Swift code uses, so a screen ported from the Mac keeps its symbol.
 

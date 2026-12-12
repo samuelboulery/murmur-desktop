@@ -71,7 +71,7 @@ pub enum VoiceprintError {
 }
 
 /// A voice of a transcription: its vector, the ranges that gave it and the
-/// name murmur set on it (`Voix`, Empreintes.swift).
+/// name klythi set on it (`Voix`, Empreintes.swift).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Voice {
     #[serde(rename = "numero")]
@@ -81,7 +81,7 @@ pub struct Voice {
     /// `[start, end]` pairs, in milliseconds.
     #[serde(rename = "plages")]
     pub ranges: Vec<Vec<i64>>,
-    /// The name murmur gave: "Intervenant n", the label of the track, the
+    /// The name klythi gave: "Intervenant n", the label of the track, the
     /// guest or the person recognized. While the transcription still
     /// carries it, it teaches nothing. Absent from the file when `None`.
     #[serde(rename = "initiale", default, skip_serializing_if = "Option::is_none")]
@@ -373,7 +373,7 @@ impl Store {
 
     /// Brings what is learned from a transcription in line with the names
     /// it carries now; to call at each save of it. A voice is learned when
-    /// its name is not a numbered one and is not the one murmur gave it,
+    /// its name is not a numbered one and is not the one klythi gave it,
     /// unless that one was sure (`synchroniser`, Empreintes.swift).
     pub fn synchronize(&mut self, project: Uuid, segments: &[Segment], now: DateTime<Utc>) {
         let Some(voices) = self
@@ -659,7 +659,7 @@ mod tests {
         store.synchronize(project, &named("Intervenant 1", "Intervenant 2"), now());
         assert!(
             store.people.is_empty(),
-            "nothing while the names are murmur's"
+            "nothing while the names are klythi's"
         );
 
         store.synchronize(project, &named("Claire", "Intervenant 2"), now());
@@ -817,7 +817,7 @@ mod tests {
         assert_eq!(noted[1].initial.as_deref(), Some("Intervenant 1"));
         assert!(noted.iter().all(|voice| !voice.sure));
 
-        // The name murmur gave teaches nothing; naming the other voice does.
+        // The name klythi gave teaches nothing; naming the other voice does.
         let said = [
             segment(0, 10_000, Some("Intervenant 1")),
             segment(10_000, 16_000, Some("Claire")),

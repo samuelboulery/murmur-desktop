@@ -20,8 +20,8 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use klythi_core::modes::{self as core, Answer, Applied, DictationContext, Prepared};
 use log::{debug, warn};
-use murmur_core::modes::{self as core, Answer, Applied, DictationContext, Prepared};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Listener, Manager};
@@ -645,7 +645,7 @@ pub(crate) fn reworks(mode: Option<&Mode>) -> bool {
 /// The replacements on the recognized text, then the mode, within `budget`
 /// (`Modes.appliquer`). `ask(instructions, text)` is the text model; its
 /// failure, the budget going by or an answer left empty give the replaced
-/// text back with an alert (`murmur_core::modes::accept`). `before_model`
+/// text back with an alert (`klythi_core::modes::accept`). `before_model`
 /// runs once the mode is known to rework a text (the HUD's formatting
 /// state). Blocks up to `budget`.
 #[allow(clippy::too_many_arguments)]
@@ -663,7 +663,7 @@ pub(crate) fn shape(
     let applied = match mode.filter(|m| reworks(Some(m))) {
         Some(mode) if !replaced.is_empty() => {
             before_model();
-            let limit = modes::text_limit(settings.murmur.text_model.source);
+            let limit = modes::text_limit(settings.klythi.text_model.source);
             apply_mode(
                 &modes::to_core(mode),
                 &replaced,

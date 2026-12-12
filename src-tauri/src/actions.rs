@@ -131,7 +131,7 @@ pub trait ShortcutAction: Send + Sync {
     fn stop(&self, app: &AppHandle, binding_id: &str, shortcut_str: &str);
 }
 
-// Transcribe Action. murmur: both of Handy's transcribe bindings run the
+// Transcribe Action. klythi: both of Handy's transcribe bindings run the
 // same chain; the dictation's mode replaces the post-processing prompts.
 struct TranscribeAction;
 
@@ -558,7 +558,7 @@ impl ShortcutAction for TranscribeAction {
 
         let plan_started = Instant::now();
         let settings = get_settings(app);
-        // murmur: the app in front and the mode, read at key press as on the
+        // klythi: the app in front and the mode, read at key press as on the
         // Mac (`Coordinateur.swift`); the HUD listens from here.
         crate::api::dictation::begin(app, &settings);
 
@@ -632,7 +632,7 @@ impl ShortcutAction for TranscribeAction {
                     // arming animation on hardware that normally starts too fast
                     // to make it visible.
                     #[cfg(debug_assertions)]
-                    if let Ok(delay_ms) = std::env::var("MURMUR_DEBUG_MIC_READY_DELAY_MS")
+                    if let Ok(delay_ms) = std::env::var("KLYTHI_DEBUG_MIC_READY_DELAY_MS")
                         .unwrap_or_default()
                         .parse::<u64>()
                     {
@@ -711,7 +711,7 @@ impl ShortcutAction for TranscribeAction {
         let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
 
         set_tray_state(app, TrayIconState::Transcribing);
-        // murmur: this dictation's app and mode, before a new key press can
+        // klythi: this dictation's app and mode, before a new key press can
         // replace them.
         let target = crate::api::dictation::end_listening().unwrap_or_default();
         crate::api::dictation::hud_transcribing(app);
@@ -777,7 +777,7 @@ impl ShortcutAction for TranscribeAction {
                         / u64::from(crate::audio_toolkit::constants::WHISPER_SAMPLE_RATE))
                         as i64;
                     crate::api::dictation::hud_audio_ms(&ah, audio_ms);
-                    let file_name = format!("murmur-{}.wav", chrono::Utc::now().timestamp());
+                    let file_name = format!("klythi-{}.wav", chrono::Utc::now().timestamp());
                     let wav_path = hm.recordings_dir().join(&file_name);
                     let wav_path_for_verify = wav_path.clone();
                     let samples_for_wav = samples.clone();
@@ -834,7 +834,7 @@ impl ShortcutAction for TranscribeAction {
                                 utils::redact_text(&transcription)
                             );
 
-                            // murmur: replacements, then the mode, then the
+                            // klythi: replacements, then the mode, then the
                             // paste (`Coordinateur.finaliser`), once on the
                             // whole text whether it was decoded live, by
                             // chunks or in one batch.
@@ -858,7 +858,7 @@ impl ShortcutAction for TranscribeAction {
                                         mode.as_ref(),
                                         &language_code,
                                         context.as_ref(),
-                                        murmur_core::modes::BUDGET,
+                                        klythi_core::modes::BUDGET,
                                         || {
                                             crate::api::dictation::hud_formatting(&hud_app);
                                             if use_streaming_overlay {
@@ -894,7 +894,7 @@ impl ShortcutAction for TranscribeAction {
                                     &settings,
                                 );
                                 crate::api::dictation::Shaped {
-                                    applied: murmur_core::modes::Applied {
+                                    applied: klythi_core::modes::Applied {
                                         text: replaced.clone(),
                                         alert: Some(format!("{e}")),
                                     },
@@ -913,7 +913,7 @@ impl ShortcutAction for TranscribeAction {
                             // Nothing pasted, or history off: the audio goes.
                             let alert = shaped.applied.alert.clone();
                             if wav_saved {
-                                if settings.murmur.dictation.keep_history
+                                if settings.klythi.dictation.keep_history
                                     && !shaped.applied.text.is_empty()
                                 {
                                     if let Err(err) = hm.save_dictation(NewDictation {
@@ -975,7 +975,7 @@ impl ShortcutAction for TranscribeAction {
                                 // before the next session can start.
                                 let session = RECORDING_SESSION.load(Ordering::SeqCst);
                                 // Off the main thread: paste sleeps between steps, and a
-                                // paste into murmur's own windows needs the main thread free.
+                                // paste into klythi's own windows needs the main thread free.
                                 std::thread::Builder::new()
                                     .name("paste".into())
                                     .spawn(move || {
@@ -1089,7 +1089,7 @@ impl ShortcutAction for TranscribeAction {
                                 .with_detail(err.to_string()),
                             );
                             // Save entry with empty text so user can retry
-                            if wav_saved && get_settings(&ah).murmur.dictation.keep_history {
+                            if wav_saved && get_settings(&ah).klythi.dictation.keep_history {
                                 if let Err(save_err) =
                                     hm.save_entry(file_name, String::new(), false, None, None, None)
                                 {
@@ -1125,7 +1125,7 @@ impl ShortcutAction for TranscribeAction {
     }
 }
 
-/// murmur: the next-mode shortcut (`DictationSettings::next_mode_shortcut`).
+/// klythi: the next-mode shortcut (`DictationSettings::next_mode_shortcut`).
 /// A press moves to the next mode; it never starts nor stops a dictation.
 struct NextModeAction;
 

@@ -30,7 +30,7 @@ const TAILLES = {
 };
 
 const emettre = (page: Page, evenement: string, charge: unknown) =>
-  page.evaluate(([e, c]) => window.murmurMock?.emit(e as string, c), [
+  page.evaluate(([e, c]) => window.klythiMock?.emit(e as string, c), [
     evenement,
     charge,
   ] as const);

@@ -17,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: crates/murmur-core
+        working-directory: crates/klythi-core
     steps:
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: crates/murmur-core
+          workspaces: crates/klythi-core
       - run: cargo fmt -- --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
@@ -122,7 +122,7 @@ jobs:
           $crt = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.CRT" | Sort-Object Name | Select-Object -Last 1
           $omp = Get-ChildItem $dir -Directory -Filter "Microsoft.VC*.OpenMP" | Sort-Object Name | Select-Object -Last 1
           if (-not $crt -or -not $omp) { throw "runtime VC++ introuvable sous $dir" }
-          Add-Content $env:GITHUB_ENV "MURMUR_VC_REDIST_DIRS=$($crt.FullName);$($omp.FullName)"
+          Add-Content $env:GITHUB_ENV "KLYTHI_VC_REDIST_DIRS=$($crt.FullName);$($omp.FullName)"
 
       # generate_context! embarque ../dist : il doit exister à la compilation
       - run: pnpm install --frozen-lockfile

@@ -4,7 +4,7 @@
 //! for the selected text, and `NSPanel` for the small windows.
 //!
 //! An app is named by its bundle identifier (`us.zoom.xos`), the key
-//! `murmur_core::detection` and the modes already know.
+//! `klythi_core::detection` and the modes already know.
 
 use std::ffi::c_void;
 

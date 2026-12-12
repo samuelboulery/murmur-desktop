@@ -96,12 +96,12 @@ export const Dictees = () => {
 
   useEffect(() => {
     const lire = async () => {
-      const r = await appeler(commands.getMurmurSettings());
+      const r = await appeler(commands.getKlythiSettings());
       if (r.ok) setJoursCorbeille(r.data.dictation.trash_days);
       else setErreurAction(r.message);
     };
     void lire();
-    const ecoute = events.murmurSettingsChanged.listen(() => void lire());
+    const ecoute = events.klythiSettingsChanged.listen(() => void lire());
     return () => void ecoute.then((retirerEcoute) => retirerEcoute());
   }, []);
 
@@ -151,7 +151,7 @@ export const Dictees = () => {
     let chemin: string | null;
     try {
       chemin = await save({
-        defaultPath: `murmur-historique.${format}`,
+        defaultPath: `klythi-historique.${format}`,
         filters: [{ name: format, extensions: [format] }],
       });
     } catch (e) {

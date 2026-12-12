@@ -35,7 +35,7 @@ test("modèles : téléchargement d'un modèle de transcription, de la progressi
   await allerA(page, "Modèles");
   await page.getByRole("button", { name: /^Télécharger \(300 Mo\)/ }).click();
   await page.evaluate(() =>
-    window.murmurMock?.emit("model-download-progress", {
+    window.klythiMock?.emit("model-download-progress", {
       model_id: "canary-180m-flash",
       downloaded: 120_000_000,
       total: 300_000_000,
@@ -51,7 +51,7 @@ test("modèles : téléchargement d'un modèle de transcription, de la progressi
   ).toBeVisible();
   await page.screenshot({ path: `${DOSSIER}/modeles-telechargement.png` });
   await page.evaluate(() =>
-    window.murmurMock?.emit("model-download-complete", "canary-180m-flash"),
+    window.klythiMock?.emit("model-download-complete", "canary-180m-flash"),
   );
   await expect(page.getByRole("button", { name: "Utiliser" })).toHaveCount(1);
   expect(await commandesSansFixture(page)).toEqual([]);
@@ -70,7 +70,7 @@ test("modèles : modèle de texte, progression et serveur", async ({ page }) => 
     .selectOption("Qwen3-1.7B-Q4_K_M.gguf");
   await page.getByRole("button", { name: /^Télécharger \(1,1 Go\)/ }).click();
   await page.evaluate(() =>
-    window.murmurMock?.emit("model-download", {
+    window.klythiMock?.emit("model-download", {
       family: "text",
       model_id: "Qwen3-1.7B-Q4_K_M.gguf",
       status: {
@@ -84,7 +84,7 @@ test("modèles : modèle de texte, progression et serveur", async ({ page }) => 
     page.getByRole("progressbar", { name: /Qwen3/ }),
   ).toHaveAttribute("aria-valuenow", "40");
   await page.evaluate(() =>
-    window.murmurMock?.emit("text-server-state", {
+    window.klythiMock?.emit("text-server-state", {
       state: "running",
       model: "Qwen3 1,7B",
     }),
@@ -128,7 +128,7 @@ test("modèles : voix des réunions, téléchargement", async ({ page }) => {
   await allerA(page, "Modèles");
   await page.getByRole("button", { name: /^Télécharger \(35,6 Mo\)/ }).click();
   await page.evaluate(() =>
-    window.murmurMock?.emit("model-download", {
+    window.klythiMock?.emit("model-download", {
       family: "voice",
       model_id: "model.onnx",
       status: {
@@ -144,7 +144,7 @@ test("modèles : voix des réunions, téléchargement", async ({ page }) => {
     fullPage: true,
   });
   await page.evaluate(() =>
-    window.murmurMock?.emit("model-download", {
+    window.klythiMock?.emit("model-download", {
       family: "voice",
       model_id: "model.onnx",
       status: { state: "failed", message: "connection reset" },

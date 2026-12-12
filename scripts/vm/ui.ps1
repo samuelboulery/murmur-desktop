@@ -26,4 +26,4 @@ $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
 $bmp.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
-"$($b.Width)x$($b.Height)" | Out-File C:\murmur-test\ui.txt
+"$($b.Width)x$($b.Height)" | Out-File C:\klythi-test\ui.txt

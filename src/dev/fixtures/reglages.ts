@@ -1,6 +1,6 @@
 import type {
   AppSettings,
-  MurmurSettings,
+  KlythiSettings,
   ReplacementsImport,
   ShortcutBinding,
   SummaryTemplate,
@@ -73,8 +73,8 @@ export const settings: AppSettings = {
   experimental_enabled: false,
 };
 
-/** murmur's own settings, as a Windows user who changed nothing. */
-export const murmurSettings: MurmurSettings = {
+/** klythi's own settings, as a Windows user who changed nothing. */
+export const klythiSettings: KlythiSettings = {
   modes: [],
   active_mode_id: null,
   dictation: {

@@ -11,10 +11,10 @@
 
 mod handler;
 pub mod handy_keys;
-mod murmur;
+mod klythi;
 pub mod tauri_impl;
 
-pub use murmur::{sync_murmur_shortcuts, NEXT_MODE_BINDING};
+pub use klythi::{sync_klythi_shortcuts, NEXT_MODE_BINDING};
 
 use log::{debug, error, info, warn};
 use serde::Serialize;
@@ -61,8 +61,8 @@ pub fn init_shortcuts(app: &AppHandle) {
             info!("Built-in keyboard shortcuts disabled; use CLI flags or signals");
         }
     }
-    sync_murmur_shortcuts(app);
-    murmur::watch_meeting_recording(app);
+    sync_klythi_shortcuts(app);
+    klythi::watch_meeting_recording(app);
 }
 
 /// Whether the recording lifecycle currently wants the cancel shortcut.
@@ -294,7 +294,7 @@ pub fn reset_binding(app: AppHandle, id: String) -> Result<BindingResponse, Stri
 /// mid-capture. The "cancel" binding is untouched: it is managed dynamically
 /// by the recording lifecycle.
 pub fn suspend_all_shortcuts(app: &AppHandle) {
-    murmur::set_suspended(app, true);
+    klythi::set_suspended(app, true);
     for (id, binding) in settings::get_bindings(app) {
         if id == "cancel" {
             continue;
@@ -324,7 +324,7 @@ pub fn resume_all_shortcuts(app: &AppHandle) {
             debug!("resume_all_shortcuts: could not register '{}': {}", id, e);
         }
     }
-    murmur::set_suspended(app, false);
+    klythi::set_suspended(app, false);
 }
 
 /// Temporarily unregister all bindings while the user is recording a
@@ -385,7 +385,7 @@ pub fn change_keyboard_implementation_setting(
 
     // Unregister all shortcuts from the current implementation
     unregister_all_shortcuts(&app, current_impl);
-    murmur::unregister_all(&app);
+    klythi::unregister_all(&app);
 
     // Update the setting
     let mut settings = settings::get_settings(&app);
@@ -400,8 +400,8 @@ pub fn change_keyboard_implementation_setting(
 
     // Initialize new implementation if needed (HandyKeys needs state)
     if new_impl == KeyboardImplementation::HandyKeys && initialize_handy_keys_with_rollback(&app)? {
-        // Handy's shortcuts are registered during init; murmur's are not.
-        sync_murmur_shortcuts(&app);
+        // Handy's shortcuts are registered during init; klythi's are not.
+        sync_klythi_shortcuts(&app);
         crate::secure_input::reconcile_fallback(&app);
         return Ok(ImplementationChangeResult {
             success: true,
@@ -411,7 +411,7 @@ pub fn change_keyboard_implementation_setting(
 
     // Register all shortcuts with new implementation, resetting invalid ones
     let reset_bindings = register_all_shortcuts_for_implementation(&app, new_impl);
-    sync_murmur_shortcuts(&app);
+    sync_klythi_shortcuts(&app);
     crate::secure_input::reconcile_fallback(&app);
 
     // Emit event to notify frontend of the change
@@ -859,7 +859,7 @@ pub fn change_autostart_setting(app: AppHandle, enabled: bool) -> Result<(), Str
 pub fn change_update_checks_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     if settings::update_checks_forced_disabled() {
         return Err(
-            "Update checks are disabled by system configuration (MURMUR_DISABLE_UPDATER)".into(),
+            "Update checks are disabled by system configuration (KLYTHI_DISABLE_UPDATER)".into(),
         );
     }
 
@@ -930,7 +930,7 @@ pub fn update_custom_words(app: AppHandle, words: Vec<String>) -> Result<(), Str
     Ok(())
 }
 
-/// murmur: the words rewritten after transcription. Empty sources are
+/// klythi: the words rewritten after transcription. Empty sources are
 /// dropped: a rule with nothing to find would match nowhere.
 #[tauri::command]
 #[specta::specta]
@@ -942,7 +942,7 @@ pub fn update_text_replacements(
         .into_iter()
         .filter(|replacement| !replacement.from.trim().is_empty())
         .collect();
-    // murmur: the Mac's ceiling (`Remplacements.maximum`).
+    // klythi: the Mac's ceiling (`Remplacements.maximum`).
     if replacements.len() > crate::api::dictation::MAX_REPLACEMENTS {
         return Err(format!(
             "{} replacements, at most {}",
@@ -1145,7 +1145,7 @@ pub fn change_auto_submit_key_setting(app: AppHandle, key: String) -> Result<(),
 #[specta::specta]
 pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
     // Kept for the contract, but it never turns on: Handy's post-processing
-    // sends the text to an online service, and murmur's modes replaced it.
+    // sends the text to an online service, and klythi's modes replaced it.
     let _ = enabled;
     let enabled = false;
     let mut settings = settings::get_settings(&app);
@@ -1445,7 +1445,7 @@ pub fn change_append_trailing_space_setting(app: AppHandle, enabled: bool) -> Re
 #[tauri::command]
 #[specta::specta]
 pub fn change_lazy_stream_close_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
-    // murmur: the microphone closes as soon as a recording ends, so a
+    // klythi: the microphone closes as soon as a recording ends, so a
     // Bluetooth headset leaves its call profile. The delayed close is gone;
     // the command stays for the contract and keeps the setting off.
     if enabled {

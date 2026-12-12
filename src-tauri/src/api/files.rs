@@ -8,7 +8,7 @@
 //! Progress: `FileJobsChanged` is the one event of this family, at most four a
 //! second while a file is transcribed. A finished file is a project of the
 //! library (`FileJobState::Done`), whose `revision` grows as for any save.
-//! After it: `FileSettings::auto_cleanup` (`murmur_core::editing::clean`),
+//! After it: `FileSettings::auto_cleanup` (`klythi_core::editing::clean`),
 //! then `FileSettings::auto_export`.
 //!
 //! Replaces Handy's `commands::history::transcribe_file`, which put a file in
@@ -21,7 +21,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
-use murmur_core::{editing, tracks, DetailedSegment, Project};
+use klythi_core::{editing, tracks, DetailedSegment, Project};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -29,11 +29,11 @@ use tauri_specta::Event;
 use uuid::Uuid;
 
 use super::{ApiError, ApiErrorCode, ApiResult};
+use crate::klythi_settings::FileSettings;
 use crate::managers::transcription::{
     panic_payload_message, ChunkControl, SpokenSpan, TranscriptionManager,
 };
 use crate::meetings::{pipeline, MeetingManager};
-use crate::murmur_settings::FileSettings;
 use crate::settings::get_settings;
 
 /// How often a job reports its progress, at most (the contract: four a
@@ -482,7 +482,7 @@ fn auto_export(project: &Project, media: Option<&Path>, settings: &FileSettings)
             .map_err(|e| e.to_string())
             .and_then(|bytes| {
                 let name = format!("{base}.{}", super::export::extension(*format));
-                murmur_core::export::write_new(&dir.join(name), &bytes).map_err(|e| e.to_string())
+                klythi_core::export::write_new(&dir.join(name), &bytes).map_err(|e| e.to_string())
             });
         match result {
             // Not the path: its name is the title of the project.
@@ -594,7 +594,7 @@ impl Backend for AppBackend {
     }
 
     fn settings(&self) -> FileSettings {
-        get_settings(&self.app).murmur.files
+        get_settings(&self.app).klythi.files
     }
 
     fn save(&self, project: &Project) -> Result<()> {

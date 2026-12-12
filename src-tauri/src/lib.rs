@@ -1,5 +1,5 @@
 mod actions;
-// murmur: the contract between the interface and the core (docs/contrat.md).
+// klythi: the contract between the interface and the core (docs/contrat.md).
 mod api;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod apple_intelligence;
@@ -14,6 +14,7 @@ mod commands;
 pub mod engine_supervisor;
 mod helpers;
 mod input;
+mod klythi_settings;
 mod language_detection;
 mod languages;
 mod llm_client;
@@ -21,7 +22,6 @@ mod managers;
 mod media_scope;
 mod meetings;
 mod memory;
-mod murmur_settings;
 mod notices;
 mod overlay;
 mod paste_tx;
@@ -46,10 +46,10 @@ pub use cli::CliArgs;
 use specta_typescript::{BigIntExportBehavior, Typescript};
 use tauri_specta::{collect_commands, collect_events, Builder};
 #[cfg(target_os = "linux")]
-pub use utils::apply_murmur_gdk_backend;
+pub use utils::apply_klythi_gdk_backend;
 pub use utils::env_flag_enabled;
 #[cfg(target_os = "linux")]
-pub use utils::{disable_gamescope_wsi_layer, gamescope_wsi_disabled_by_murmur};
+pub use utils::{disable_gamescope_wsi_layer, gamescope_wsi_disabled_by_klythi};
 
 use env_filter::Builder as EnvFilterBuilder;
 use managers::audio::AudioRecordingManager;
@@ -205,7 +205,7 @@ fn should_force_show_permissions_window(app: &AppHandle) -> bool {
 }
 
 fn initialize_core_logic(app_handle: &AppHandle) {
-    // murmur: the transcription models go to murmur's own folder, not to
+    // klythi: the transcription models go to klythi's own folder, not to
     // the user's shared Hugging Face cache (`~/.cache/huggingface`), where
     // gigabytes would stay after an uninstall. Before the model manager
     // reads the variable; a portable install has set it already.
@@ -215,7 +215,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         }
     }
 
-    // murmur: a text server left by a run that crashed holds gigabytes.
+    // klythi: a text server left by a run that crashed holds gigabytes.
     {
         let app = app_handle.clone();
         std::thread::spawn(move || api::text_model::stop_leftover_server(&app));
@@ -866,9 +866,9 @@ fn specta_builder() -> Builder<tauri::Wry> {
             notices::get_active_notices,
             notices::dismiss_notice,
             notices::dismiss_overlay_notice,
-            // murmur contract (src/api, docs/contrat.md).
-            api::settings::get_murmur_settings,
-            api::settings::set_murmur_settings,
+            // klythi contract (src/api, docs/contrat.md).
+            api::settings::get_klythi_settings,
+            api::settings::set_klythi_settings,
             api::dictation::get_hud_state,
             api::dictation::get_engine_state,
             api::modes::list_modes,
@@ -961,8 +961,8 @@ fn specta_builder() -> Builder<tauri::Wry> {
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
             notices::NoticesChanged,
-            // murmur contract (src/api, docs/contrat.md).
-            api::settings::MurmurSettingsChanged,
+            // klythi contract (src/api, docs/contrat.md).
+            api::settings::KlythiSettingsChanged,
             api::dictation::HudState,
             api::dictation::HudLevel,
             api::dictation::EngineState,
@@ -1001,9 +1001,9 @@ pub fn run(cli_args: CliArgs) {
     // Avoid ggml-metal residency-set teardown assertions when a native engine
     // outlives the Tauri shutdown sequence (#1902). This must happen before
     // transcribe-cpp initializes its Metal device. Advanced users can restore
-    // upstream residency behavior with MURMUR_METAL_RESIDENCY=1.
+    // upstream residency behavior with KLYTHI_METAL_RESIDENCY=1.
     #[cfg(target_os = "macos")]
-    if std::env::var("MURMUR_METAL_RESIDENCY").as_deref() == Ok("1") {
+    if std::env::var("KLYTHI_METAL_RESIDENCY").as_deref() == Ok("1") {
         // ggml treats GGML_METAL_NO_RESIDENCY as presence-based, so remove an
         // inherited value as well when explicitly opting back in.
         std::env::remove_var("GGML_METAL_NO_RESIDENCY");
@@ -1073,11 +1073,11 @@ pub fn run(cli_args: CliArgs) {
                     Target::new(if let Some(data_dir) = portable::data_dir() {
                         TargetKind::Folder {
                             path: data_dir.join("logs"),
-                            file_name: Some("murmur".into()),
+                            file_name: Some("klythi".into()),
                         }
                     } else {
                         TargetKind::LogDir {
-                            file_name: Some("murmur".into()),
+                            file_name: Some("klythi".into()),
                         }
                     })
                     .filter(|metadata| {
@@ -1102,7 +1102,7 @@ pub fn run(cli_args: CliArgs) {
         builder = builder.plugin(tauri_nspanel::init());
     }
 
-    // Single-instance forwards CLI args to an already-running murmur and exits.
+    // Single-instance forwards CLI args to an already-running klythi and exits.
     // That would make the headless path
     // (--transcribe-file/--list-devices/--list-models) a silent no-op whenever the
     // app is already open, so skip it in headless mode and run a standalone
@@ -1150,22 +1150,22 @@ pub fn run(cli_args: CliArgs) {
             media_scope::init(app.handle());
             #[cfg(target_os = "windows")]
             log::info!(
-                "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, MURMUR_KEEP_VULKAN_IMPLICIT_LAYERS={}",
+                "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, KLYTHI_KEEP_VULKAN_IMPLICIT_LAYERS={}",
                 std::env::var_os("VK_LOADER_LAYERS_DISABLE"),
-                utils::env_flag_enabled("MURMUR_KEEP_VULKAN_IMPLICIT_LAYERS"),
+                utils::env_flag_enabled("KLYTHI_KEEP_VULKAN_IMPLICIT_LAYERS"),
             );
             #[cfg(target_os = "linux")]
             log::info!(
-                "GTK backend: GDK_BACKEND={:?}, MURMUR_GDK_BACKEND={:?} (applied: {})",
+                "GTK backend: GDK_BACKEND={:?}, KLYTHI_GDK_BACKEND={:?} (applied: {})",
                 std::env::var_os("GDK_BACKEND"),
-                std::env::var_os("MURMUR_GDK_BACKEND"),
-                std::env::var("MURMUR_GDK_BACKEND").is_ok_and(|v| !v.trim().is_empty()),
+                std::env::var_os("KLYTHI_GDK_BACKEND"),
+                std::env::var("KLYTHI_GDK_BACKEND").is_ok_and(|v| !v.trim().is_empty()),
             );
             #[cfg(target_os = "linux")]
             log::info!(
-                "Gamescope WSI layer policy: DISABLE_GAMESCOPE_WSI={:?} (set by murmur: {})",
+                "Gamescope WSI layer policy: DISABLE_GAMESCOPE_WSI={:?} (set by klythi: {})",
                 std::env::var_os("DISABLE_GAMESCOPE_WSI"),
-                utils::gamescope_wsi_disabled_by_murmur(),
+                utils::gamescope_wsi_disabled_by_klythi(),
             );
             system_languages::log_system_languages();
 
@@ -1215,7 +1215,7 @@ pub fn run(cli_args: CliArgs) {
             // for portable mode (redirects WebView2 cache to portable Data dir)
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
-                    .title("murmur")
+                    .title("Klythi")
                     .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
                     .min_inner_size(utils::MAIN_WINDOW_MIN_SIZE.0, utils::MAIN_WINDOW_MIN_SIZE.1)
                     // Windows' default cascade put the bottom of the window
@@ -1411,7 +1411,7 @@ pub fn run(cli_args: CliArgs) {
             }
             show_main_window(app);
         }
-        // murmur: a meeting still recording is closed, so its files are whole
+        // klythi: a meeting still recording is closed, so its files are whole
         // and the next launch transcribes it from its note.
         tauri::RunEvent::Exit => {
             if let Some(meetings) = app.try_state::<Arc<meetings::MeetingManager>>() {

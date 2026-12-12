@@ -16,7 +16,7 @@
 //!
 //! To retire once the Dictations screen uses this file:
 //! `get_history_entries` and `delete_history_entry` (no search, no trash, no
-//! app or mode), `toggle_history_entry_saved` (murmur has no saved flag), the
+//! app or mode), `toggle_history_entry_saved` (klythi has no saved flag), the
 //! `HistoryUpdatePayload` event, and `transcribe_file`, which adds a file to
 //! the history: files go to the library through `api::files`.
 
@@ -249,13 +249,13 @@ fn reprocess(app: &AppHandle, id: i64, mode_id: &str) -> ApiResult<String> {
     let text = dictation.raw_text.unwrap_or(dictation.text);
     let language = dictation.language.unwrap_or_else(|| "fr".to_string());
     let core = super::modes::to_core(mode);
-    let limit = super::modes::text_limit(settings.murmur.text_model.source);
-    match murmur_core::modes::prepare(&core, &text, &language, None, limit) {
-        murmur_core::modes::Prepared::Done(applied) => Ok(applied.text),
-        murmur_core::modes::Prepared::Ask(request) => {
+    let limit = super::modes::text_limit(settings.klythi.text_model.source);
+    match klythi_core::modes::prepare(&core, &text, &language, None, limit) {
+        klythi_core::modes::Prepared::Done(applied) => Ok(applied.text),
+        klythi_core::modes::Prepared::Ask(request) => {
             let answer = super::text_model::ask(app, &request.instructions, &request.text)?;
             let applied =
-                murmur_core::modes::accept(&core, &text, murmur_core::modes::Answer::Text(&answer));
+                klythi_core::modes::accept(&core, &text, klythi_core::modes::Answer::Text(&answer));
             match applied.alert {
                 None => Ok(applied.text),
                 Some(alert) => Err(ApiError::new(ApiErrorCode::Internal, alert)),
@@ -391,11 +391,11 @@ fn announce_each(hm: &HistoryManager, conn: &Connection, ids: &[i64]) {
 /// app's name, without case or accents (`Historique.filtrees`,
 /// `localizedStandardContains`).
 fn matches(dictation: &Dictation, query: &DictationQuery) -> bool {
-    let search = murmur_core::fold(query.search.as_deref().unwrap_or_default().trim());
+    let search = klythi_core::fold(query.search.as_deref().unwrap_or_default().trim());
     if search.is_empty() {
         return true;
     }
-    let found = |field: Option<&str>| field.is_some_and(|f| murmur_core::fold(f).contains(&search));
+    let found = |field: Option<&str>| field.is_some_and(|f| klythi_core::fold(f).contains(&search));
     found(Some(&dictation.text)) || found(dictation.app_name.as_deref())
 }
 
@@ -427,7 +427,7 @@ fn page(entries: Vec<Dictation>, query: &DictationQuery) -> DictationPage {
 mod tests {
     use super::*;
 
-    /// A database at Handy's schema of before murmur, migrated.
+    /// A database at Handy's schema of before klythi, migrated.
     fn old_database() -> Connection {
         let mut conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(

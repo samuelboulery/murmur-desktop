@@ -1,6 +1,6 @@
-//! murmur: "Qui parlait ?" in the processing of a recording. Runs the
-//! `murmur-voix` helper (its contract: `crates/murmur-voix/README.md`) and
-//! chains the rules of `murmur_core::voices` and `murmur_core::voiceprints`
+//! klythi: "Qui parlait ?" in the processing of a recording. Runs the
+//! `klythi-voix` helper (its contract: `crates/klythi-voix/README.md`) and
+//! chains the rules of `klythi_core::voices` and `klythi_core::voiceprints`
 //! in the order of the Mac: `tours` and `reunir` (Locuteurs.swift), then
 //! `nommer` (Empreintes.swift).
 //!
@@ -15,10 +15,10 @@ use std::process::{Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
 
 use chrono::Utc;
+use klythi_core::voiceprints::{self, Store, VoiceprintError};
+use klythi_core::voices::{self, Embedding, Span, ToolTurn, Turn};
+use klythi_core::Project;
 use log::{info, warn};
-use murmur_core::voiceprints::{self, Store, VoiceprintError};
-use murmur_core::voices::{self, Embedding, Span, ToolTurn, Turn};
-use murmur_core::Project;
 use serde::Deserialize;
 use tauri::{AppHandle, Manager};
 use uuid::Uuid;
@@ -27,12 +27,12 @@ use super::recorder::{ME, OTHERS};
 use crate::api::{ApiError, ApiErrorCode};
 
 /// Points at a helper outside the bundle: development and tests.
-pub const TOOL_ENV: &str = "MURMUR_VOIX_BIN";
+pub const TOOL_ENV: &str = "KLYTHI_VOIX_BIN";
 /// Clustering threshold and threads the Mac passes (`seuil`, `fils`,
 /// Locuteurs.swift).
 const THRESHOLD: &str = "0.5";
 const THREADS: &str = "4";
-/// Length of a CAM++ vector (`crates/murmur-voix/README.md`).
+/// Length of a CAM++ vector (`crates/klythi-voix/README.md`).
 pub const EMBEDDING_DIM: usize = 512;
 /// Characters of the helper's stderr kept in an error (`suffix(300)`,
 /// Locuteurs.swift).
@@ -62,16 +62,16 @@ pub enum VoiceError {
 impl std::fmt::Display for VoiceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::MissingTool => write!(f, "murmur-voix is not in this copy of murmur"),
+            Self::MissingTool => write!(f, "klythi-voix is not in this copy of klythi"),
             Self::MissingModel => write!(f, "the voice models are not downloaded"),
             Self::Failed {
                 code: Some(code),
                 stderr,
-            } => write!(f, "murmur-voix failed (code {code}): {stderr}"),
+            } => write!(f, "klythi-voix failed (code {code}): {stderr}"),
             Self::Failed { code: None, stderr } => {
-                write!(f, "murmur-voix was stopped: {stderr}")
+                write!(f, "klythi-voix was stopped: {stderr}")
             }
-            Self::Invalid(why) => write!(f, "murmur-voix gave an invalid answer: {why}"),
+            Self::Invalid(why) => write!(f, "klythi-voix gave an invalid answer: {why}"),
             Self::Io(why) => write!(f, "{why}"),
             Self::OneVoice => write!(f, "a single voice in this audio: nothing to tell apart"),
         }
@@ -105,7 +105,7 @@ pub struct Analysis {
     pub turns: Vec<ToolTurn>,
 }
 
-/// The two commands of `murmur-voix`. Tests put a closure-backed fake here.
+/// The two commands of `klythi-voix`. Tests put a closure-backed fake here.
 pub trait VoiceTool {
     fn analyse(&self, wav: &Path) -> Result<Analysis, VoiceError>;
     /// One vector per unit, `None` where the helper had too little audio.
@@ -131,7 +131,7 @@ fn executable_name() -> String {
     }
 }
 
-/// `MURMUR_VOIX_BIN` when set, otherwise the bundled one; a path that is not
+/// `KLYTHI_VOIX_BIN` when set, otherwise the bundled one; a path that is not
 /// a file is no helper.
 fn pick_tool(env: Option<OsString>, bundled: Option<PathBuf>) -> Option<PathBuf> {
     match env.filter(|value| !value.is_empty()) {
@@ -141,9 +141,9 @@ fn pick_tool(env: Option<OsString>, bundled: Option<PathBuf>) -> Option<PathBuf>
     .filter(|path| path.is_file())
 }
 
-/// Where `murmur-voix` is: `MURMUR_VOIX_BIN`, then
-/// `resources/voix/murmur-voix` in the app's resources (`Locuteurs.helper`
-/// and its `MURMUR_LOCUTEURS`, Locuteurs.swift).
+/// Where `klythi-voix` is: `KLYTHI_VOIX_BIN`, then
+/// `resources/voix/klythi-voix` in the app's resources (`Locuteurs.helper`
+/// and its `KLYTHI_LOCUTEURS`, Locuteurs.swift).
 pub fn find_tool(app: &AppHandle) -> Option<PathBuf> {
     let bundled = app
         .path()
@@ -159,7 +159,7 @@ pub fn find_tool(app: &AppHandle) -> Option<PathBuf> {
 /// downloaded whole.
 pub fn find_models(app: &AppHandle) -> Option<(PathBuf, PathBuf)> {
     let dir = crate::api::text_model::models_dir(app).ok()?;
-    let [segmentation, embedding] = &murmur_core::text_models::VOICE_MODELS;
+    let [segmentation, embedding] = &klythi_core::text_models::VOICE_MODELS;
     let ready = crate::api::text_model::engine::download::installed(segmentation, &dir)
         && crate::api::text_model::engine::download::installed(embedding, &dir);
     ready.then(|| (dir.join(segmentation.id), dir.join(embedding.id)))
@@ -215,7 +215,7 @@ fn run_tool(
     }
     let mut child = command
         .spawn()
-        .map_err(|e| io("murmur-voix could not start", e))?;
+        .map_err(|e| io("klythi-voix could not start", e))?;
     // Fed from a thread: the helper may write to stderr before it has read
     // everything, and both pipes would then wait on each other.
     let feeder = match (input, child.stdin.take()) {
@@ -227,12 +227,12 @@ fn run_tool(
     };
     let output = child
         .wait_with_output()
-        .map_err(|e| io("murmur-voix could not be read", e))?;
+        .map_err(|e| io("klythi-voix could not be read", e))?;
     let fed = feeder.map(|feeder| feeder.join());
     if output.status.success() {
         match fed {
-            Some(Ok(Err(e))) => return Err(io("murmur-voix could not be fed", e)),
-            Some(Err(_)) => return Err(VoiceError::Io("murmur-voix could not be fed".into())),
+            Some(Ok(Err(e))) => return Err(io("klythi-voix could not be fed", e)),
+            Some(Err(_)) => return Err(VoiceError::Io("klythi-voix could not be fed".into())),
             _ => {}
         }
         return Ok(output.stdout);
@@ -399,7 +399,7 @@ impl ToolWav {
         let samples = crate::audio_toolkit::decode_audio_file(source)
             .map_err(|e| io("the audio could not be read", format!("{e:#}")))?;
         let wav = Self {
-            path: std::env::temp_dir().join(format!("murmur-voix-{}.wav", Uuid::new_v4())),
+            path: std::env::temp_dir().join(format!("klythi-voix-{}.wav", Uuid::new_v4())),
             temporary: true,
         };
         crate::audio_toolkit::save_wav_file(&wav.path, &samples)
@@ -708,7 +708,7 @@ pub fn separated_segments(
     wav: &Path,
     project: &Project,
     progress: &dyn Fn(u8),
-) -> Result<(Vec<murmur_core::Segment>, Option<String>), VoiceError> {
+) -> Result<(Vec<klythi_core::Segment>, Option<String>), VoiceError> {
     let turns = pass.turns(wav, progress)?;
     let targets = targets(project);
     let spans: Vec<Span> = targets
@@ -735,7 +735,7 @@ pub fn separated_segments(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use murmur_core::{MeetingInfo, Segment};
+    use klythi_core::{MeetingInfo, Segment};
     use std::cell::RefCell;
 
     type Embed = dyn Fn(&[Vec<Span>]) -> Result<Vec<Option<Embedding>>, VoiceError>;
@@ -868,7 +868,7 @@ mod tests {
         tool.embeddings = Box::new(|_| {
             Err(VoiceError::Failed {
                 code: Some(1),
-                stderr: "murmur-voix: engine".into(),
+                stderr: "klythi-voix: engine".into(),
             })
         });
         let dir = tempfile::tempdir().unwrap();
@@ -922,7 +922,7 @@ mod tests {
     #[test]
     fn the_helper_is_taken_from_the_variable_first() {
         let dir = tempfile::tempdir().unwrap();
-        let tool = dir.path().join("murmur-voix");
+        let tool = dir.path().join("klythi-voix");
         std::fs::write(&tool, b"").unwrap();
         let bundled = dir.path().join("bundled");
         std::fs::write(&bundled, b"").unwrap();
@@ -1058,7 +1058,7 @@ mod tests {
     fn the_end_of_stderr_is_kept_without_the_audio_path() {
         let wav = Path::new("/tmp/Réunion secrète.wav");
         let stderr = format!(
-            "{}\nmurmur-voix: cannot read {}",
+            "{}\nklythi-voix: cannot read {}",
             "x".repeat(400),
             wav.display()
         );
@@ -1072,7 +1072,7 @@ mod tests {
     #[cfg(unix)]
     fn script(dir: &Path, body: &str) -> PathBuf {
         use std::os::unix::fs::PermissionsExt;
-        let path = dir.join("murmur-voix");
+        let path = dir.join("klythi-voix");
         std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
@@ -1098,13 +1098,13 @@ echo '{"duration":3.0,"turns":[{"start":0.0,"end":2.5,"speaker":0}]}'"#,
 
         let refused = helper(script(
             dir.path(),
-            "echo \"murmur-voix: not a 16 kHz WAV: ${10}\" >&2\nexit 3",
+            "echo \"klythi-voix: not a 16 kHz WAV: ${10}\" >&2\nexit 3",
         ));
         match refused.analyse(&wav) {
             Err(VoiceError::Failed {
                 code: Some(3),
                 stderr,
-            }) => assert_eq!(stderr, "murmur-voix: not a 16 kHz WAV: <audio>"),
+            }) => assert_eq!(stderr, "klythi-voix: not a 16 kHz WAV: <audio>"),
             other => panic!("{other:?}"),
         }
 

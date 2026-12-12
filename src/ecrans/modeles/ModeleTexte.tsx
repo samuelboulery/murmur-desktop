@@ -10,7 +10,7 @@ import {
   type TextModelTest,
   type TextServerState,
 } from "@/bindings";
-import { useMurmur } from "@/ecrans/reglages/useMurmur";
+import { useKlythi } from "@/ecrans/reglages/useKlythi";
 import { libelleErreur } from "@/ecrans/reglages/erreur";
 import {
   Bandeau,
@@ -371,7 +371,7 @@ const Probleme = ({ statut }: { statut: TextModelStatus | null }) => {
 /** The text model of the summaries, titles, questions and modes. */
 export const ModeleTexte = () => {
   const { t } = useTranslation("modeles");
-  const { reglages, erreur: erreurReglages, modifier } = useMurmur();
+  const { reglages, erreur: erreurReglages, modifier } = useKlythi();
   const { erreur, appeler } = useAppel();
   const [statut, setStatut] = useState<TextModelStatus | null>(null);
   const [locaux, setLocaux] = useState<LocalTextModel[]>([]);

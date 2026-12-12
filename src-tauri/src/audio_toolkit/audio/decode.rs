@@ -180,7 +180,7 @@ impl Resampled {
         }
     }
 
-    /// murmur: the 16 kHz audio resampled so far, for a caller that writes it
+    /// klythi: the 16 kHz audio resampled so far, for a caller that writes it
     /// out as it goes (the meeting recorder). The resampler's delay, a few
     /// milliseconds, stays inside until more audio pushes it out.
     pub(crate) fn take(&mut self) -> Vec<f32> {

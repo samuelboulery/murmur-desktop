@@ -80,7 +80,7 @@
       },
       "keyboardDiagnostic": {
         "title": "Diagnostic du clavier",
-        "description": "Vérifie si les événements clavier atteignent murmur. Seul le nombre d'événements est enregistré, jamais les touches sur lesquelles vous appuyez.",
+        "description": "Vérifie si les événements clavier atteignent Klythi. Seul le nombre d'événements est enregistré, jamais les touches sur lesquelles vous appuyez.",
         "run": "Lancer un diagnostic de 10 s",
         "running": "Écoute en cours… appuyez plusieurs fois sur votre raccourci (par ex. Option+Space)",
         "secureInputLabel": "Secure Input",
@@ -94,7 +94,7 @@
         "mouse": "Souris",
         "verdictBlocked": "Secure Input bloque les événements clavier\u00a0: les raccourcis contenant une touche normale ne peuvent pas fonctionner tant que ce n'est pas résolu.",
         "verdictSuspicious": "Des événements de modificateurs sont arrivés, mais aucun événement de touche\u00a0: quelque chose supprime les touches alors que Secure Input est signalé comme désactivé. Merci de le signaler sur GitHub.",
-        "verdictOk": "Les événements clavier atteignent murmur normalement.",
+        "verdictOk": "Les événements clavier atteignent Klythi normalement.",
         "verdictNoEvents": "Aucun événement capturé\u00a0: avez-vous appuyé sur des touches pendant le test\u00a0?",
         "failed": "Échec du diagnostic\u00a0: {{error}}"
       }
@@ -122,7 +122,7 @@
     "microphoneSilentTitle": "Le microphone est muet",
     "microphoneSilent": "Votre microphone n'envoie que du silence. Vérifiez qu'il n'est pas coupé, ou choisissez un autre microphone dans Réglages.",
     "recordingFailedTitle": "Échec de l'enregistrement",
-    "modelLoadFailed": "murmur n'a pas pu charger ce modèle. Réessayez ou choisissez-en un autre.",
+    "modelLoadFailed": "Klythi n'a pas pu charger ce modèle. Réessayez ou choisissez-en un autre.",
     "modelLoadFailedTitle": "Échec du chargement du modèle",
     "noModelSelected": "Téléchargez ou choisissez un modèle dans la rubrique Modèles.",
     "noModelSelectedTitle": "Aucun modèle sélectionné",
@@ -130,7 +130,7 @@
     "pasteFailedTitle": "Échec du collage du texte",
     "pasteFailed": "Le texte n'a pas pu être collé dans l'application active.",
     "pasteBlockedElevatedTitle": "Collage bloqué par une app admin",
-    "pasteBlockedElevated": "L'application active s'exécute en tant qu'administrateur, murmur ne peut donc pas y coller de texte. Vous pouvez copier le texte depuis la rubrique Dictées.",
+    "pasteBlockedElevated": "L'application active s'exécute en tant qu'administrateur, Klythi ne peut donc pas y coller de texte. Vous pouvez copier le texte depuis la rubrique Dictées.",
     "postProcessFailedTitle": "Collé sans post-traitement",
     "postProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été collée telle quelle.",
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",

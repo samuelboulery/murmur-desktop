@@ -314,7 +314,7 @@ pub fn recording_notice_code(error: &anyhow::Error) -> NoticeCode {
 
 /* ──────────────────────────────────────────────────────────────── */
 
-/// A fresh detector for `backend`, without murmur's smoothing: what a
+/// A fresh detector for `backend`, without klythi's smoothing: what a
 /// recording's VAD wraps, and what scores audio for long-form chunking, so
 /// every path uses the selected backend.
 pub fn create_detector(
@@ -349,7 +349,7 @@ pub fn create_smoothed_detector(
     backend: VadBackend,
     app_handle: &tauri::AppHandle,
 ) -> Result<SmoothedVad, anyhow::Error> {
-    // murmur: a quiet microphone is scored at a normal level.
+    // klythi: a quiet microphone is scored at a normal level.
     let detector: Box<dyn VoiceActivityDetector> =
         Box::new(LevelledVad::new(create_detector(backend, app_handle)?));
 
@@ -516,7 +516,7 @@ impl AudioRecordingManager {
         stream_router: Arc<StreamRouter>,
     ) -> Result<Self, anyhow::Error> {
         let settings = get_settings(app);
-        // murmur: the microphone is open only while recording. Handy's
+        // klythi: the microphone is open only while recording. Handy's
         // always-on microphone and delayed close kept it open between
         // recordings, which holds a Bluetooth headset in its call profile.
         // Both settings are ignored.

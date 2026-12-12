@@ -26,7 +26,7 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
         return;
     }
 
-    // Installed from the Microsoft Store, murmur is a package: the registry
+    // Installed from the Microsoft Store, klythi is a package: the registry
     // key the plugin writes is private to the package there and starts
     // nothing. The package declares a startup task instead.
     #[cfg(windows)]
@@ -55,7 +55,7 @@ mod store {
     use windows::ApplicationModel::StartupTask;
 
     /// `TaskId` of the `desktop:StartupTask` in `msix/AppxManifest.xml`.
-    const TASK: &str = "MurmurStartup";
+    const TASK: &str = "KlythiStartup";
 
     fn set(enabled: bool) -> windows::core::Result<()> {
         let task = StartupTask::GetAsync(&HSTRING::from(TASK))?.get()?;
@@ -70,7 +70,7 @@ mod store {
         Ok(())
     }
 
-    /// True when murmur runs as a package and its startup task took the
+    /// True when klythi runs as a package and its startup task took the
     /// setting; false for an ordinary install, which has no such task.
     pub fn set_startup_task(enabled: bool) -> bool {
         // On a thread of its own: the wait on a WinRT operation must not

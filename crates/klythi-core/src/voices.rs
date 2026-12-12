@@ -1,5 +1,5 @@
 //! "Qui parlait ?": what is made of the turns and of the voice vectors that
-//! the `murmur-voix` helper gives for the track of the others. Ported from
+//! the `klythi-voix` helper gives for the track of the others. Ported from
 //! Locuteurs.swift, with the parts of Empreintes.swift that work on turns.
 //!
 //! Everything is in milliseconds from the start of the track, as in the

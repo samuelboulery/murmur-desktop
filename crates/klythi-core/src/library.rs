@@ -573,7 +573,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path
         .parent()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "path without a folder"))?;
-    let tmp = dir.join(format!(".murmur-{}.tmp", Uuid::new_v4()));
+    let tmp = dir.join(format!(".klythi-{}.tmp", Uuid::new_v4()));
     let written = (|| {
         let mut file = fs::File::create(&tmp)?;
         file.write_all(bytes)?;
@@ -595,7 +595,7 @@ mod tests {
     use serde_json::Value;
 
     /// The example file of the specification (point 1.3), made-up values.
-    const EXAMPLE: &str = r#"{"id":"0F3C2A10-1111-4222-8333-444455556666","titre":"Point produit","nom":"Point produit","source":"\/Users\/x\/Library\/Application Support\/murmur\/enregistrements\/2026-11-21_10-02-00\/autres\/2026-11-21_10-02-00.m4a",
+    const EXAMPLE: &str = r#"{"id":"0F3C2A10-1111-4222-8333-444455556666","titre":"Point produit","nom":"Point produit","source":"\/Users\/x\/Library\/Application Support\/klythi\/enregistrements\/2026-11-21_10-02-00\/autres\/2026-11-21_10-02-00.m4a",
  "langue":"fr","cree":"2026-11-21T09:50:11Z","modifie":"2026-11-21T09:55:40Z",
  "detailles":[{"segment":{"texte":"Bonjour","debut":1200,"fin":1900,"favori":false,"personne":"Intervenant 1"},"mots":[{"texte":"Bonjour","debut":1200,"fin":1900}]}],
  "segments":[{"texte":"Bonjour","debut":1200,"fin":1900,"favori":false,"personne":"Intervenant 1"},
@@ -633,7 +633,7 @@ mod tests {
         assert_eq!(p.title, "Point produit");
         assert_eq!(
             p.source.as_deref().unwrap(),
-            "/Users/x/Library/Application Support/murmur/enregistrements/2026-11-21_10-02-00/autres/2026-11-21_10-02-00.m4a"
+            "/Users/x/Library/Application Support/klythi/enregistrements/2026-11-21_10-02-00/autres/2026-11-21_10-02-00.m4a"
         );
         assert_eq!(
             p.created,
@@ -1054,11 +1054,11 @@ mod tests {
 
     /// Reads a real library of the Mac app without writing to it, and says
     /// only how much of it survives a round trip. Run with
-    /// `MURMUR_LIBRARY=<dir> cargo test real_library -- --ignored --nocapture`.
+    /// `KLYTHI_LIBRARY=<dir> cargo test real_library -- --ignored --nocapture`.
     #[test]
-    #[ignore = "needs a real library in MURMUR_LIBRARY"]
+    #[ignore = "needs a real library in KLYTHI_LIBRARY"]
     fn real_library_is_read_and_written_back_the_same() {
-        let dir = std::env::var("MURMUR_LIBRARY").expect("MURMUR_LIBRARY names the folder");
+        let dir = std::env::var("KLYTHI_LIBRARY").expect("KLYTHI_LIBRARY names the folder");
         let library = Library::open(&dir).unwrap();
         let mut changed = 0;
         for project in library.projects() {

@@ -1,4 +1,4 @@
-//! murmur: meetings. Two tracks recorded, transcribed, merged into one
+//! klythi: meetings. Two tracks recorded, transcribed, merged into one
 //! conversation and summarized, kept in the Mac app's library format.
 
 pub mod commands;
@@ -16,10 +16,10 @@ use std::time::{Duration, Instant};
 
 use anyhow::{anyhow, Result};
 use chrono::{DateTime, Utc};
+use klythi_core::recovery::{self, KeptTrack, RecoveryNote};
+use klythi_core::summary::Template;
+use klythi_core::{Library, MeetingInfo};
 use log::{error, info, warn};
-use murmur_core::recovery::{self, KeptTrack, RecoveryNote};
-use murmur_core::summary::Template;
-use murmur_core::{Library, MeetingInfo};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -57,7 +57,7 @@ pub struct RecordingStatus {
     pub tracks: Vec<TrackStatus>,
     /// Tracks left out because their device could not open.
     pub missing: Vec<String>,
-    /// murmur contract (`api::recording::pause_meeting_recording`): nothing
+    /// klythi contract (`api::recording::pause_meeting_recording`): nothing
     /// is written and the clock stands still.
     pub paused: bool,
 }
@@ -66,14 +66,14 @@ pub struct RecordingStatus {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum MeetingStep {
     Waiting,
-    /// murmur contract: stopped with `MeetingSettings::process_after_stop`
+    /// klythi contract: stopped with `MeetingSettings::process_after_stop`
     /// off, or found after a crash; waits for `process_meeting_job`.
     Pending,
     Transcribing {
         track: String,
         percent: u8,
     },
-    /// murmur contract: telling the voices of the others' track apart
+    /// klythi contract: telling the voices of the others' track apart
     /// (`api::voices`). 0 to 100.
     SeparatingVoices {
         percent: u8,
@@ -530,7 +530,7 @@ impl MeetingManager {
             app.as_ref(),
         )?;
         let id = job_id(&dir);
-        if get_settings(&self.app).murmur.meeting.process_after_stop {
+        if get_settings(&self.app).klythi.meeting.process_after_stop {
             self.enqueue(id.clone(), title, Work::Process { dir, full: true });
             live::on_stopped(&self.app, &id, false);
         } else {
@@ -636,7 +636,7 @@ impl MeetingManager {
         }
         // Without `process_after_stop` they wait for "Transcrire"; the
         // pastille offers the latest (`reprendreReunions`).
-        let process = get_settings(&self.app).murmur.meeting.process_after_stop;
+        let process = get_settings(&self.app).klythi.meeting.process_after_stop;
         let mut latest = None;
         for found in found.recoveries {
             info!("Picking up the meeting in {}", found.dir.display());
@@ -778,7 +778,7 @@ impl MeetingManager {
 
     /// `voix.empreintes` when `MeetingSettings::recognize_voices` is on.
     fn voices_memory(&self) -> Option<PathBuf> {
-        if !get_settings(&self.app).murmur.meeting.recognize_voices {
+        if !get_settings(&self.app).klythi.meeting.recognize_voices {
             return None;
         }
         match voices::memory_path(&self.app) {
@@ -946,12 +946,12 @@ impl MeetingManager {
         // Markers and notes make the segment spoken there a favorite
         // (`Edition.marquer`, VueFichiers.swift).
         let marks = favorite_marks(&found.note);
-        project.segments = murmur_core::editing::mark(&project.segments, &marks);
+        project.segments = klythi_core::editing::mark(&project.segments, &marks);
         let detailed: Vec<_> = project.detailed.iter().map(|d| d.segment.clone()).collect();
         for (detailed, marked) in project
             .detailed
             .iter_mut()
-            .zip(murmur_core::editing::mark(&detailed, &marks))
+            .zip(klythi_core::editing::mark(&detailed, &marks))
         {
             detailed.segment.favorite = marked.favorite;
         }
@@ -1050,7 +1050,7 @@ impl MeetingManager {
             .meeting
             .clone()
             .unwrap_or_else(|| MeetingInfo::new(project.created));
-        match murmur_core::export::write_meeting_markdown(
+        match klythi_core::export::write_meeting_markdown(
             &project,
             &project.title,
             &info,
@@ -1104,7 +1104,7 @@ fn favorite_marks(note: &RecoveryNote) -> Vec<i64> {
     let mut marks = note.marks.clone();
     if let Some(notes) = &note.notes {
         marks.extend(
-            murmur_core::notes::parse(notes)
+            klythi_core::notes::parse(notes)
                 .into_iter()
                 .filter_map(|n| n.ms),
         );

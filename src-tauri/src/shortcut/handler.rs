@@ -32,9 +32,9 @@ pub fn handle_shortcut_event(
     hotkey_string: &str,
     is_pressed: bool,
 ) {
-    // murmur's own shortcuts (a mode's, the meeting's) are not Handy actions.
-    if let Some(target) = super::murmur::target(binding_id) {
-        super::murmur::handle(app, target, hotkey_string, is_pressed);
+    // klythi's own shortcuts (a mode's, the meeting's) are not Handy actions.
+    if let Some(target) = super::klythi::target(binding_id) {
+        super::klythi::handle(app, target, hotkey_string, is_pressed);
         return;
     }
 

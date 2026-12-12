@@ -1,4 +1,4 @@
-//! What murmur asks of the operating system beyond Tauri: who holds the
+//! What klythi asks of the operating system beyond Tauri: who holds the
 //! microphone, which app is in front, which apps run, and how the small
 //! windows look: `windows.rs`, `macos.rs`, and the stubs of `other.rs`
 //! (`Unsupported`) for any other system.
@@ -51,7 +51,7 @@ pub enum WindowStyle {
 /// The processes holding the microphone (Windows: the capture sessions of
 /// the default and the other capture endpoints, `IAudioSessionManager2`;
 /// macOS 14.2 and later: Core Audio's process objects running input).
-/// murmur itself is left out.
+/// klythi itself is left out.
 pub fn mic_users() -> ApiResult<Vec<MicUser>> {
     imp::mic_users()
 }

@@ -1,5 +1,5 @@
 /**
- * Interface languages. murmur ships French (the default) and English.
+ * Interface languages. klythi ships French (the default) and English.
  * Each one is a folder: src/i18n/locales/{code}/{namespace}.json.
  */
 export const LANGUAGE_METADATA: Record<

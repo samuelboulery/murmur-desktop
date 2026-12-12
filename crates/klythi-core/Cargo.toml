@@ -1,8 +1,8 @@
 [package]
-name = "murmur-core"
+name = "klythi-core"
 version = "0.1.0"
 edition = "2021"
-description = "Meeting logic of murmur: library files shared with the macOS app, summaries, exports"
+description = "Meeting logic of klythi: library files shared with the macOS app, summaries, exports"
 publish = false
 
 [dependencies]
