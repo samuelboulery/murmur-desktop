@@ -1,0 +1,1162 @@
+/* Démo « reunion » : voir atelier/DA.md §7 et §8. Jetons de css/tokens.css
+   seulement. Toutes les classes commencent par d-reunion-. */
+
+.d-reunion {
+  container: d-reunion / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-large);
+  width: 100%;
+  max-width: var(--largeur-demo);
+  margin-inline: auto;
+  color: var(--encre-corps);
+  font-family: var(--police-texte);
+}
+
+.d-reunion-consigne {
+  font-size: var(--texte-second);
+  line-height: var(--texte-second--interligne);
+  color: var(--encre-second);
+}
+
+/* ------------------------------------------------------------------ Étapes */
+.d-reunion-etapes {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  align-items: flex-start;
+}
+.d-reunion-etapes-item {
+  flex: 1 1 0;
+  display: flex;
+  justify-content: center;
+  position: relative;
+}
+/* Filet qui relie les ronds. */
+.d-reunion-etapes-item + .d-reunion-etapes-item::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  right: calc(50% + 22px);
+  left: calc(-50% + 22px);
+  height: 1px;
+  background: var(--arete-bandeau);
+}
+.d-reunion-etape {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-demi);
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px;
+  border-radius: var(--rayon-controle);
+  color: var(--encre-second);
+  font-size: var(--app-mention);
+  transition: color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-etape[aria-disabled="true"] {
+  cursor: default;
+  color: var(--encre-faible);
+}
+.d-reunion-etape-rond {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--arete-survol);
+  background: var(--surface-taillee);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  transition:
+    border-color var(--duree-doux) var(--ease-doux),
+    background-color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-etape-rond svg {
+  display: none;
+}
+.d-reunion-etape.est-faite .d-reunion-etape-rond svg {
+  display: block;
+}
+.d-reunion-etape.est-faite .d-reunion-etape-num {
+  display: none;
+}
+.d-reunion-etape.est-courante {
+  color: var(--encre-titre);
+}
+.d-reunion-etape.est-courante .d-reunion-etape-rond {
+  border-color: var(--accent-obsidienne);
+  box-shadow: 0 0 0 3px var(--voile-accent);
+}
+.d-reunion-etape:not([aria-disabled="true"]):hover {
+  color: var(--encre-titre);
+}
+.d-reunion-etape-libelle {
+  display: none;
+  white-space: nowrap;
+}
+.d-reunion-etape-courante {
+  font-size: var(--app-mention);
+  color: var(--encre-second);
+  text-align: center;
+  margin-top: calc(var(--espace-petit) * -1);
+}
+@container d-reunion (min-width: 640px) {
+  .d-reunion-etape-libelle {
+    display: block;
+  }
+  .d-reunion-etape-courante {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------- Fausse fenêtre */
+.d-reunion-fenetre {
+  display: flex;
+  flex-direction: column;
+  height: 36rem;
+  border-radius: var(--rayon-fenetre);
+  border: 1px solid var(--arete-bandeau);
+  background: var(--fond-fenetre);
+  box-shadow: var(--ombre-fenetre);
+  overflow: hidden;
+  position: relative;
+}
+@container d-reunion (min-width: 768px) {
+  .d-reunion-fenetre {
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+}
+.d-reunion-barre {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 36px;
+  padding-inline: 14px;
+  border-bottom: 1px solid var(--arete-filet);
+}
+.d-reunion-ronds {
+  display: flex;
+  gap: var(--espace-petit);
+}
+.d-reunion-ronds > span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--surface-piste);
+}
+.d-reunion-titre-fenetre {
+  font-size: var(--app-mention);
+  color: var(--encre-second);
+}
+.d-reunion-corps {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.d-reunion-laterale {
+  display: none;
+  flex: none;
+  width: 184px;
+  flex-direction: column;
+  gap: var(--espace-fin);
+  padding: var(--espace-moyen) var(--espace-petit);
+  background: var(--surface-effleuree);
+  border-right: 1px solid var(--arete-filet);
+}
+@container d-reunion (min-width: 720px) {
+  .d-reunion-fenetre--app .d-reunion-laterale {
+    display: flex;
+  }
+}
+.d-reunion-lat {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding-inline: 10px;
+  border-radius: var(--rayon-controle);
+  font-size: var(--app-corps);
+  color: var(--encre-corps);
+}
+.d-reunion-lat svg {
+  color: var(--encre-second);
+}
+.d-reunion-lat.est-active {
+  background: var(--surface-choisie);
+  color: var(--encre-titre);
+}
+.d-reunion-lat.est-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--accent-obsidienne);
+}
+.d-reunion-contenu {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.d-reunion-scene {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.d-reunion-entre {
+  animation: k-ecran var(--duree-ample) var(--ease-ample) both;
+}
+.d-reunion-flotte {
+  animation: k-flottant var(--duree-vif) var(--ease-vif) both;
+}
+
+/* Textes de l'app */
+.d-reunion-titre-page {
+  font-family: var(--police-texte);
+  font-size: var(--app-titre-page);
+  font-weight: 300;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+  color: var(--encre-titre);
+  max-width: none;
+}
+.d-reunion-titre-section {
+  font-size: var(--app-titre-section);
+  font-weight: 600;
+  color: var(--encre-titre);
+}
+.d-reunion-second {
+  font-size: var(--app-second);
+  line-height: 18px;
+  color: var(--encre-second);
+}
+.d-reunion-chiffres,
+.d-reunion-temps,
+.d-reunion-duree,
+.d-reunion-pourcent {
+  font-variant-numeric: tabular-nums;
+}
+.d-reunion-rappel {
+  font-size: var(--texte-second);
+  color: var(--encre-second);
+  text-align: center;
+}
+
+/* ----------------------------------------------------------- Scène visio */
+.d-reunion-scene--visio {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  padding: var(--espace-large);
+}
+.d-reunion-visio {
+  position: absolute;
+  inset: var(--espace-large);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espace-petit);
+  filter: blur(6px);
+  opacity: 0.7;
+}
+.d-reunion-visio-tuile {
+  display: grid;
+  place-items: center;
+  border-radius: var(--rayon-ligne);
+  background: var(--surface-repos);
+}
+.d-reunion-visio-tete {
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-selection);
+}
+.d-reunion-proposition,
+.d-reunion-ignore,
+.d-reunion-enregistrement {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espace-moyen);
+  width: 100%;
+}
+.d-reunion-capsule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-petit) var(--espace-moyen);
+  min-height: 34px;
+  padding: var(--espace-demi) var(--espace-demi) var(--espace-demi) 14px;
+  border-radius: var(--rayon-plein);
+  box-shadow: var(--ombre-flottant);
+  font-size: var(--app-second);
+  color: var(--encre-titre);
+  max-width: 100%;
+}
+.d-reunion-capsule-point {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-obsidienne);
+  flex: none;
+}
+.d-reunion-capsule-boutons {
+  display: flex;
+  gap: var(--espace-serre);
+}
+.d-reunion-capsule-action {
+  min-height: var(--hauteur-controle);
+  padding: 0 12px;
+  border-radius: var(--rayon-plein);
+  background: var(--surface-bouton);
+  color: var(--encre-titre);
+  font-size: var(--app-second);
+  font-weight: 500;
+  transition: background-color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-capsule-action:hover {
+  background: var(--surface-survol);
+}
+.d-reunion-capsule-action--accent {
+  background: var(--voile-accent);
+  color: var(--accent-obsidienne);
+  font-weight: 600;
+}
+.d-reunion-capsule-action--accent:hover {
+  background: var(--voile-accent);
+  color: var(--eclat-comete);
+}
+@container d-reunion (max-width: 420px) {
+  .d-reunion-capsule {
+    border-radius: var(--rayon-carte);
+    padding: var(--espace-petit) var(--espace-moyen);
+  }
+}
+
+/* Pastille d'enregistrement */
+.d-reunion-pastille {
+  flex-wrap: wrap;
+  justify-content: center;
+  height: auto;
+  min-height: 40px;
+  padding: var(--espace-serre) var(--espace-demi) var(--espace-serre) 14px;
+  gap: var(--espace-petit) 10px;
+  max-width: 100%;
+}
+.d-reunion-pastille.est-en-pause .d-reunion-point {
+  animation: none;
+  opacity: 0.5;
+}
+.d-reunion-filet-v {
+  width: 1px;
+  height: 16px;
+  background: var(--arete-bandeau);
+}
+.d-reunion-niveau {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espace-demi);
+  color: var(--encre-second);
+  font-size: var(--app-mention);
+}
+.d-reunion-mini-onde {
+  height: 14px;
+}
+.d-reunion-rond-bouton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-bouton);
+  color: var(--encre-titre);
+  transition: background-color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-rond-bouton:hover {
+  background: var(--surface-survol);
+}
+.d-reunion-rond-bouton[aria-disabled="true"] {
+  cursor: not-allowed;
+  color: var(--encre-faible);
+  background: var(--surface-repos);
+}
+.d-reunion-carre {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--encre-titre);
+}
+.d-reunion-pistes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  width: min(100%, 640px);
+  padding: var(--espace-moyen);
+  border-radius: var(--rayon-ligne);
+  box-shadow: var(--ombre-flottant);
+}
+.d-reunion-piste {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: center;
+  gap: var(--espace-moyen);
+}
+.d-reunion-piste-libelle {
+  font-size: var(--app-mention);
+  color: var(--encre-second);
+}
+.d-reunion-piste-onde {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 48px;
+  overflow: hidden;
+}
+.d-reunion-piste-onde > span {
+  flex: none;
+  width: 2px;
+  height: 44px;
+  border-radius: 1px;
+  background: var(--ambre-repli);
+  transform: scaleY(max(0.05, var(--niveau, 0.06)));
+  opacity: calc(0.35 + 0.65 * var(--niveau, 0.06));
+}
+.d-reunion-pastille.est-en-pause ~ .d-reunion-pistes .d-reunion-piste-onde > span {
+  background: var(--surface-piste);
+}
+@container d-reunion (max-width: 480px) {
+  .d-reunion-piste {
+    grid-template-columns: 1fr;
+    gap: var(--espace-serre);
+  }
+  .d-reunion-piste-onde {
+    height: 36px;
+  }
+  .d-reunion-piste-onde > span {
+    height: 34px;
+  }
+}
+
+/* -------------------------------------------------------------- Traitement */
+.d-reunion-scene--traitement {
+  gap: var(--espace-moyen);
+  padding: var(--espace-page);
+  overflow: auto;
+  scroll-padding-block: var(--espace-petit);
+}
+.d-reunion-traitement {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-moyen);
+  max-width: 560px;
+}
+.d-reunion-traitement-ligne {
+  display: grid;
+  grid-template-columns: minmax(8em, 11em) 1fr 3.2em 16px;
+  align-items: center;
+  gap: var(--espace-moyen);
+  font-size: var(--app-corps);
+}
+.d-reunion-barre-douce {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-selection);
+  overflow: hidden;
+}
+.d-reunion-barre-remplie {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-obsidienne);
+  transform-origin: left;
+  transform: scaleX(var(--valeur, 0));
+  transition: transform var(--duree-jauge) var(--ease-jauge);
+}
+.d-reunion-pourcent {
+  font-size: var(--app-mention);
+  color: var(--encre-second);
+  text-align: right;
+}
+.d-reunion-coche {
+  color: var(--accent-obsidienne);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity var(--duree-vif) var(--ease-vif),
+    scale var(--duree-vif) var(--ease-vif);
+}
+.est-finie .d-reunion-coche {
+  opacity: 1;
+  scale: 1;
+}
+@container d-reunion (max-width: 480px) {
+  .d-reunion-traitement-ligne {
+    grid-template-columns: 1fr 3.2em 16px;
+  }
+  .d-reunion-traitement-libelle {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Pistes recolorées par voix */
+.d-reunion-pistes-voix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-demi);
+  max-width: 560px;
+}
+.d-reunion-piste-voix {
+  display: grid;
+  grid-template-columns: 7.5em 1fr;
+  align-items: center;
+  gap: var(--espace-moyen);
+}
+.d-reunion-segments {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--surface-piste);
+  overflow: hidden;
+}
+.d-reunion-segments > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--ambre-repli);
+  border-right: 1px solid var(--fond-obsidienne);
+  transition: background-color var(--duree-jauge) var(--ease-doux);
+}
+.d-reunion-pistes-voix.est-colore .d-reunion-segments > span,
+.d-reunion-panneau .d-reunion-segments > span {
+  background: var(--voix);
+}
+
+/* ------------------------------------------------------------------- Fiche */
+.d-reunion-scene--fiche {
+  padding: var(--espace-page) var(--espace-page) 0;
+}
+@container d-reunion (max-width: 480px) {
+  .d-reunion-scene--fiche,
+  .d-reunion-scene--traitement {
+    padding: var(--espace-large) var(--espace-large) 0;
+  }
+  .d-reunion-scene--traitement {
+    padding-bottom: var(--espace-large);
+  }
+  .d-reunion-titre-page {
+    font-size: 19px;
+  }
+}
+.d-reunion-fiche-entete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-serre);
+  margin-bottom: var(--espace-moyen);
+}
+.d-reunion-onglets {
+  display: flex;
+  gap: var(--espace-serre);
+  padding-bottom: var(--espace-petit);
+  border-bottom: 1px solid var(--arete-filet);
+  flex-wrap: wrap;
+}
+.d-reunion-onglet {
+  flex: none;
+  min-height: var(--hauteur-controle);
+  padding: 0 12px;
+  border-radius: var(--rayon-controle);
+  font-size: var(--app-second);
+  font-weight: 500;
+  color: var(--encre-second);
+  transition:
+    background-color var(--duree-doux) var(--ease-doux),
+    color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-onglet:hover {
+  color: var(--encre-titre);
+  background: var(--surface-repos);
+}
+.d-reunion-onglet[aria-selected="true"] {
+  background: var(--surface-selection);
+  color: var(--encre-titre);
+}
+.d-reunion-panneau {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--espace-moyen) var(--espace-serre) var(--espace-page);
+  scroll-padding-block: var(--espace-petit);
+  margin-inline: calc(var(--espace-serre) * -1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface-piste) transparent;
+}
+.d-reunion-panneau:focus-visible {
+  outline-offset: -2px;
+}
+/* Onglets et panneaux défilent : le contour reste dans leur boîte. */
+.d-reunion-onglet:focus-visible {
+  outline-offset: -2px;
+}
+.d-reunion-panneau :focus-visible {
+  outline-offset: 1px;
+}
+
+/* Qui parlait ? */
+.d-reunion-qui {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  padding: var(--espace-moyen) var(--espace-large);
+  border-radius: var(--rayon-ligne);
+  margin-bottom: var(--espace-moyen);
+}
+.d-reunion-voix-liste {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-moyen);
+}
+.d-reunion-voix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit) var(--espace-moyen);
+}
+.d-reunion-voix-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+  min-width: min(15em, 100%);
+}
+.d-reunion-voix-form {
+  flex: 1 1 18em;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-serre);
+  min-width: 0;
+}
+.d-reunion-champ {
+  flex: 1 1 8em;
+  min-width: 0;
+  height: var(--hauteur-controle);
+  padding: 0 10px;
+  border-radius: var(--rayon-controle);
+  border: 1px solid var(--arete-champ);
+  background: var(--surface-repos);
+  color: var(--encre-titre);
+  font-size: var(--app-corps);
+}
+.d-reunion-champ:focus-visible {
+  outline-offset: 1px;
+}
+.d-reunion-bouton-app {
+  flex: none;
+  min-height: var(--hauteur-controle);
+  padding: 0 12px;
+  border-radius: var(--rayon-controle);
+  border: 1px solid var(--arete-controle);
+  background: var(--surface-bouton);
+  color: var(--encre-titre);
+  font-size: var(--app-second);
+  font-weight: 500;
+  transition: background-color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-bouton-app:hover {
+  background: var(--surface-survol);
+}
+.d-reunion-bouton-app--fantome {
+  border-color: transparent;
+  background: none;
+  color: var(--encre-second);
+}
+.d-reunion-note-connue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+  font-size: var(--app-second);
+  color: var(--encre-corps);
+}
+.d-reunion-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: var(--rayon-plein);
+  background: var(--voile-accent);
+  color: var(--accent-obsidienne);
+  font-size: var(--app-mention);
+  font-weight: 600;
+}
+
+/* Lecture désactivée et pistes */
+.d-reunion-entete-transcription {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-moyen) var(--espace-page);
+  padding-bottom: var(--espace-moyen);
+  margin-bottom: var(--espace-serre);
+  border-bottom: 1px solid var(--arete-filet);
+}
+.d-reunion-entete-transcription .d-reunion-pistes-voix {
+  flex: 1 1 260px;
+}
+.d-reunion-lecture {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-petit);
+}
+
+/* Répliques */
+.d-reunion-repliques {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.d-reunion-replique {
+  display: grid;
+  grid-template-columns: 3em 8.5em 1fr;
+  align-items: start;
+  gap: var(--espace-moyen);
+  padding: var(--espace-petit) var(--espace-petit);
+  border-radius: var(--rayon-controle);
+  font-size: var(--app-corps);
+  line-height: var(--app-corps--interligne);
+}
+.d-reunion-replique .d-reunion-temps {
+  padding-top: 2px;
+  color: var(--encre-second);
+  font-size: var(--app-second);
+}
+.d-reunion-replique-texte {
+  color: var(--encre-corps);
+  padding-top: 2px;
+}
+.d-reunion-replique-voix .puce-voix {
+  max-width: 100%;
+}
+.d-reunion-replique:focus-visible {
+  outline-offset: 0;
+}
+.d-reunion-replique.est-citee {
+  animation: d-reunion-citee calc(var(--duree-jauge) * 4) var(--ease-doux) both;
+}
+@keyframes d-reunion-citee {
+  0%,
+  45% {
+    background: var(--voile-selection);
+  }
+  100% {
+    background: var(--voile-accent);
+  }
+}
+@container d-reunion (max-width: 560px) {
+  .d-reunion-replique {
+    grid-template-columns: auto 1fr;
+    gap: var(--espace-serre) var(--espace-petit);
+  }
+  .d-reunion-replique-texte {
+    grid-column: 1 / -1;
+  }
+}
+.d-reunion-arrivee > * {
+  animation: k-ecran var(--duree-doux) var(--ease-doux) both;
+  animation-delay: calc(min(var(--rang, 0), 10) * var(--decalage-cascade));
+}
+.d-reunion-arrivee .d-reunion-cascade {
+  animation: k-ecran var(--duree-ample) var(--ease-doux) both;
+  animation-delay: calc(var(--rang, 0) * var(--decalage-cascade));
+}
+.d-reunion-cr.d-reunion-arrivee > :not(.d-reunion-cascade):not(ul) {
+  animation: none;
+}
+.d-reunion-cr.d-reunion-arrivee > ul {
+  animation: none;
+}
+
+/* Nom qui change : la puce s'éclaire, en cascade. */
+.d-reunion-renomme {
+  animation: d-reunion-renomme var(--duree-ample) var(--ease-ample) both;
+  animation-delay: calc(var(--rang, 0) * var(--decalage-cascade));
+}
+@keyframes d-reunion-renomme {
+  0% {
+    opacity: 0.2;
+    scale: 0.85;
+    box-shadow: 0 0 0 0 var(--voile-selection);
+  }
+  60% {
+    opacity: 1;
+    box-shadow: 0 0 0 4px var(--voile-accent);
+  }
+  100% {
+    scale: 1;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+/* Compte rendu */
+.d-reunion-cr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-moyen);
+  max-width: 720px;
+}
+.d-reunion-resume {
+  font-size: var(--app-corps);
+  line-height: var(--app-corps--interligne);
+  color: var(--encre-corps);
+}
+.d-reunion-cr h5 {
+  margin-top: var(--espace-petit);
+}
+.d-reunion-decisions {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  font-size: var(--app-corps);
+  line-height: var(--app-corps--interligne);
+}
+.d-reunion-decisions > li {
+  position: relative;
+  padding-left: 16px;
+}
+.d-reunion-decisions > li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--encre-second);
+}
+.d-reunion-renvoi {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-min);
+  min-width: var(--cible-min);
+  padding: 0 4px;
+  margin-block: -2px;
+  border-radius: var(--rayon-touche);
+  background: var(--voile-accent);
+  color: var(--accent-obsidienne);
+  font-size: var(--app-second);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+  transition:
+    background-color var(--duree-doux) var(--ease-doux),
+    color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-renvoi:hover {
+  color: var(--eclat-comete);
+  background: var(--voile-selection);
+}
+.d-reunion-actions {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.d-reunion-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-serre) var(--espace-moyen);
+  padding: var(--espace-demi) 0;
+  border-bottom: 1px solid var(--arete-filet);
+}
+.d-reunion-case {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espace-moyen);
+  min-height: var(--hauteur-controle);
+  padding: 4px 4px 4px 0;
+  border-radius: var(--rayon-controle);
+  text-align: left;
+  font-size: var(--app-corps);
+  line-height: var(--app-corps--interligne);
+  color: var(--encre-corps);
+  flex: 1 1 16em;
+}
+.d-reunion-case-carre {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: var(--rayon-touche);
+  border: 1px solid var(--arete-champ);
+  color: var(--blanc);
+  transition: background-color var(--duree-vif) var(--ease-vif);
+}
+.d-reunion-case-carre svg {
+  opacity: 0;
+}
+.d-reunion-case[aria-checked="true"] .d-reunion-case-carre {
+  background: var(--accent-plein);
+  border-color: var(--accent-plein);
+}
+.d-reunion-case[aria-checked="true"] .d-reunion-case-carre svg {
+  opacity: 1;
+}
+.d-reunion-case[aria-checked="true"] .d-reunion-case-texte {
+  color: var(--encre-second);
+  text-decoration: line-through;
+}
+.d-reunion-action-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-petit);
+  margin-left: 28px;
+}
+
+/* Questions */
+.d-reunion-segmente {
+  display: inline-flex;
+  gap: var(--espace-fin);
+  padding: 2px;
+  border-radius: var(--rayon-controle);
+  background: var(--surface-repos);
+  margin-bottom: var(--espace-moyen);
+}
+.d-reunion-segment {
+  min-height: var(--hauteur-controle);
+  padding: 0 12px;
+  border-radius: calc(var(--rayon-controle) - 2px);
+  font-size: var(--app-second);
+  font-weight: 500;
+  color: var(--encre-second);
+}
+.d-reunion-segment[aria-checked="true"] {
+  background: var(--surface-selection);
+  color: var(--encre-titre);
+}
+.d-reunion-questions-groupe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  margin-bottom: var(--espace-moyen);
+}
+.d-reunion-questions-liste {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-petit);
+}
+.d-reunion-question {
+  min-height: var(--hauteur-controle);
+  padding: 4px 12px;
+  border-radius: var(--rayon-plein);
+  border: 1px solid var(--arete-controle);
+  background: var(--surface-bouton);
+  color: var(--encre-titre);
+  font-size: var(--app-second);
+  text-align: left;
+  transition: background-color var(--duree-doux) var(--ease-doux);
+}
+.d-reunion-question:hover {
+  background: var(--surface-survol);
+}
+.d-reunion-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-petit);
+}
+.d-reunion-invite-texte {
+  flex: 1 1 16em;
+  min-height: var(--hauteur-controle);
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--rayon-controle);
+  border: 1px solid var(--arete-champ);
+  background: var(--surface-repos);
+  font-size: var(--app-corps);
+  color: var(--encre-corps);
+}
+.d-reunion-reponse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+  padding: var(--espace-moyen) var(--espace-large);
+  border-radius: var(--rayon-ligne);
+}
+.d-reunion-reponse-question {
+  font-size: var(--app-second);
+  color: var(--encre-second);
+}
+.d-reunion-reponse-attente {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-petit);
+  font-size: var(--app-second);
+  color: var(--encre-second);
+}
+.d-reunion-reponse-texte {
+  font-size: var(--app-corps);
+  line-height: 24px;
+  color: var(--encre-titre);
+}
+.d-reunion-mot {
+  animation: d-reunion-fondu var(--duree-sortie) var(--ease-doux) both;
+}
+@keyframes d-reunion-fondu {
+  from {
+    opacity: 0;
+  }
+}
+.d-reunion-curseur {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: var(--encre-titre);
+  animation: k-curseur 1s steps(1) infinite;
+}
+.d-reunion-sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-serre);
+  padding-top: var(--espace-petit);
+  border-top: 1px solid var(--arete-filet);
+}
+.d-reunion-sources ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-petit);
+}
+.d-reunion-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-serre) var(--espace-petit);
+  font-size: var(--app-second);
+}
+.d-reunion-source-reunion {
+  color: var(--encre-titre);
+  font-weight: 500;
+}
+.d-reunion-source > .d-reunion-temps {
+  color: var(--encre-second);
+}
+.d-reunion-source-citation {
+  flex-basis: 100%;
+  color: var(--encre-second);
+}
+
+/* --------------------------------------------------------------- Commandes */
+.d-reunion-commandes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espace-petit);
+}
+.d-reunion-commandes-pas,
+.d-reunion-commandes-lecture {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-petit);
+}
+.d-reunion-commandes .bouton:disabled {
+  cursor: not-allowed;
+  color: var(--encre-faible);
+  border-color: var(--arete-controle);
+  background: var(--surface-repos);
+  scale: 1;
+}
+.d-reunion-icone-auto {
+  display: inline-grid;
+}
+@container d-reunion (max-width: 400px) {
+  .d-reunion-commandes > div {
+    flex: 1 1 100%;
+  }
+  .d-reunion-commandes .bouton {
+    flex: 1 1 0;
+    padding-inline: 8px;
+  }
+}
+
+/* --------------------------------------------------------- Mouvement réduit */
+.d-reunion--reduit *,
+.d-reunion--reduit *::before,
+.d-reunion--reduit *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.d-reunion--reduit .d-reunion-curseur {
+  display: none;
+}
+
+/* ---------------------------------------------------------- Contraste élevé */
+@media (forced-colors: active) {
+  .d-reunion-fenetre,
+  .d-reunion-pistes,
+  .d-reunion-capsule-action,
+  .d-reunion-bouton-app,
+  .d-reunion-question,
+  .d-reunion-segment,
+  .d-reunion-onglet,
+  .d-reunion-renvoi,
+  .d-reunion-rond-bouton,
+  .d-reunion-etape-rond {
+    border: 1px solid ButtonText;
+  }
+  .d-reunion-piste-onde > span,
+  .d-reunion-segments > span,
+  .d-reunion-barre-remplie,
+  .d-reunion-carre,
+  .d-reunion-capsule-point {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .d-reunion-onglet[aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .d-reunion-segment[aria-checked="true"],
+  .d-reunion-case[aria-checked="true"] .d-reunion-case-carre {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .d-reunion-etape[aria-current="step"] .d-reunion-etape-rond {
+    border: 2px solid Highlight;
+  }
+  .d-reunion-replique.est-citee {
+    outline: 2px solid Highlight;
+  }
+}

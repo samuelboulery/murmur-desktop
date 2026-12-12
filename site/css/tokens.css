@@ -1,0 +1,883 @@
+/* Klythi, site web : jetons, reset, base et primitives partagées.
+ *
+ * Dérivé de src/styles/tokens.css (DA « Obsidienne organique » de l'app,
+ * sombre uniquement). Mêmes noms quand c'est le même rôle, sans le préfixe
+ * --color- de Tailwind : --fond-obsidienne, --encre-corps, --voix-3...
+ * Règles : un seul accent bleu, ambre pour l'écoute et l'enregistrement
+ * seulement, aucun rouge, aucune couleur hors de ce fichier.
+ *
+ * Ordre des couches : reset < base < primitives. Tout ce que site.css et
+ * css/demos/*.css écrivent hors couche passe devant, sans !important.
+ *
+ * Contrastes (WCAG 2.1, calculés en mélangeant l'opacité sur le fond réel) :
+ *                         fond #07080a  surface #0e1114  surface-haute #14181d
+ *   encre-titre  (.94)       17.58          16.77            15.78
+ *   encre-corps  (.82)       13.36          12.78            12.15
+ *   encre-second (.58)        6.87           6.80             6.63
+ *   encre-faible (.46)        4.66           4.66             4.63   (texte >= 12px)
+ *   encre-eteinte (.26)       2.19           2.30             2.34   (désactivé, décor : jamais un texte à lire)
+ *   accent #5b8cff            6.34           5.99             5.64
+ *   eclat-comete #9db9ff     10.32           9.75             9.18
+ *   ambre #e8a061             9.19           8.69             8.18
+ *   voix-1..6              8.12 à 11.07   7.67 à 10.46     7.22 à 9.85
+ *   blanc sur accent-plein #3f6ce0 : 4.74 ; sur accent-plein-survol : 5.46
+ *   encre-titre sur ::selection (accent 35 % sur fond) : 10.68
+ *   ambre sur voile-ambre (14 %) : 7.59 ; accent sur voile-accent : 5.48
+ *   voix-n sur son voile (14 % sur surface) : 6.20 à 8.02
+ *   touche (fond #212427) : encre-titre 13.93, encre-second 6.17,
+ *     encre-faible 4.44 (donc jamais encre-faible dans une touche)
+ *   arete-champ (.38) : 3.48 sur fond, 3.55 sur surface (bord utile, 1.4.11)
+ *   contour de focus accent opaque : 6.34 sur fond, 5.99 sur surface
+ *   accent-plein seul sur fond : 4.23 (élément graphique, > 3:1)
+ *   Les arêtes .06 à .14 (1.1 à 1.4:1) ne portent jamais seules une information.
+ */
+
+/* Police d'affichage : Literata (OFL 1.1, fonts/OFL.txt), variable,
+   axes réduits à opsz 24..72 et wght 300..600, sous-ensemble latin + κλῦθι.
+   Nom de famille propre pour ne jamais prendre une Literata installée. */
+@font-face {
+  font-family: "Klythi Affichage";
+  src: url("../fonts/literata-affichage.woff2") format("woff2");
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* ---------------------------------------------------------------- Couleurs
+     Valeurs identiques à l'app. */
+  --fond-obsidienne: #07080a;
+  --surface-taillee: #0e1114;
+  /* Web : surface d'une fausse fenêtre posée sur une carte. */
+  --surface-haute: #14181d;
+  --halo-froid: #2e4682;
+  --halo-voile: rgb(46 70 130 / 0.2);
+  --accent-obsidienne: #5b8cff;
+  --accent-plein: #3f6ce0;
+  --accent-plein-survol: #3862d2; /* plus sombre : le blanc reste à 5.46 */
+  --ambre-repli: #e8a061; /* écoute et enregistrement, rien d'autre */
+  --eclat-comete: #9db9ff;
+  --blanc: #ffffff;
+
+  --encre-titre: rgb(255 255 255 / 0.94);
+  --encre-carte: rgb(255 255 255 / 0.92);
+  --encre-corps: rgb(255 255 255 / 0.82);
+  --encre-second: rgb(255 255 255 / 0.58);
+  --encre-faible: rgb(255 255 255 / 0.46);
+  --encre-eteinte: rgb(255 255 255 / 0.26);
+
+  --surface-effleuree: rgb(255 255 255 / 0.035);
+  --surface-onglet: rgb(255 255 255 / 0.04);
+  --surface-repos: rgb(255 255 255 / 0.05);
+  --surface-bouton: rgb(255 255 255 / 0.06);
+  --surface-choisie: rgb(255 255 255 / 0.07);
+  --surface-survol: rgb(255 255 255 / 0.08);
+  --surface-selection: rgb(255 255 255 / 0.1);
+  --surface-piste: rgb(255 255 255 / 0.12);
+  --surface-contour: rgb(91 140 255 / 0.6);
+  --voile: rgb(0 0 0 / 0.5);
+
+  --arete-filet: rgb(255 255 255 / 0.06);
+  --arete-controle: rgb(255 255 255 / 0.08);
+  --arete-bandeau: rgb(255 255 255 / 0.1);
+  --arete-survol: rgb(255 255 255 / 0.14);
+  --arete-champ: rgb(255 255 255 / 0.38);
+
+  --voix-1: #d98fb0;
+  --voix-2: #6fc3c9;
+  --voix-3: #8fbf9f;
+  --voix-4: #b49be8;
+  --voix-5: #b5c97a;
+  --voix-6: #9aa8bd;
+
+  /* Teintes des icônes de mode (carré 22px), comme l'app. */
+  --teinte-gray: #7d8590;
+  --teinte-blue: #4a7be0;
+  --teinte-indigo: #6b66d4;
+  --teinte-orange: #cf8440;
+  --teinte-green: #4f9d6c;
+  --teinte-purple: #9468cc;
+  --teinte-teal: #3f9ba3;
+
+  /* Voiles teintés (fond de puce, d'étiquette). Texte de même teinte dessus. */
+  --voile-accent: rgb(91 140 255 / 0.14);
+  --voile-ambre: rgb(232 160 97 / 0.14);
+  --voile-selection: rgb(91 140 255 / 0.35);
+
+  /* ------------------------------------------------------------ Typographie */
+  --police-texte:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --police-affichage:
+    "Klythi Affichage", "Iowan Old Style", "Palatino Linotype", Georgia,
+    "Times New Roman", serif;
+  /* Pas de monospace : chiffres dans la police de texte, tabular-nums. */
+
+  /* Échelle fluide, de 320px à 1440px de large. */
+  --texte-affichage: clamp(2.75rem, 1.86rem + 4.45vw, 5.75rem); /* 44 à 92, h1 */
+  --texte-affichage--interligne: 1.02;
+  --texte-affichage--approche: -0.025em;
+  --texte-titre-1: clamp(2rem, 1.55rem + 2.25vw, 3.5rem); /* 32 à 56, h2 */
+  --texte-titre-1--interligne: 1.08;
+  --texte-titre-1--approche: -0.02em;
+  --texte-titre-2: clamp(1.25rem, 1.14rem + 0.55vw, 1.625rem); /* 20 à 26, h3 */
+  --texte-titre-2--interligne: 1.25;
+  --texte-titre-3: 1.0625rem; /* 17, h4, sans 600 */
+  --texte-titre-3--interligne: 1.35;
+  --texte-chapeau: clamp(1.1875rem, 1.12rem + 0.34vw, 1.4375rem); /* 19 à 23 */
+  --texte-chapeau--interligne: 1.5;
+  --texte-corps: clamp(1.0625rem, 1.03rem + 0.17vw, 1.125rem); /* 17 à 18 */
+  --texte-corps--interligne: 1.6;
+  --texte-second: 0.9375rem; /* 15 */
+  --texte-second--interligne: 1.5;
+  --texte-mention: 0.8125rem; /* 13 */
+  --texte-mention--interligne: 1.4;
+  --texte-legende: 0.75rem; /* 12, capitales espacées */
+  --texte-legende--approche: 0.14em;
+  --texte-geant: clamp(4.5rem, 2.5rem + 10vw, 11rem); /* 72 à 176, κλῦθι */
+
+  /* Échelle de l'app dans les fausses fenêtres (légèrement agrandie). */
+  --app-titre-page: 22px; /* poids 300, approche -0.4px */
+  --app-titre-section: 15px; /* poids 600 */
+  --app-corps: 14px;
+  --app-corps--interligne: 20px;
+  --app-second: 13px;
+  --app-mention: 12px;
+  --app-legende: 11px; /* 500, majuscules, approche 0.6px : seul texte à 11px */
+
+  /* -------------------------------------------------------------- Espacement
+     Grille de 4px de l'app, puis les mesures de page. */
+  --espace-fin: 2px;
+  --espace-serre: 4px;
+  --espace-demi: 6px;
+  --espace-petit: 8px;
+  --espace-moyen: 12px;
+  --espace-large: 16px;
+  --espace-page: 24px;
+  --espace-bloc: 32px;
+  --espace-chapitre: 48px;
+  --espace-grand: clamp(48px, 3rem + 3vw, 96px); /* entre blocs d'une section */
+  --espace-section: clamp(96px, 4rem + 8vw, 192px); /* entre sections */
+  --gouttiere: clamp(20px, 4vw, 56px); /* marge latérale de page */
+  --hauteur-controle: 28px; /* contrôles dans les fausses fenêtres */
+  --hauteur-bouton: 48px; /* boutons de la page web */
+  --cible-min: 24px; /* WCAG 2.5.8 */
+  --hauteur-entete: 64px;
+
+  --largeur-page: 1240px; /* contenu total, gouttières comprises */
+  --largeur-demo: 1100px; /* une démo ne dépasse jamais */
+  --largeur-lecture: 40rem; /* 640px : paragraphes de corps */
+  --largeur-chapeau: 34rem; /* chapeau sous un titre */
+  --largeur-titre: 18ch; /* un h1 ou h2 casse avant */
+
+  /* ------------------------------------------------------------------ Rayons */
+  --rayon-touche: 5px;
+  --rayon-icone: 7px;
+  --rayon-controle: 8px;
+  --rayon-ligne: 12px;
+  --rayon-carte: 16px;
+  --rayon-panneau: 24px; /* grandes cartes de section */
+  --rayon-fenetre: 14px; /* fausse fenêtre d'app */
+  --rayon-bouton: 12px; /* boutons de la page */
+  --rayon-plein: 999px; /* pastille, puce */
+
+  /* --------------------------------------------- Ombres, halos, dégradés */
+  --ombre-flottant: 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --ombre-fenetre:
+    0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 40px 90px -30px rgb(0 0 0 / 0.85),
+    0 18px 36px -18px rgb(0 0 0 / 0.6);
+  --ombre-pastille: 0 0 0 1px var(--arete-survol), var(--ombre-flottant);
+  --ombre-bouton-plein:
+    inset 0 1px 0 rgb(255 255 255 / 0.18), 0 8px 24px -10px rgb(63 108 224 / 0.7);
+  --ombre-touche:
+    inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 -2px 0 rgb(0 0 0 / 0.45),
+    0 1px 2px rgb(0 0 0 / 0.5);
+  --ombre-touche-enfoncee:
+    inset 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 4px var(--voile-ambre);
+
+  /* Arete.taillee : lumière en haut, ombre en bas, bord de 1px. */
+  --arete-taillee: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.075) 0%,
+    rgb(255 255 255 / 0.03) 14%,
+    rgb(0 0 0 / 0.28) 62%,
+    rgb(0 0 0 / 0.55) 100%
+  );
+  /* Le même bord, un peu plus lumineux pour les grandes cartes de page. */
+  --arete-taillee-page: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.11) 0%,
+    rgb(255 255 255 / 0.04) 18%,
+    rgb(0 0 0 / 0.2) 64%,
+    rgb(0 0 0 / 0.5) 100%
+  );
+  /* Halo froid de FondOrganique, à l'échelle d'un écran. */
+  --halo-organique: radial-gradient(
+    60% 55% at 50% 40%,
+    rgb(46 70 130 / 0.34) 0%,
+    rgb(46 70 130 / 0.12) 45%,
+    transparent 72%
+  );
+  --halo-accent: radial-gradient(
+    closest-side,
+    rgb(91 140 255 / 0.28),
+    transparent
+  );
+  --halo-ambre: radial-gradient(closest-side, rgb(232 160 97 / 0.3), transparent);
+  /* Fond d'une fausse fenêtre : le papier peint de l'app. */
+  --fond-fenetre:
+    radial-gradient(
+      110% 80% at 90% 105%,
+      var(--halo-voile) 0%,
+      transparent 60%
+    ),
+    var(--fond-obsidienne);
+  /* Titres d'affichage : blanc qui se refroidit vers l'éclat (>= 9.75:1). */
+  --degrade-titre: linear-gradient(
+    172deg,
+    var(--encre-titre) 30%,
+    var(--eclat-comete) 120%
+  );
+  /* Filet de séparation entre sections, fondu aux deux bouts. */
+  --degrade-filet: linear-gradient(
+    to right,
+    transparent,
+    var(--arete-bandeau) 20%,
+    var(--arete-bandeau) 80%,
+    transparent
+  );
+
+  /* -------------------------------------------------------------- Mouvement
+     Ressorts SwiftUI de l'app, approchés par une courbe et une durée. */
+  --ease-vif: cubic-bezier(0.3, 1.2, 0.6, 1); /* appui, bascule */
+  --ease-doux: cubic-bezier(0.22, 1, 0.36, 1); /* survol, apparition */
+  --ease-ample: cubic-bezier(0.34, 1.36, 0.64, 1); /* changement d'écran */
+  --ease-jauge: cubic-bezier(0.3, 1.6, 0.5, 1); /* niveau, barres d'onde */
+  --ease-sortie: cubic-bezier(0.55, 0, 0.8, 0.2); /* ce qui s'en va */
+  --ease-lineaire: linear; /* roue, dérive de texte, barre de progression */
+
+  --duree-vif: 180ms;
+  --duree-doux: 260ms;
+  --duree-ample: 420ms;
+  --duree-jauge: 620ms;
+  --duree-sortie: 160ms;
+  --duree-apparition: 720ms; /* apparition au défilement */
+  --decalage-cascade: 70ms; /* entre deux éléments d'une même apparition */
+  --duree-derive: 12s; /* halo de fond */
+  --duree-respiration: 1600ms; /* point ambre qui respire */
+  --duree-frappe: 28ms; /* par caractère quand un texte s'écrit */
+  --translation-apparition: 24px;
+}
+
+/* -------------------------------------------------------------------------
+ * Images clés partagées (préfixe k-). Les démos peuvent s'en servir.
+ * ---------------------------------------------------------------------- */
+@keyframes k-roue {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes k-derive {
+  from {
+    translate: -24px -18px;
+  }
+  to {
+    translate: 24px 18px;
+  }
+}
+@keyframes k-ecran {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes k-flottant {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes k-apparition {
+  from {
+    opacity: 0;
+    translate: 0 var(--translation-apparition);
+  }
+}
+/* Point ambre d'écoute : respire, ne clignote jamais (moins de 1 cycle/s). */
+@keyframes k-respire {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.55;
+    scale: 0.82;
+  }
+}
+/* Comète le long d'un trait SVG (pathLength="1", stroke-dasharray 0.25 1). */
+@keyframes k-comete {
+  from {
+    stroke-dashoffset: 0.25;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+@keyframes k-barre-indeterminee {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 300% 0;
+  }
+}
+/* Curseur de texte qui s'écrit. steps(1) : pas de fondu. */
+@keyframes k-curseur {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Reset minimal
+ * ---------------------------------------------------------------------- */
+@layer reset, base, primitives;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  img,
+  picture,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+  img {
+    height: auto;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  ul[role="list"],
+  ol[role="list"] {
+    list-style: none;
+    padding: 0;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  li {
+    overflow-wrap: break-word;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Base
+ * ---------------------------------------------------------------------- */
+@layer base {
+  html {
+    background: var(--fond-obsidienne);
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--hauteur-entete) + var(--espace-page));
+    scroll-padding-bottom: var(--espace-page);
+    hanging-punctuation: first;
+  }
+  body {
+    min-height: 100vh;
+    background: var(--fond-obsidienne);
+    color: var(--encre-corps);
+    font-family: var(--police-texte);
+    font-size: var(--texte-corps);
+    line-height: var(--texte-corps--interligne);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
+  h1,
+  h2 {
+    font-family: var(--police-affichage);
+    font-weight: 300;
+    font-optical-sizing: auto;
+    color: var(--encre-titre);
+    text-wrap: balance;
+    max-width: var(--largeur-titre);
+  }
+  h1 {
+    font-size: var(--texte-affichage);
+    line-height: var(--texte-affichage--interligne);
+    letter-spacing: var(--texte-affichage--approche);
+  }
+  h2 {
+    font-size: var(--texte-titre-1);
+    line-height: var(--texte-titre-1--interligne);
+    letter-spacing: var(--texte-titre-1--approche);
+  }
+  h3 {
+    font-family: var(--police-texte);
+    font-size: var(--texte-titre-2);
+    line-height: var(--texte-titre-2--interligne);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--encre-titre);
+    text-wrap: balance;
+  }
+  h4 {
+    font-size: var(--texte-titre-3);
+    line-height: var(--texte-titre-3--interligne);
+    font-weight: 600;
+    color: var(--encre-titre);
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+  strong,
+  b {
+    font-weight: 600;
+    color: var(--encre-titre);
+  }
+  small {
+    font-size: var(--texte-second);
+    color: var(--encre-second);
+  }
+  code {
+    font-family: var(--police-texte);
+    font-size: 0.92em;
+    padding: 0.08em 0.36em;
+    border-radius: var(--rayon-touche);
+    background: var(--surface-repos);
+    color: var(--encre-titre);
+  }
+  a {
+    color: var(--accent-obsidienne);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: rgb(91 140 255 / 0.5);
+    transition:
+      color var(--duree-doux) var(--ease-doux),
+      text-decoration-color var(--duree-doux) var(--ease-doux);
+  }
+  a:hover {
+    color: var(--eclat-comete);
+    text-decoration-color: currentColor;
+  }
+  ::selection {
+    background: var(--voile-selection);
+    color: var(--encre-titre);
+  }
+  /* Un seul anneau de focus partout : l'accent opaque (6.34:1 sur le fond).
+     Décalé de 3px, il se dessine sur le fond même autour d'un bouton plein. */
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-obsidienne);
+    outline-offset: 3px;
+  }
+  ::placeholder {
+    color: var(--encre-faible);
+  }
+  hr {
+    border: 0;
+    height: 1px;
+    background: var(--degrade-filet);
+  }
+  :target {
+    scroll-margin-top: calc(var(--hauteur-entete) + var(--espace-page));
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Primitives partagées par site.css et les démos (voir atelier/DA.md).
+ * ---------------------------------------------------------------------- */
+@layer primitives {
+  /* Masqué à l'écran, lu par les lecteurs d'écran. */
+  .lecteur-seul {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* Légende : capitales espacées, encre faible (4.66:1). */
+  .legende {
+    font-family: var(--police-texte);
+    font-size: var(--texte-legende);
+    line-height: 1.4;
+    font-weight: 500;
+    letter-spacing: var(--texte-legende--approche);
+    text-transform: uppercase;
+    color: var(--encre-faible);
+  }
+  .legende--accent {
+    color: var(--accent-obsidienne);
+  }
+  .legende--ambre {
+    color: var(--ambre-repli);
+  }
+
+  /* Boutons de la page. Un seul .bouton--plein par écran visible. */
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-petit);
+    min-height: var(--hauteur-bouton);
+    max-width: 100%;
+    padding: var(--espace-serre) 22px;
+    border-radius: var(--rayon-bouton);
+    border: 1px solid transparent;
+    font-family: var(--police-texte);
+    font-size: 1rem;
+    line-height: 1.2;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    /* Passe à la ligne plutôt que de déborder (320px, espacement du texte). */
+    white-space: normal;
+    cursor: pointer;
+    transition:
+      background-color var(--duree-doux) var(--ease-doux),
+      border-color var(--duree-doux) var(--ease-doux),
+      color var(--duree-doux) var(--ease-doux),
+      scale var(--duree-vif) var(--ease-vif);
+  }
+  .bouton:active {
+    scale: 0.97;
+  }
+  .bouton svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  .bouton--plein {
+    background: var(--accent-plein);
+    color: var(--blanc);
+    box-shadow: var(--ombre-bouton-plein);
+  }
+  .bouton--plein:hover {
+    background: var(--accent-plein-survol);
+    color: var(--blanc);
+  }
+  .bouton--doux {
+    background: var(--surface-bouton);
+    border-color: var(--arete-survol);
+    color: var(--encre-titre);
+  }
+  .bouton--doux:hover {
+    background: var(--surface-survol);
+    border-color: var(--arete-champ);
+    color: var(--encre-titre);
+  }
+  .bouton--compact {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--rayon-controle);
+    font-size: var(--texte-second);
+  }
+
+  /* Touche de clavier dessinée. .est-enfoncee pendant l'écoute. */
+  .touche {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1em;
+    height: 2.1em;
+    padding: 0 0.6em;
+    border-radius: calc(var(--rayon-touche) + 2px);
+    border: 1px solid var(--arete-survol);
+    background: linear-gradient(
+      to bottom,
+      rgb(255 255 255 / 0.1),
+      rgb(255 255 255 / 0.06)
+    );
+    box-shadow: var(--ombre-touche);
+    color: var(--encre-titre);
+    font-family: var(--police-texte);
+    font-size: 0.875em;
+    font-weight: 500;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    transition:
+      translate var(--duree-vif) var(--ease-vif),
+      box-shadow var(--duree-vif) var(--ease-vif),
+      border-color var(--duree-vif) var(--ease-vif),
+      color var(--duree-vif) var(--ease-vif);
+  }
+  .touche.est-enfoncee,
+  .touche[data-enfoncee="true"] {
+    translate: 0 2px;
+    border-color: var(--ambre-repli);
+    box-shadow: var(--ombre-touche-enfoncee);
+    color: var(--ambre-repli);
+  }
+  .touches {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-serre);
+    vertical-align: middle;
+  }
+  .touches__plus {
+    color: var(--encre-second);
+    font-size: 0.875em;
+  }
+
+  /* Carte taillée : surface de l'app et son bord dégradé de 1px. */
+  .carte-taillee {
+    border: 1px solid transparent;
+    border-radius: var(--rayon-carte);
+    background:
+      linear-gradient(var(--surface-taillee), var(--surface-taillee)) padding-box,
+      var(--arete-taillee) border-box;
+    color: var(--encre-carte);
+  }
+  .carte-taillee--page {
+    border-radius: var(--rayon-panneau);
+    padding: clamp(20px, 3vw, 40px);
+    background:
+      linear-gradient(var(--surface-taillee), var(--surface-taillee)) padding-box,
+      var(--arete-taillee-page) border-box;
+  }
+
+  /* Puce de voix : point de couleur + nom. data-voix="1" à "6". */
+  .puce-voix {
+    --voix: var(--voix-6);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-petit);
+    min-height: var(--cible-min);
+    padding: 2px 10px 2px 8px;
+    border-radius: var(--rayon-plein);
+    background: color-mix(in srgb, var(--voix) 14%, transparent);
+    color: var(--encre-titre);
+    font-size: var(--texte-mention);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .puce-voix::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--voix);
+    flex: none;
+  }
+  .puce-voix--nue {
+    background: none;
+    padding-inline: 0;
+  }
+  [data-voix="1"] {
+    --voix: var(--voix-1);
+  }
+  [data-voix="2"] {
+    --voix: var(--voix-2);
+  }
+  [data-voix="3"] {
+    --voix: var(--voix-3);
+  }
+  [data-voix="4"] {
+    --voix: var(--voix-4);
+  }
+  [data-voix="5"] {
+    --voix: var(--voix-5);
+  }
+  [data-voix="6"] {
+    --voix: var(--voix-6);
+  }
+
+  /* Pastille d'écoute : capsule flottante, point ambre + onde. */
+  .pastille-ecoute {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 40px;
+    padding: 0 16px 0 14px;
+    border-radius: var(--rayon-plein);
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--surface-taillee), var(--surface-taillee)) padding-box,
+      var(--arete-taillee) border-box;
+    box-shadow: var(--ombre-pastille);
+    color: var(--encre-titre);
+    font-size: var(--app-second);
+    font-variant-numeric: tabular-nums;
+  }
+  .pastille-ecoute__point {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ambre-repli);
+    flex: none;
+    animation: k-respire var(--duree-respiration) ease-in-out infinite;
+  }
+  .pastille-ecoute__duree {
+    color: var(--ambre-repli);
+    font-weight: 600;
+  }
+
+  /* Onde : barres de 2px en cloche. Chaque barre porte --plafond (px) et
+     --niveau (0 à 1) ; le JS ne change que --niveau. */
+  .onde {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espace-fin);
+    height: 20px;
+  }
+  .onde > span {
+    width: 2px;
+    border-radius: 1px;
+    background: var(--ambre-repli);
+    height: max(2px, calc(var(--plafond, 12px) * (0.16 + 0.84 * var(--niveau, 0))));
+    opacity: calc(0.26 + 0.74 * var(--niveau, 0));
+    transition:
+      height var(--duree-jauge) var(--ease-jauge),
+      opacity var(--duree-jauge) var(--ease-jauge);
+  }
+  .onde--eteinte > span {
+    background: var(--surface-piste);
+    opacity: 1;
+  }
+
+  /* Roue d'attente (durée inconnue). */
+  .roue {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--surface-piste);
+    border-top-color: var(--accent-obsidienne);
+    animation: k-roue 0.9s linear infinite;
+  }
+
+  /* Apparition au défilement : main.js ajoute .js sur <html>, puis
+     .est-visible quand l'élément entre à l'écran. Sans JS, tout est visible. */
+  .js .apparait {
+    opacity: 0;
+    translate: 0 var(--translation-apparition);
+    transition:
+      opacity var(--duree-apparition) var(--ease-doux),
+      translate var(--duree-apparition) var(--ease-doux);
+    transition-delay: calc(var(--rang, 0) * var(--decalage-cascade));
+  }
+  .js .apparait.est-visible {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Mouvement réduit : rien ne bouge. 1ms et non none, pour que les
+ * événements de fin partent encore. Les démos lisent aussi reducedMotion.
+ * ---------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+  .js .apparait {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .pastille-ecoute__point {
+    animation: none;
+  }
+  .bouton:active {
+    scale: 1;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * Contraste élevé de Windows : les fonds disparaissent. Ce qu'un fond seul
+ * distinguait reçoit un bord et les couleurs du système.
+ * ---------------------------------------------------------------------- */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .bouton,
+  .touche,
+  .carte-taillee,
+  .pastille-ecoute,
+  .puce-voix {
+    border: 1px solid CanvasText;
+  }
+  .bouton--plein {
+    border-color: ButtonText;
+  }
+  .touche.est-enfoncee,
+  .touche[data-enfoncee="true"],
+  [aria-pressed="true"],
+  [aria-current="true"],
+  [aria-current="page"],
+  [aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  /* Points et barres sont des fonds : on les garde, en couleur système. */
+  .onde > span,
+  .pastille-ecoute__point,
+  .puce-voix::before,
+  [role="progressbar"] > *,
+  [role="meter"] > * {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .roue {
+    forced-color-adjust: none;
+    border-color: GrayText;
+    border-top-color: Highlight;
+  }
+  h1,
+  h2 {
+    -webkit-text-fill-color: CanvasText;
+    background: none;
+  }
+}
