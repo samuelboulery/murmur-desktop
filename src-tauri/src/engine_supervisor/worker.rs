@@ -80,7 +80,7 @@ pub fn run() -> i32 {
     );
 
     let mut output = protocol_out;
-    let mut session: Option<(Session, LoadedInfo)> = None;
+    let mut session: Option<(Engine, LoadedInfo)> = None;
 
     while let Ok(Incoming { request, pcm }) = requests.recv() {
         let finished_run = matches!(request, Request::Run { .. });
@@ -104,7 +104,12 @@ pub fn run() -> i32 {
             } => {
                 // Free any previous model first to avoid holding two at once.
                 session = None;
-                match load(&path, backend, device) {
+                let loaded = if crate::native_models::is_apple_speech(&path) {
+                    Ok(load_apple_speech())
+                } else {
+                    load(&path, backend, device).map(|(s, info)| (Engine::Cpp(s), info))
+                };
+                match loaded {
                     Ok(loaded) => {
                         let info = loaded.1.clone();
                         session = Some(loaded);
@@ -114,7 +119,8 @@ pub fn run() -> i32 {
                 }
             }
             Request::Run { options } => match session.as_mut() {
-                Some((session, info)) => {
+                Some((Engine::AppleSpeech, _)) => run_apple_speech(&pcm, &options),
+                Some((Engine::Cpp(session), info)) => {
                     if inject_fault("run", info.on_gpu) {
                         injected_backend_error()
                     } else {
@@ -127,7 +133,10 @@ pub fn run() -> i32 {
                 None => not_loaded(),
             },
             Request::StreamBegin { run, stream } => match session.as_mut() {
-                Some((session, info)) => match session.stream(&run, &stream) {
+                Some((Engine::AppleSpeech, _)) => {
+                    Response::Error("the speech recognition of macOS does not stream".to_string())
+                }
+                Some((Engine::Cpp(session), info)) => match session.stream(&run, &stream) {
                     Ok(stream) => {
                         if write_message(&mut output, &Response::Ok, None).is_err() {
                             return 1;
@@ -160,6 +169,58 @@ pub fn run() -> i32 {
     }
     // Unreachable in practice: the reader exits the process on EOF.
     0
+}
+
+/// What the worker runs: a transcribe.cpp model, or klythi's speech
+/// recognition of macOS (`native_models`).
+enum Engine {
+    Cpp(Session),
+    AppleSpeech,
+}
+
+/// klythi: the speech recognition of macOS, "loaded": nothing to read, the
+/// system holds its models. Not streaming and keeping its accuracy on long
+/// audio, so a recording is transcribed whole when it stops.
+fn load_apple_speech() -> (Engine, LoadedInfo) {
+    let info = LoadedInfo {
+        arch: "apple-speech".to_string(),
+        variant: String::new(),
+        backend: "macOS".to_string(),
+        device: "macOS".to_string(),
+        on_gpu: false,
+        capabilities: transcribe_cpp::Capabilities {
+            native_sample_rate: 16_000,
+            languages: crate::native_models::APPLE_SPEECH_LANGUAGES
+                .iter()
+                .map(|l| l.to_string())
+                .collect(),
+            translate_target_languages: Vec::new(),
+            max_timestamp_kind: transcribe_cpp::TimestampKind::None,
+            supports_language_detect: false,
+            supports_translate: false,
+            supports_streaming: false,
+            supports_spec_decode: false,
+            max_audio_ms: 0,
+        },
+        supports_initial_prompt: false,
+        supports_long_form: true,
+        supports_vocabulary: false,
+    };
+    (Engine::AppleSpeech, info)
+}
+
+/// One run of the speech recognition of macOS, in the run's language (the
+/// language of the Mac when it has none).
+fn run_apple_speech(pcm: &[f32], options: &RunOptions) -> Response {
+    let language = options.language.as_deref().unwrap_or("");
+    match crate::native_models::transcribe(pcm, language) {
+        Ok(text) => Response::Transcript(transcribe_cpp::Transcript {
+            raw_text: text.clone(),
+            text,
+            ..Default::default()
+        }),
+        Err(e) => Response::Error(format!("macOS speech recognition: {e}")),
+    }
 }
 
 /// The stdin reader. Forwards requests to the main loop, and ends the

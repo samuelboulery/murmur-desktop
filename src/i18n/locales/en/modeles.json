@@ -31,7 +31,11 @@
     "verification": "Checking the file…",
     "moins": "Show fewer",
     "plus_one": "Show the other model",
-    "plus_other": "Show the {{count}} others"
+    "plus_other": "Show the {{count}} others",
+    "apple": {
+      "nom": "macOS speech recognition",
+      "detail": "Built into macOS, on this Mac"
+    }
   },
   "texte": {
     "titre": "Summary, title and question",
@@ -39,7 +43,8 @@
     "source": "Text model",
     "sources": {
       "local": "Bundled model (Gemma, Qwen…)",
-      "ollama": "Ollama (on this computer)"
+      "ollama": "Ollama (on this computer)",
+      "apple": "Apple Intelligence (on this Mac)"
     },
     "local": {
       "modele": "Model",
@@ -82,7 +87,15 @@
       "no_local_model": "No bundled model chosen: pick one above.",
       "not_downloaded": "Bundled model not downloaded yet: download it above.",
       "no_ollama_model": "No Ollama model chosen: pick one above.",
-      "bad_ollama_url": "Invalid Ollama address. Expected: http://127.0.0.1:11434"
+      "bad_ollama_url": "Invalid Ollama address. Expected: http://127.0.0.1:11434",
+      "apple_needs_newer_macos": "Apple Intelligence needs macOS 26 or later.",
+      "apple_not_eligible": "This Mac can't run Apple Intelligence. Choose the built-in model.",
+      "apple_turned_off": "Apple Intelligence is turned off: turn it on in System Settings, Apple Intelligence & Siri.",
+      "apple_not_ready": "Apple Intelligence's model is still downloading. Try again in a few minutes."
+    },
+    "apple": {
+      "titre": "Apple Intelligence",
+      "detail": "Apple's model, built into macOS 26. It runs on this Mac, nothing to download."
     }
   },
   "voix": {

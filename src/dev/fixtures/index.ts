@@ -150,6 +150,9 @@ export const commandFixtures: CommandFixtures = {
   getTextModelStatus: () => ({
     ...textModelStatus,
     source: klythiSettings.text_model.source,
+    ...(klythiSettings.text_model.source === "apple"
+      ? { model: "Apple Intelligence" }
+      : {}),
   }),
   listLocalTextModels: () => {
     // `?echec=modeles`: the catalog cannot be read.

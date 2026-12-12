@@ -43,3 +43,49 @@ public func freeAppleLLMResponse(_ response: UnsafeMutablePointer<AppleLLMRespon
     
     response.deallocate()
 }
+
+// klythi: the native models of macOS, absent from a build without the SDK.
+
+@_cdecl("apple_intelligence_status")
+public func appleIntelligenceStatus() -> Int32 {
+    return 1
+}
+
+private func unavailableResponse() -> UnsafeMutablePointer<AppleLLMResponse> {
+    let responsePtr = ResponsePointer.allocate(capacity: 1)
+    responsePtr.initialize(to: AppleLLMResponse(response: nil, success: 0, error_message: nil))
+    responsePtr.pointee.error_message = strdup("unavailable")
+    return responsePtr
+}
+
+@_cdecl("apple_text_respond")
+public func appleTextRespond(
+    _ instructions: UnsafePointer<CChar>,
+    _ text: UnsafePointer<CChar>
+) -> UnsafeMutablePointer<AppleLLMResponse> {
+    return unavailableResponse()
+}
+
+@_cdecl("apple_speech_engine")
+public func appleSpeechEngine() -> Int32 {
+    return 0
+}
+
+@_cdecl("apple_speech_authorization")
+public func appleSpeechAuthorization() -> Int32 {
+    return 1
+}
+
+@_cdecl("apple_speech_request_authorization")
+public func appleSpeechRequestAuthorization() -> Int32 {
+    return 1
+}
+
+@_cdecl("apple_speech_transcribe")
+public func appleSpeechTranscribe(
+    _ samples: UnsafePointer<Float>,
+    _ count: Int,
+    _ language: UnsafePointer<CChar>
+) -> UnsafeMutablePointer<AppleLLMResponse> {
+    return unavailableResponse()
+}

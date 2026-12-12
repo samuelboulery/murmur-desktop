@@ -4,6 +4,8 @@
 <dict>
   <key>NSMicrophoneUsageDescription</key>
   <string>Request microphone access to transcribe audio locally</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>Transcribe your voice with the speech recognition of macOS, on this Mac only</string>
   <key>NSAudioCaptureUsageDescription</key>
   <string>Record the sound of your calls to transcribe meetings locally</string>
 </dict>

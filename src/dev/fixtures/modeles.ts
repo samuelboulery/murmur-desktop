@@ -61,8 +61,22 @@ const telecharges = new Set<string>();
 export const marquerTelecharge = (id: string) => telecharges.add(id);
 export const oublierTelecharge = (id: string) => telecharges.delete(id);
 
-export const modelesSimules = (): ModelInfo[] =>
-  catalogue.map(([id, nom, taille, base]) =>
+/** `?plateforme=macos`: the speech recognition of macOS, built in. */
+const reconnaissanceMacos = (): ModelInfo[] =>
+  typeof location !== "undefined" &&
+  new URLSearchParams(location.search).get("plateforme") === "macos"
+    ? [
+        {
+          ...model("apple-speech", "macOS speech recognition", 0, true),
+          filename: "klythi-native://apple-speech",
+          source: "System",
+          supports_language_detection: false,
+        },
+      ]
+    : [];
+
+export const modelesSimules = (): ModelInfo[] => [
+  ...catalogue.map(([id, nom, taille, base]) =>
     model(
       id,
       nom,
@@ -71,7 +85,9 @@ export const modelesSimules = (): ModelInfo[] =>
       RECOMMANDES.includes(id),
       id === "parakeet-unified-en-0.6b" ? ["en"] : undefined,
     ),
-  );
+  ),
+  ...reconnaissanceMacos(),
+];
 
 export const MODELE_COURANT = "canary-1b-v2";
 

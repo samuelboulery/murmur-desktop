@@ -178,3 +178,42 @@ test("modèles sur le Mac simulé", async ({ page }) => {
   await allerA(page, "Modèles");
   await page.screenshot({ path: `${DOSSIER}/modeles-macos.png` });
 });
+
+test("modèles : sur le Mac, les modèles de macOS sont proposés", async ({
+  page,
+}) => {
+  await ouvrirCoquille(page, "macos");
+  await allerA(page, "Modèles");
+  const ligne = page
+    .getByText("Reconnaissance vocale de macOS", { exact: true })
+    .locator("xpath=ancestor::*[.//button][1]");
+  await expect(ligne).toBeVisible();
+  await expect(ligne.getByText(/Intégrée à macOS/)).toBeVisible();
+  await expect(ligne.getByRole("button", { name: "Utiliser" })).toBeVisible();
+  await expect(ligne.getByRole("button", { name: "Supprimer" })).toHaveCount(0);
+
+  await page
+    .getByRole("combobox", { name: "Modèle de texte" })
+    .selectOption("apple");
+  await expect(
+    page.getByText(/Le modèle d'Apple, intégré à macOS 26/),
+  ).toBeVisible();
+  await page.screenshot({ path: `${DOSSIER}/modeles-macos.png` });
+  await page
+    .getByRole("combobox", { name: "Modèle de texte" })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DOSSIER}/modeles-macos-apple.png` });
+  await verifierDA(page, "main");
+  expect(await commandesSansFixture(page)).toEqual([]);
+});
+
+test("modèles : sous Windows, rien de macOS", async ({ page }) => {
+  await ouvrirCoquille(page);
+  await allerA(page, "Modèles");
+  await expect(page.getByText("Reconnaissance vocale de macOS")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("combobox", { name: "Modèle de texte" })
+      .locator("option[value=apple]"),
+  ).toHaveCount(0);
+});

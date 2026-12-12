@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { open } from "@tauri-apps/plugin-dialog";
+import { type } from "@tauri-apps/plugin-os";
 import {
   commands,
   events,
@@ -27,7 +28,9 @@ import { adresseLocale, formatOctets } from "./format";
 import { Ligne } from "./Ligne";
 import { useTelechargements } from "./telechargements";
 
-const SOURCES: TextModelSource[] = ["local", "ollama"];
+/** Apple Intelligence first on the Mac, as the Mac app offers it. */
+const sources = (): TextModelSource[] =>
+  type() === "macos" ? ["apple", "local", "ollama"] : ["local", "ollama"];
 const AUCUN = "";
 
 /** Runs a command that returns a `Result`, and says what failed. */
@@ -417,7 +420,7 @@ export const ModeleTexte = () => {
                 s.text_model.source = v;
               }).then(recharger);
             }}
-            options={SOURCES.map((s) => ({
+            options={sources().map((s) => ({
               valeur: s,
               libelle: t(`texte.sources.${s}`),
             }))}
@@ -434,6 +437,12 @@ export const ModeleTexte = () => {
                 s.text_model.local_model = id;
               }).then(recharger)
             }
+          />
+        )}
+        {tm.source === "apple" && (
+          <Ligne
+            nom={t("texte.apple.titre")}
+            detail={t("texte.apple.detail")}
           />
         )}
         {tm.source === "ollama" && (
