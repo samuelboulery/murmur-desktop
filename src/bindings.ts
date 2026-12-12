@@ -345,7 +345,7 @@ async updateCustomWords(words: string[]) : Promise<Result<null, string>> {
 }
 },
 /**
- * murmur: the words rewritten after transcription. Empty sources are
+ * klythi: the words rewritten after transcription. Empty sources are
  * dropped: a rule with nothing to find would match nowhere.
  */
 async updateTextReplacements(replacements: TextReplacement[]) : Promise<Result<null, string>> {
@@ -1172,7 +1172,7 @@ async cancelHistoryEntryTranscription(id: number) : Promise<void> {
 },
 /**
  * Adds an audio or video file to History and queues its transcription.
- * Fails without adding anything if the file has no audio murmur can read.
+ * Fails without adding anything if the file has no audio klythi can read.
  */
 async transcribeFile(path: string) : Promise<Result<HistoryEntry, string>> {
     try {
@@ -1226,9 +1226,9 @@ async dismissNotice(source: NoticeSource, code: NoticeCode) : Promise<void> {
 async dismissOverlayNotice() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_notice");
 },
-async getMurmurSettings() : Promise<Result<MurmurSettings, ApiError>> {
+async getKlythiSettings() : Promise<Result<KlythiSettings, ApiError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("get_murmur_settings") };
+    return { status: "ok", data: await TAURI_INVOKE("get_klythi_settings") };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1240,11 +1240,11 @@ async getMurmurSettings() : Promise<Result<MurmurSettings, ApiError>> {
  * it, a mode as `create_mode` refuses it, days out of range, instructions
  * too long, a `local_model` path that is not a GGUF, an Ollama address that
  * is not a URL, a shortcut already taken); nothing is saved then. Emits
- * `MurmurSettingsChanged`, and `ModesChanged` when the modes changed.
+ * `KlythiSettingsChanged`, and `ModesChanged` when the modes changed.
  */
-async setMurmurSettings(settings: MurmurSettings) : Promise<Result<MurmurSettings, ApiError>> {
+async setKlythiSettings(settings: KlythiSettings) : Promise<Result<KlythiSettings, ApiError>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("set_murmur_settings", { settings }) };
+    return { status: "ok", data: await TAURI_INVOKE("set_klythi_settings", { settings }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1510,7 +1510,7 @@ async exportDictations(query: DictationQuery, format: DictationExportFormat, pat
  * the microphone; `Io` when no track can open. Emits `MeetingsState` and
  * `PastilleState` (`Starting`).
  * 
- * murmur records the whole system's sound in "Autres" even when `app` is
+ * klythi records the whole system's sound in "Autres" even when `app` is
  * given: process loopback is not written yet. `app` is the call whose end
  * is watched.
  */
@@ -1626,10 +1626,10 @@ async dismissPastille() : Promise<Result<null, ApiError>> {
  * Answers the proposal on screen. `Record` and `AlwaysForApp` start the
  * recording as `start_meeting` does, for that app, with the microphone.
  * Without an answer the proposal goes after `PROPOSAL_SECS`. The Mac's
- * "Toujours" remembers a calendar series (out of scope); murmur remembers
+ * "Toujours" remembers a calendar series (out of scope); klythi remembers
  * the app, as the brief asks.
  * `InvalidInput` when nothing is proposed. Emits `PastilleState`, and
- * `MurmurSettingsChanged` when a rule was added.
+ * `KlythiSettingsChanged` when a rule was added.
  */
 async answerMeetingProposal(answer: ProposalAnswer) : Promise<Result<null, ApiError>> {
     try {
@@ -2144,7 +2144,7 @@ async exportProjectBeside(id: string, format: ExportFormat, path: string, option
  * A file name for the project's export in `format`, with its extension:
  * "2026-11-27 Point produit.md" for a meeting; for a file, the media's name
  * without its extension, as on the Mac, plus `-mots` with words; through
- * `murmur_core::export::safe_file_name`. The save dialog's default.
+ * `klythi_core::export::safe_file_name`. The save dialog's default.
  * `NotFound`.
  */
 async exportFileName(id: string, format: ExportFormat, withWords: boolean) : Promise<Result<string, ApiError>> {
@@ -2228,7 +2228,7 @@ async closeWindow(window: AppWindow) : Promise<Result<null, ApiError>> {
  * The pastille was dropped after a drag: it snaps to the nearest anchor
  * (thirds across, halves down, as on the Mac), which is saved in
  * `MeetingSettings::pastille_anchor` and returned. Emits
- * `MurmurSettingsChanged`.
+ * `KlythiSettingsChanged`.
  */
 async pastilleDragEnded() : Promise<Result<PastilleAnchor, ApiError>> {
     try {
@@ -2258,7 +2258,7 @@ async getMacosPermissions() : Promise<MacPermissions> {
 },
 /**
  * Shows the system's prompt: the microphone's while it was never asked,
- * Accessibility's (which also lists murmur in System Settings). Any other
+ * Accessibility's (which also lists klythi in System Settings). Any other
  * case opens System Settings at the permission's pane, the only place the
  * answer can change. `unsupported` off macOS.
  */
@@ -2294,11 +2294,11 @@ fileJobsChanged: FileJobsChanged,
 historyUpdatePayload: HistoryUpdatePayload,
 hudLevel: HudLevel,
 hudState: HudState,
+klythiSettingsChanged: KlythiSettingsChanged,
 knownPeopleChanged: KnownPeopleChanged,
 meetingsState: MeetingsState,
 modelDownload: ModelDownload,
 modesChanged: ModesChanged,
-murmurSettingsChanged: MurmurSettingsChanged,
 navigateTo: NavigateTo,
 notebookChanged: NotebookChanged,
 noticesChanged: NoticesChanged,
@@ -2316,11 +2316,11 @@ fileJobsChanged: "file-jobs-changed",
 historyUpdatePayload: "history-update-payload",
 hudLevel: "hud-level",
 hudState: "hud-state",
+klythiSettingsChanged: "klythi-settings-changed",
 knownPeopleChanged: "known-people-changed",
 meetingsState: "meetings-state",
 modelDownload: "model-download",
 modesChanged: "modes-changed",
-murmurSettingsChanged: "murmur-settings-changed",
 navigateTo: "navigate-to",
 notebookChanged: "notebook-changed",
 noticesChanged: "notices-changed",
@@ -2399,7 +2399,7 @@ export type ApiErrorCode =
  */
 "missing_model" | 
 /**
- * A helper binary (`llama-server`, `murmur-voix`) is not in the bundle.
+ * A helper binary (`llama-server`, `klythi-voix`) is not in the bundle.
  */
 "missing_tool" | 
 /**
@@ -2490,25 +2490,25 @@ spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: bo
  */
 text_replacements?: TextReplacement[]; 
 /**
- * murmur: the form of a meeting's summary, one of murmur-core's
+ * klythi: the form of a meeting's summary, one of klythi-core's
  * templates (`decisions`, `general`, `equipe`, `entretien`, `cours`).
  */
 meeting_template?: string; 
 /**
- * murmur: folder each meeting's Markdown report is written to. `None`:
+ * klythi: folder each meeting's Markdown report is written to. `None`:
  * no file is written.
  */
 meeting_notes_dir?: string | null; 
 /**
- * murmur: summarize a meeting as soon as it is transcribed, when a text
+ * klythi: summarize a meeting as soon as it is transcribed, when a text
  * model is set up.
  */
 meeting_auto_summary?: boolean; 
 /**
- * murmur's own settings, read and written whole through
- * `api::settings` (`get_murmur_settings`, `set_murmur_settings`).
+ * klythi's own settings, read and written whole through
+ * `api::settings` (`get_klythi_settings`, `set_klythi_settings`).
  */
-murmur?: MurmurSettings; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+klythi?: KlythiSettings; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -2543,7 +2543,7 @@ vad_backend?: VadBackend;
  */
 long_form_chunking?: boolean; 
 /**
- * murmur: also cut a dictation at its short pauses and decode each chunk
+ * klythi: also cut a dictation at its short pauses and decode each chunk
  * while the key is still held, so less is left to decode at release.
  * Needs `long_form_chunking`. Off: every chunk keeps up to 40 s of context.
  */
@@ -2789,7 +2789,7 @@ export type EditOp =
 { op: "merge_into_sentences" } | 
 /**
  * Merges consecutive segments of the same text ("Nettoyer le texte",
- * `murmur_core::editing::clean`).
+ * `klythi_core::editing::clean`).
  */
 { op: "clean" }
 /**
@@ -2833,7 +2833,7 @@ export type EngineStatus =
 export type ExportFormat = "txt" | 
 /**
  * For a meeting: the whole report (title, date, summary, notes,
- * transcript), as `murmur_core::export::meeting_markdown` writes it. For
+ * transcript), as `klythi_core::export::meeting_markdown` writes it. For
  * a file: the transcript.
  */
 "md" | "srt" | "vtt" | 
@@ -2852,7 +2852,7 @@ export type ExportFormat = "txt" |
  */
 "perso"
 /**
- * Layout of an export. `murmur_core::export::ExportOptions` plus what the
+ * Layout of an export. `klythi_core::export::ExportOptions` plus what the
  * screen decides. The defaults give the plain exports.
  */
 export type ExportOptions = { 
@@ -2878,8 +2878,8 @@ chars_per_line: number;
  */
 multiple_lines: boolean; 
 /**
- * Line of `Perso`, with `murmur_core::export::TEMPLATE_FIELDS` between
- * braces; at most `murmur_core::export::MAX_TEMPLATE_LENGTH` characters.
+ * Line of `Perso`, with `klythi_core::export::TEMPLATE_FIELDS` between
+ * braces; at most `klythi_core::export::MAX_TEMPLATE_LENGTH` characters.
  */
 template: string; 
 /**
@@ -3048,10 +3048,26 @@ export type KeyboardDiagnosticReport = { secure_input_enabled: boolean; culprit_
 key_down: number; key_up: number; flags_changed: number; mouse: number; duration_ms: number }
 export type KeyboardImplementation = "tauri" | "handy_keys" | 
 /**
- * No built-in global shortcuts; trigger murmur via CLI flags or signals
+ * No built-in global shortcuts; trigger klythi via CLI flags or signals
  * (e.g. from a Wayland compositor keybinding).
  */
 "none"
+export type KlythiSettings = { 
+/**
+ * The dictation modes, in order (`api::modes`). Never empty once
+ * validated.
+ */
+modes: Mode[]; 
+/**
+ * The mode chosen by hand. `None`: the first of the list.
+ */
+active_mode_id: string | null; dictation: DictationSettings; meeting: MeetingSettings; text_model: TextModelSettings; files: FileSettings }
+/**
+ * The settings changed: by `set_klythi_settings`, or by a command that
+ * writes one of them (modes, a detection rule, the pastille's anchor).
+ * Every window that shows a setting follows it.
+ */
+export type KlythiSettingsChanged = { settings: KlythiSettings }
 /**
  * The remembered voices changed. Emitted after a naming, a rename or a
  * forget.
@@ -3071,7 +3087,7 @@ samples: number;
 last_heard: string }
 export type LLMPrompt = { id: string; name: string; prompt: string }
 /**
- * When murmur's spoken-language detector picks the language for Auto.
+ * When klythi's spoken-language detector picks the language for Auto.
  */
 export type LanguageDetectionMode = 
 /**
@@ -3097,11 +3113,11 @@ export type LanguageSource =
  */
 "model" | 
 /**
- * murmur's detector picked it.
+ * klythi's detector picked it.
  */
 "detected" | 
 /**
- * murmur had to pick without detecting (too little speech, detection
+ * klythi had to pick without detecting (too little speech, detection
  * failed or unavailable, or Auto can't work for these languages).
  */
 "fallback"
@@ -3116,11 +3132,11 @@ export type LanguageStatus =
  */
 { kind: "selected"; language: string } | 
 /**
- * Decided per transcription: the model's own detection, or murmur's.
+ * Decided per transcription: the model's own detection, or klythi's.
  */
 { kind: "auto" } | 
 /**
- * Auto needs murmur's detector, which isn't downloaded; `fallback` (the
+ * Auto needs klythi's detector, which isn't downloaded; `fallback` (the
  * first preferred language) is used until it is.
  */
 { kind: "detector_missing"; fallback: string } | 
@@ -3175,7 +3191,7 @@ tag: string | null;
  */
 favorites_only: boolean; sort: LibrarySort }
 /**
- * Order of the list. `murmur_core::library::Sort`.
+ * Order of the list. `klythi_core::library::Sort`.
  */
 export type LibrarySort = "modified" | "created" | "title"
 /**
@@ -3196,7 +3212,7 @@ installed: boolean; downloading: boolean;
 selected: boolean }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 /**
- * The three permissions murmur needs on macOS.
+ * The three permissions klythi needs on macOS.
  */
 export type MacPermission = "microphone" | 
 /**
@@ -3344,12 +3360,12 @@ app: AppRef | null;
 microphone: boolean }
 export type MeetingStep = { state: "waiting" } | 
 /**
- * murmur contract: stopped with `MeetingSettings::process_after_stop`
+ * klythi contract: stopped with `MeetingSettings::process_after_stop`
  * off, or found after a crash; waits for `process_meeting_job`.
  */
 { state: "pending" } | { state: "transcribing"; track: string; percent: number } | 
 /**
- * murmur contract: telling the voices of the others' track apart
+ * klythi contract: telling the voices of the others' track apart
  * (`api::voices`). 0 to 100.
  */
 { state: "separating_voices"; percent: number } | { state: "summarizing"; step: number; total: number } | { state: "failed"; message: string }
@@ -3472,7 +3488,7 @@ export type ModelFamily =
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**
- * Where a model comes from and how murmur obtains it: the routing discriminant
+ * Where a model comes from and how klythi obtains it: the routing discriminant
  * for downloading and on-disk resolution.
  */
 export type ModelSource = 
@@ -3504,22 +3520,6 @@ export type ModesChanged = { modes: Mode[];
  * `None`: the first of the list.
  */
 active_id: string | null }
-export type MurmurSettings = { 
-/**
- * The dictation modes, in order (`api::modes`). Never empty once
- * validated.
- */
-modes: Mode[]; 
-/**
- * The mode chosen by hand. `None`: the first of the list.
- */
-active_mode_id: string | null; dictation: DictationSettings; meeting: MeetingSettings; text_model: TextModelSettings; files: FileSettings }
-/**
- * The settings changed: by `set_murmur_settings`, or by a command that
- * writes one of them (modes, a detection rule, the pastille's anchor).
- * Every window that shows a setting follows it.
- */
-export type MurmurSettingsChanged = { settings: MurmurSettings }
 /**
  * Sent to the main window when another window or the tray asks it to show
  * a screen.
@@ -3559,7 +3559,7 @@ detail: string | null }
 export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
 export type NoticeLevel = 
 /**
- * Nothing came out, or murmur can't do its job.
+ * Nothing came out, or klythi can't do its job.
  */
 "error" | 
 /**
@@ -3776,7 +3776,7 @@ export type RecordingStatus = { title: string; elapsed_secs: number; tracks: Tra
  */
 missing: string[]; 
 /**
- * murmur contract (`api::recording::pause_meeting_recording`): nothing
+ * klythi contract (`api::recording::pause_meeting_recording`): nothing
  * is written and the clock stands still.
  */
 paused: boolean }
@@ -3885,7 +3885,7 @@ export type StreamTextEvent = { committed: string; tentative: string }
  */
 export type StreamWorkKind = "transcribing" | "polishing"
 /**
- * A summary template (`murmur_core::summary::Template`).
+ * A summary template (`klythi_core::summary::Template`).
  */
 export type SummaryTemplate = { 
 /**
@@ -3928,7 +3928,7 @@ export type TextModelProblem =
 "bad_ollama_url"
 export type TextModelSettings = { 
 /**
- * The Mac defaults to Apple Intelligence, which murmur does not have.
+ * The Mac defaults to Apple Intelligence, which klythi does not have.
  */
 source: TextModelSource; 
 /**
@@ -3953,7 +3953,7 @@ model: string;
  */
 problem: TextModelProblem | null; server: TextServerState }
 /**
- * The answer of a trial. murmur's own: the Mac has none.
+ * The answer of a trial. klythi's own: the Mac has none.
  */
 export type TextModelTest = { answer: string; elapsed_ms: number }
 /**
@@ -3979,7 +3979,7 @@ export type TextServerState =
 { state: "failed"; message: string }
 /**
  * UI appearance mode. `System` follows the OS `prefers-color-scheme`; `Light`
- * and `Dark` force one of the two palettes murmur already ships.
+ * and `Dark` force one of the two palettes klythi already ships.
  */
 export type Theme = "system" | "light" | "dark"
 /**
@@ -4064,7 +4064,7 @@ export type VoicesStatus = {
  */
 enabled: boolean; 
 /**
- * The `murmur-voix` binary is in the bundle.
+ * The `klythi-voix` binary is in the bundle.
  */
 tool_found: boolean; 
 /**

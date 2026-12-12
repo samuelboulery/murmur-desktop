@@ -14,8 +14,8 @@
   },
   "vide": {
     "titre": "No meetings",
-    "texte": "A recording with the microphone is kept here, with its report. murmur can offer to record as soon as a video call app takes the microphone.",
-    "texteDetecte": "A recording with the microphone is kept here, with its report. murmur will offer to record as soon as a video call app takes the microphone.",
+    "texte": "A recording with the microphone is kept here, with its report. Klythi can offer to record as soon as a video call app takes the microphone.",
+    "texteDetecte": "A recording with the microphone is kept here, with its report. Klythi will offer to record as soon as a video call app takes the microphone.",
     "enregistrer": "Record a meeting…",
     "proposer": "Offer to record when a meeting starts"
   },

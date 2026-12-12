@@ -1,4 +1,4 @@
-# Recette de murmur (app Tauri, Windows et macOS)
+# Recette de Klythi (app Tauri, Windows et macOS)
 
 Ce qui reste à essayer à la main : tout ce qui demande un micro, une voix, une
 vraie visio ou un vrai PC. Chaque case se coche seule. La première partie dit
@@ -15,7 +15,7 @@ Sur le Mac, sans lancer l'app :
 
 Dans la VM Windows ARM64, son coupé, micro jamais ouvert :
 
-- L'installeur NSIS se construit et s'installe, avec `murmur-voix` et les deux
+- L'installeur NSIS se construit et s'installe, avec `klythi-voix` et les deux
   builds de `llama-server` dedans.
 - La fenêtre sans décoration s'affiche à 1040 × 700, les six rubriques
   s'ouvrent avec les vraies données.
@@ -55,7 +55,7 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 
 ## La VM est prête
 
-- murmur est installé et lancé (build fait dans la VM sur le commit `3f0d91f`,
+- Klythi est installé et lancé (build fait dans la VM sur le commit `3f0d91f`,
   qui ouvre la fenêtre centrée ; l'installeur de la CI y a été essayé avant), un modèle de transcription
   est choisi, les modèles de voix et Qwen3 sont en place : les quatre cases
   de « Avant de commencer » sont déjà faites dans la VM.
@@ -63,7 +63,7 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
   d'essayer la dictée ou « Écouter ».
 - Le micro est autorisé pour les apps de bureau ; l'entrée de la VM est le
   micro du Mac.
-- Bureau, dossier `recette-murmur` : le même dialogue de synthèse de 50 s en
+- Bureau, dossier `recette-klythi` : le même dialogue de synthèse de 50 s en
   wav, m4a, mp3 et mp4, pour « Transcrire un fichier ».
 - Réunions contient deux réunions d'essai (le même dialogue), dont une avec
   compte rendu et une voix nommée : de quoi essayer la fiche, l'éditeur et
@@ -73,7 +73,7 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 
 ## Avant de commencer
 
-- [ ] Installer `murmur_0.10.2_arm64-setup.exe` (ou x64 selon le PC). Windows
+- [ ] Installer `klythi_0.10.2_arm64-setup.exe` (ou x64 selon le PC). Windows
       avertit d'un éditeur inconnu : l'installeur n'est pas signé.
 - [ ] Premier lancement : Dictées dit qu'aucun modèle n'est choisi et mène à
       Modèles. Télécharger un modèle de transcription, le choisir.
@@ -130,7 +130,7 @@ Par la CI du dépôt privé (`construire.yml`, lancé à la main) :
 
 Avec un casque Bluetooth (AirPods, Bose, Sony) choisi comme micro, sur
 Windows et sur Mac. Le casque passe en mode appel (son mono, voyant ou icône
-micro) quand une app ouvre son micro ; il doit en sortir dès que murmur le
+micro) quand une app ouvre son micro ; il doit en sortir dès que Klythi le
 lâche.
 
 - [ ] App lancée, aucune dictée : musique en stéréo, pas d'icône micro
@@ -179,7 +179,7 @@ lâche.
 - [ ] Éditeur : corriger un segment, Entrée scinde, fusionner, changer la
       personne, favori, recherche et remplacer, Ctrl+Z annule.
 - [ ] Lecture : clic sur un horodatage, vitesses, suivi.
-- [ ] Lecture d'un média rangé hors du dossier de murmur (Bureau, autre
+- [ ] Lecture d'un média rangé hors du dossier de Klythi (Bureau, autre
       disque, nom avec accents et espaces) et réécoute des deux pistes d'une
       réunion : l'interface ne lit que les pistes que l'app lui a nommées.
 - [ ] Les neuf exports ; « Écrire à côté du média » deux fois de suite donne
@@ -191,7 +191,7 @@ lâche.
 
 - [ ] Installeur x64 sur un PC Intel ou AMD (jamais essayé sur une vraie
       machine x64).
-- [ ] Version macOS (« murmur Tauri », à côté de l'app Swift sans la toucher) :
+- [ ] Version macOS (« Klythi », à côté de l'app Swift murmur sans la toucher) :
       elle s'ouvre et affiche les écrans.
 - [ ] macOS, permissions : micro, accessibilité (collage, texte sélectionné)
       et enregistrement du son du système (piste « Autres », macOS 14.6 et

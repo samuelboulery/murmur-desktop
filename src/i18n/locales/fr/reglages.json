@@ -127,12 +127,12 @@
     },
     "session": {
       "titre": "Ouverture de session",
-      "ouvrir": "Ouvrir murmur à l'ouverture de session"
+      "ouvrir": "Ouvrir Klythi à l'ouverture de session"
     },
     "permissions": {
       "titre": "Autorisations",
       "micro": "Micro",
-      "microAide": "Windows doit laisser murmur écouter le micro.",
+      "microAide": "Windows doit laisser Klythi écouter le micro.",
       "verifier": "Vérifier les autorisations…",
       "accordee": "Le micro est autorisé.",
       "refusee": "Le micro est refusé\u00a0: les réglages de confidentialité de Windows s'ouvrent.",
@@ -310,14 +310,14 @@
       "cpu": "Processeur"
     },
     "icone": "Icône dans la barre système",
-    "iconeAide": "Sans elle, fermer la fenêtre quitte murmur."
+    "iconeAide": "Sans elle, fermer la fenêtre quitte Klythi."
   },
   "apropos": {
-    "titre": "murmur",
+    "titre": "Klythi",
     "version": "Version",
     "versionEchec": "La version n'a pas pu être lue.",
     "credit": "Créé à partir de Handy",
-    "creditAide": "murmur est une adaptation de Handy, un projet libre de dictée locale.",
+    "creditAide": "Klythi est une adaptation de Handy, un projet libre de dictée locale.",
     "projet": "Voir le projet",
     "licences": "Licences",
     "licencesAide": "Handy est sous licence MIT. Les modèles gardent leur propre licence.",
@@ -327,19 +327,19 @@
   "accueil": {
     "permissions": {
       "legende": "Premier lancement",
-      "titre": "Autoriser murmur",
-      "texte": "macOS demande votre accord avant que murmur écoute et écrive. Rien ne quitte ce Mac.",
+      "titre": "Autoriser Klythi",
+      "texte": "macOS demande votre accord avant que Klythi écoute et écrive. Rien ne quitte ce Mac.",
       "necessaires": "Pour dicter",
       "facultatives": "Pour les réunions",
       "micro": "Micro",
       "microAide": "Pour entendre votre voix.",
-      "microRefuse": "Refusé. Activez murmur dans Réglages Système, Confidentialité et sécurité, Micro.",
+      "microRefuse": "Refusé. Activez Klythi dans Réglages Système, Confidentialité et sécurité, Micro.",
       "accessibilite": "Accessibilité",
       "accessibiliteAide": "Pour lire votre raccourci et écrire le texte dans l'app au premier plan.",
-      "accessibiliteAttente": "Activez murmur dans Réglages Système, Confidentialité et sécurité, Accessibilité.",
+      "accessibiliteAttente": "Activez Klythi dans Réglages Système, Confidentialité et sécurité, Accessibilité.",
       "sonSysteme": "Son des autres apps",
       "sonSystemeAide": "Pour enregistrer vos interlocuteurs. macOS le demandera au premier enregistrement.",
-      "sonSystemeRefuse": "Refusé. Seul votre micro sera enregistré. Activez murmur dans Réglages Système, Confidentialité et sécurité, Enregistrement audio du système.",
+      "sonSystemeRefuse": "Refusé. Seul votre micro sera enregistré. Activez Klythi dans Réglages Système, Confidentialité et sécurité, Enregistrement audio du système.",
       "autoriser": "Autoriser…",
       "ouvrir": "Ouvrir les Réglages",
       "accordee": "Autorisé",
@@ -386,7 +386,7 @@
     },
     "retour": "Retour",
     "plusTard": "Plus tard",
-    "ouvrir": "Ouvrir murmur",
+    "ouvrir": "Ouvrir Klythi",
     "remplacer": {
       "titre": "Choisir un autre modèle",
       "texte": "Le modèle utilisé n'est plus pris en charge. Choisissez-en un\u00a0: il sera téléchargé, puis utilisé."
@@ -396,21 +396,21 @@
       "model": "Modèle",
       "shortcut": "Raccourci"
     },
-    "bienvenue": "Bienvenue dans murmur",
+    "bienvenue": "Bienvenue dans Klythi",
     "etapeSur": "Étape {{n}} sur {{total}}\u00a0: {{nom}}",
     "terminerEchec": "Le premier lancement n'a pas pu se terminer\u00a0: {{message}}",
     "premier": {
       "legende": "Premier lancement",
-      "titre": "Bienvenue dans murmur",
-      "texte": "murmur écrit ce que vous dictez et prend les notes de vos réunions. Tout se fait sur cet ordinateur.",
-      "ecoute": "Ce que murmur écoute",
+      "titre": "Bienvenue dans Klythi",
+      "texte": "Klythi écrit ce que vous dictez et prend les notes de vos réunions. Tout se fait sur cet ordinateur.",
+      "ecoute": "Ce que Klythi écoute",
       "micro": "Votre micro",
       "microAide": "Seulement pendant une dictée ou l'enregistrement d'une réunion. Il est fermé le reste du temps.",
       "son": "Le son des autres apps",
       "sonAide": "Seulement pendant l'enregistrement d'une réunion, pour entendre vos interlocuteurs. Prévenez-les avant d'enregistrer.",
-      "garde": "Ce que murmur garde",
+      "garde": "Ce que Klythi garde",
       "local": "Sur cet ordinateur",
-      "localAide": "L'audio, les transcriptions et les voix reconnues restent dans le dossier de murmur. Rien n'est envoyé.",
+      "localAide": "L'audio, les transcriptions et les voix reconnues restent dans le dossier de Klythi. Rien n'est envoyé.",
       "modeles": "Des modèles à télécharger",
       "modelesAide": "La transcription et les comptes rendus tournent ici, avec des modèles téléchargés une fois depuis la rubrique Modèles.",
       "continuer": "Commencer"

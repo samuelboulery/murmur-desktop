@@ -66,7 +66,7 @@ const colonnes = (ligne: string): string[] => {
 };
 
 /**
- * Rules from a JSON file (murmur's export or the Mac's) or a two-column CSV
+ * Rules from a JSON file (klythi's export or the Mac's) or a two-column CSV
  * (`from,to`, a header line is skipped). Throws an Error with a readable
  * message when the file holds nothing usable.
  */

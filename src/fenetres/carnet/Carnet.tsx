@@ -8,7 +8,7 @@ import {
   commands,
   events,
   type ApiError,
-  type MurmurSettings,
+  type KlythiSettings,
   type NotebookLine,
 } from "@/bindings";
 import { Bandeau, Icone, Touches } from "@/ui";
@@ -20,7 +20,7 @@ import { horloge, libelleRaccourci, trierCarnet } from "../regles";
 export const Carnet = () => {
   const { t } = useTranslation("fenetres");
   const [lignes, setLignes] = useState<NotebookLine[]>([]);
-  const [murmur, setMurmur] = useState<MurmurSettings | null>(null);
+  const [klythi, setKlythi] = useState<KlythiSettings | null>(null);
   const [saisie, setSaisie] = useState("");
   const [envoi, setEnvoi] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
@@ -37,10 +37,10 @@ export const Carnet = () => {
       surEchec,
     ).then((l) => l && setLignes(trierCarnet(l)));
     executer(
-      "get_murmur_settings",
-      commands.getMurmurSettings(),
+      "get_klythi_settings",
+      commands.getKlythiSettings(),
       surEchec,
-    ).then((m) => m && setMurmur(m));
+    ).then((m) => m && setKlythi(m));
     // The carnet takes the keyboard when it opens (Carnet.swift, onAppear).
     champ.current?.focus();
     const reprendre = () => champ.current?.focus();
@@ -50,7 +50,7 @@ export const Carnet = () => {
   }, []);
 
   useEvenement(events.notebookChanged, (n) => setLignes(trierCarnet(n.lines)));
-  useEvenement(events.murmurSettingsChanged, (m) => setMurmur(m.settings));
+  useEvenement(events.klythiSettingsChanged, (m) => setKlythi(m.settings));
 
   // The last line stays in sight; each new note or marker scrolls back to it.
   useEffect(() => {
@@ -58,7 +58,7 @@ export const Carnet = () => {
   }, [lignes.length]);
 
   const raccourci =
-    libelleRaccourci(murmur?.meeting.notebook_shortcut, mac) ??
+    libelleRaccourci(klythi?.meeting.notebook_shortcut, mac) ??
     (mac ? "⌥N" : "Alt+N");
 
   const fermer = () =>

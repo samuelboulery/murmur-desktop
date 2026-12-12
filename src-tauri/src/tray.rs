@@ -218,7 +218,7 @@ pub fn get_icon_path(theme: AppTheme, state: TrayIconState, badge: bool) -> &'st
         return match theme {
             AppTheme::Dark => "resources/tray_idle_warning.png",
             AppTheme::Light => "resources/tray_idle_warning_dark.png",
-            AppTheme::Colored => "resources/murmur_warning.png",
+            AppTheme::Colored => "resources/klythi_warning.png",
         };
     }
     match (theme, state) {
@@ -231,7 +231,7 @@ pub fn get_icon_path(theme: AppTheme, state: TrayIconState, badge: bool) -> &'st
         (AppTheme::Light, TrayIconState::Recording) => "resources/tray_recording_dark.png",
         (AppTheme::Light, TrayIconState::Transcribing) => "resources/tray_transcribing_dark.png",
         // Colored theme uses pink icons (for Linux)
-        (AppTheme::Colored, TrayIconState::Idle) => "resources/murmur.png",
+        (AppTheme::Colored, TrayIconState::Idle) => "resources/klythi.png",
         (AppTheme::Colored, TrayIconState::Recording) => "resources/recording.png",
         (AppTheme::Colored, TrayIconState::Transcribing) => "resources/transcribing.png",
     }
@@ -249,7 +249,7 @@ pub fn dictation_in_progress(app: &AppHandle) -> bool {
         .is_some_and(|state| state.lock().icon_state.is_busy())
 }
 
-/// murmur: a left click on the tray icon opens the panneau next to it, or
+/// klythi: a left click on the tray icon opens the panneau next to it, or
 /// closes it (`PanneauMenu`, as the Mac's menu bar item does); the context
 /// menu stays on the right click. `rect` is the icon's, from the click event.
 // Wired on Windows only for now: elsewhere the left click shows the menu.
@@ -635,15 +635,15 @@ pub fn tray_tooltip() -> String {
 
 fn version_label() -> String {
     if cfg!(debug_assertions) {
-        format!("murmur v{} (Dev)", env!("CARGO_PKG_VERSION"))
+        format!("Klythi v{} (Dev)", env!("CARGO_PKG_VERSION"))
     } else {
-        format!("murmur v{}", env!("CARGO_PKG_VERSION"))
+        format!("Klythi v{}", env!("CARGO_PKG_VERSION"))
     }
 }
 
 /// Builds the tray menu and tooltip for the given inputs. Pure with respect
 /// to app state: everything it depends on is in `inputs`, plus the
-/// process-constant `MURMUR_DISABLE_UPDATER` env flag behind
+/// process-constant `KLYTHI_DISABLE_UPDATER` env flag behind
 /// `update_checks_forced_disabled()`, which cannot change during a run.
 fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri::Wry>, String)> {
     let strings = get_tray_translations(Some(inputs.locale.clone()));
@@ -777,7 +777,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         menu
     };
 
-    // When update checks are forced off (e.g. MURMUR_DISABLE_UPDATER, set by
+    // When update checks are forced off (e.g. KLYTHI_DISABLE_UPDATER, set by
     // the Nix package), the item is dropped from the menu rather than shown
     // disabled — it can never do anything in that case, and a disabled item
     // still shifts every entry below it by one position. A manually-disabled
@@ -826,7 +826,7 @@ pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
 /// Recovery for the macOS tray-disappearance bug (#1948, tauri-apps/tauri#12060):
 /// the `NSStatusItem` can silently vanish with no error surfaced to the app.
 /// Hiding and re-showing the tray recreates it with its current icon, menu and
-/// tooltip. Called when the user "relaunches" murmur while it is already running
+/// tooltip. Called when the user "relaunches" klythi while it is already running
 /// (`RunEvent::Reopen` for Spotlight/Finder/Dock, the single-instance callback
 /// for a second process) — the natural "where did my icon go?" moment — so a
 /// relaunch brings the icon back without a full quit.
@@ -982,7 +982,7 @@ mod tests {
     fn build_entry(transcription: &str, post_processed: Option<&str>) -> HistoryEntry {
         HistoryEntry {
             id: 1,
-            file_name: "murmur-1.wav".to_string(),
+            file_name: "klythi-1.wav".to_string(),
             timestamp: 0,
             saved: false,
             title: "Recording".to_string(),

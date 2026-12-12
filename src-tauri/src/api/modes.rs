@@ -2,7 +2,7 @@
 
 //! Dictation modes: what the text model does with the recognized text, and
 //! the apps that switch a mode on by themselves. Stored in
-//! `MurmurSettings::modes` and `MurmurSettings::active_mode_id`; these
+//! `KlythiSettings::modes` and `KlythiSettings::active_mode_id`; these
 //! commands are the only way to change them.
 //!
 //! Resolution at key press, as on the Mac (`Modes.resoudre`): the mode whose
@@ -13,7 +13,7 @@
 //! model, filler words removed, replacements, then the mode's text model,
 //! then the paste. The replacements run before the mode.
 //!
-//! The Mac stores SF Symbols and French tint names (`bleu`); murmur stores
+//! The Mac stores SF Symbols and French tint names (`bleu`); klythi stores
 //! the interface's own icon keys and English tint names (`blue`).
 
 //! To retire once the Modes screen uses this file: Handy's post-processing
@@ -25,16 +25,16 @@
 
 use std::sync::{Mutex, PoisonError};
 
+use klythi_core::modes as core;
+use klythi_core::text_models::Engine;
 use log::{error, warn};
-use murmur_core::modes as core;
-use murmur_core::text_models::Engine;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::AppHandle;
 use tauri_specta::Event;
 use uuid::Uuid;
 
-use super::settings::MurmurSettingsChanged;
+use super::settings::KlythiSettingsChanged;
 use super::text_model::TextModelSource;
 use super::{ApiError, ApiErrorCode, ApiResult};
 use crate::settings::{get_settings, write_settings, AppSettings};
@@ -276,16 +276,16 @@ fn not_found(id: &str) -> ApiError {
 
 impl ModeList {
     pub fn of(settings: &AppSettings) -> Self {
-        let murmur = &settings.murmur;
-        if murmur.modes.is_empty() {
+        let klythi = &settings.klythi;
+        if klythi.modes.is_empty() {
             return Self {
                 modes: default_modes(),
                 active: None,
             };
         }
         Self {
-            modes: murmur.modes.clone(),
-            active: murmur.active_mode_id.clone(),
+            modes: klythi.modes.clone(),
+            active: klythi.active_mode_id.clone(),
         }
     }
 
@@ -375,7 +375,7 @@ impl ModeList {
     }
 
     /// Why the list cannot be saved (`Reglages.valider` through
-    /// `murmur_core::modes::list_fault`), plus the shortcuts: each one once,
+    /// `klythi_core::modes::list_fault`), plus the shortcuts: each one once,
     /// and none of `taken` (the other global shortcuts).
     pub fn check(&self, taken: &[String]) -> ApiResult<()> {
         if self.modes.is_empty() {
@@ -427,9 +427,9 @@ fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut ModeList) -> ApiResult<T>) 
             settings.keyboard_implementation,
         )
     })?;
-    settings.murmur.modes = list.modes.clone();
-    settings.murmur.active_mode_id = list.active.clone();
-    let murmur = settings.murmur.clone();
+    settings.klythi.modes = list.modes.clone();
+    settings.klythi.active_mode_id = list.active.clone();
+    let klythi = settings.klythi.clone();
     write_settings(app, settings);
     if let Err(e) = (ModesChanged {
         modes: list.modes,
@@ -439,10 +439,10 @@ fn edit<T>(app: &AppHandle, change: impl FnOnce(&mut ModeList) -> ApiResult<T>) 
     {
         warn!("Failed to emit ModesChanged: {e}");
     }
-    if let Err(e) = (MurmurSettingsChanged { settings: murmur }).emit(app) {
-        warn!("Failed to emit MurmurSettingsChanged: {e}");
+    if let Err(e) = (KlythiSettingsChanged { settings: klythi }).emit(app) {
+        warn!("Failed to emit KlythiSettingsChanged: {e}");
     }
-    crate::shortcut::sync_murmur_shortcuts(app);
+    crate::shortcut::sync_klythi_shortcuts(app);
     Ok(result)
 }
 
@@ -478,14 +478,14 @@ fn check_new_shortcuts(
 /// The global shortcuts a mode may not take: Handy's bindings, the
 /// next-mode shortcut and the meeting ones.
 fn taken_shortcuts(settings: &AppSettings) -> Vec<String> {
-    let murmur = &settings.murmur;
+    let klythi = &settings.klythi;
     settings
         .bindings
         .values()
         .map(|b| b.current_binding.clone())
-        .chain(murmur.dictation.next_mode_shortcut.clone())
-        .chain(murmur.meeting.marker_shortcut.clone())
-        .chain(murmur.meeting.notebook_shortcut.clone())
+        .chain(klythi.dictation.next_mode_shortcut.clone())
+        .chain(klythi.meeting.marker_shortcut.clone())
+        .chain(klythi.meeting.notebook_shortcut.clone())
         .filter(|s| !s.trim().is_empty())
         .collect()
 }
@@ -547,7 +547,7 @@ impl From<ModeProcessing> for core::Processing {
     }
 }
 
-/// The mode as `murmur_core` reads it. An id that is not a UUID becomes the
+/// The mode as `klythi_core` reads it. An id that is not a UUID becomes the
 /// nil UUID (`check` refuses it before any save). The shortcut stays out:
 /// the core's is a macOS key code.
 pub(crate) fn to_core(mode: &Mode) -> core::Mode {

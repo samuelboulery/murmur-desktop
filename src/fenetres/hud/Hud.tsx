@@ -9,7 +9,7 @@ import {
   type AppSettings,
   type HudState,
   type Mode,
-  type MurmurSettings,
+  type KlythiSettings,
 } from "@/bindings";
 import { Icone, Legende, Roue, Touche, cx } from "@/ui";
 import {
@@ -100,7 +100,7 @@ export const Hud = () => {
   const [onde, setOnde] = useState<number[]>(() => CLOCHE.map(() => 0));
   const [modes, setModes] = useState<Mode[]>([]);
   const [reglages, setReglages] = useState<AppSettings | null>(null);
-  const [murmur, setMurmur] = useState<MurmurSettings | null>(null);
+  const [klythi, setKlythi] = useState<KlythiSettings | null>(null);
   const [choix, setChoix] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
   const [fixe, setFixe] = useState(reduireAnimations);
@@ -143,10 +143,10 @@ export const Hud = () => {
       (r) => r && setReglages(r),
     );
     executer(
-      "get_murmur_settings",
-      commands.getMurmurSettings(),
+      "get_klythi_settings",
+      commands.getKlythiSettings(),
       surEchec,
-    ).then((m) => m && setMurmur(m));
+    ).then((m) => m && setKlythi(m));
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
     const suivre = () => setFixe(media.matches);
     media.addEventListener("change", suivre);
@@ -164,7 +164,7 @@ export const Hud = () => {
     setOnde((o) => pousser(o, n));
   });
   useEvenement(events.modesChanged, (m) => setModes(m.modes));
-  useEvenement(events.murmurSettingsChanged, (m) => setMurmur(m.settings));
+  useEvenement(events.klythiSettingsChanged, (m) => setKlythi(m.settings));
 
   const phase = hud?.phase;
   const ecoute = phase?.state === "listening";
@@ -185,7 +185,7 @@ export const Hud = () => {
       reglages?.shortcut_activation === "toggle"
         ? t("hud.finir", { touche })
         : t("hud.garder", { touche });
-    const suivant = libelleRaccourci(murmur?.dictation.next_mode_shortcut, mac);
+    const suivant = libelleRaccourci(klythi?.dictation.next_mode_shortcut, mac);
     return suivant
       ? { raccourci: suivant, suite: t("hud.modeSuivant", { fin }) }
       : { raccourci: null, suite: fin.charAt(0).toUpperCase() + fin.slice(1) };

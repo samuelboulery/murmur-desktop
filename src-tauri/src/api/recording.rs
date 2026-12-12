@@ -22,22 +22,22 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use klythi_core::detection::{Choice, Config, Decision, Detector, Observation};
+use klythi_core::notes::{self, Note};
 use log::{debug, error, warn};
-use murmur_core::detection::{Choice, Config, Decision, Detector, Observation};
-use murmur_core::notes::{self, Note};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use super::modes::AppRef;
-use super::settings::MurmurSettingsChanged;
+use super::settings::KlythiSettingsChanged;
 use super::{ApiError, ApiErrorCode, ApiResult};
+use crate::klythi_settings::MeetingSettings;
 use crate::meetings::recorder::{ME, OTHERS};
 use crate::meetings::{
     JobOutcome, LiveView, MeetingJob, MeetingManager, MeetingStep, StartRequest,
 };
-use crate::murmur_settings::MeetingSettings;
 use crate::platform::{self, MicUser};
 
 pub const DETECTION_POLL_SECS: u64 = 5;
@@ -53,7 +53,7 @@ pub const SILENT_TRACK_SECS: u64 = 20;
 /// until clicked.
 pub const ANNOUNCE_SECS: u64 = 10;
 
-// The detector reads `murmur_core::detection`'s lists; these stay the
+// The detector reads `klythi_core::detection`'s lists; these stay the
 // contract's names, checked against it below.
 #[allow(dead_code)]
 /// Call apps whose microphone use proposes a recording: `AppRef::id` values
@@ -759,18 +759,18 @@ fn manager(app: &AppHandle) -> ApiResult<Arc<MeetingManager>> {
 /// Changes the meeting settings and tells every window. A change that
 /// changes nothing writes nothing.
 pub(crate) fn update_meeting_settings(app: &AppHandle, change: impl FnOnce(&mut MeetingSettings)) {
-    // ponytail: read-modify-write without `set_murmur_settings`'s lock; a
+    // ponytail: read-modify-write without `set_klythi_settings`'s lock; a
     // write racing a settings save can be lost.
     let mut settings = crate::settings::get_settings(app);
-    let before = settings.murmur.meeting.clone();
-    change(&mut settings.murmur.meeting);
-    if settings.murmur.meeting == before {
+    let before = settings.klythi.meeting.clone();
+    change(&mut settings.klythi.meeting);
+    if settings.klythi.meeting == before {
         return;
     }
-    let murmur = settings.murmur.clone();
+    let klythi = settings.klythi.clone();
     crate::settings::write_settings(app, settings);
-    if let Err(e) = (MurmurSettingsChanged { settings: murmur }).emit(app) {
-        warn!("Failed to emit MurmurSettingsChanged: {e}");
+    if let Err(e) = (KlythiSettingsChanged { settings: klythi }).emit(app) {
+        warn!("Failed to emit KlythiSettingsChanged: {e}");
     }
 }
 
@@ -814,7 +814,7 @@ fn step(app: &AppHandle) {
     };
     let now = Instant::now();
     if watch().poll_due(now) {
-        let meeting = crate::settings::get_settings(app).murmur.meeting;
+        let meeting = crate::settings::get_settings(app).klythi.meeting;
         let live = manager.live();
         // As on the Mac, nothing is read while detection is off and nothing
         // records.
@@ -977,7 +977,7 @@ pub(crate) fn toggle_notebook(app: &AppHandle) -> ApiResult<()> {
 /// the microphone; `Io` when no track can open. Emits `MeetingsState` and
 /// `PastilleState` (`Starting`).
 ///
-/// murmur records the whole system's sound in "Autres" even when `app` is
+/// klythi records the whole system's sound in "Autres" even when `app` is
 /// given: process loopback is not written yet. `app` is the call whose end
 /// is watched.
 #[tauri::command]
@@ -1088,10 +1088,10 @@ pub fn dismiss_pastille(app: AppHandle) -> ApiResult<()> {
 /// Answers the proposal on screen. `Record` and `AlwaysForApp` start the
 /// recording as `start_meeting` does, for that app, with the microphone.
 /// Without an answer the proposal goes after `PROPOSAL_SECS`. The Mac's
-/// "Toujours" remembers a calendar series (out of scope); murmur remembers
+/// "Toujours" remembers a calendar series (out of scope); klythi remembers
 /// the app, as the brief asks.
 /// `InvalidInput` when nothing is proposed. Emits `PastilleState`, and
-/// `MurmurSettingsChanged` when a rule was added.
+/// `KlythiSettingsChanged` when a rule was added.
 #[tauri::command]
 #[specta::specta]
 pub async fn answer_meeting_proposal(app: AppHandle, answer: ProposalAnswer) -> ApiResult<()> {
@@ -1203,7 +1203,7 @@ mod tests {
     #[test]
     fn the_contract_lists_are_the_detectors() {
         for app in CALL_APPS.iter().chain(BROWSERS) {
-            assert!(murmur_core::detection::is_meeting_app(app), "{app}");
+            assert!(klythi_core::detection::is_meeting_app(app), "{app}");
         }
     }
 

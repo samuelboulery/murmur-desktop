@@ -278,7 +278,7 @@ const Remplacements = () => {
   const exporter = async () => {
     try {
       const chemin = await save({
-        defaultPath: "murmur-dictionnaire.json",
+        defaultPath: "klythi-dictionnaire.json",
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
       if (!chemin) return;

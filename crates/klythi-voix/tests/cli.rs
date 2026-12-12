@@ -4,10 +4,10 @@
 use std::process::{Command, Output};
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_murmur-voix"))
+    Command::new(env!("CARGO_BIN_EXE_klythi-voix"))
         .args(args)
         .output()
-        .expect("murmur-voix runs")
+        .expect("klythi-voix runs")
 }
 
 #[test]
@@ -32,7 +32,7 @@ fn failures_print_nothing_on_stdout() {
         assert_eq!(output.status.code(), Some(code), "{args:?}");
         assert!(output.stdout.is_empty(), "{args:?}");
         assert!(
-            String::from_utf8_lossy(&output.stderr).starts_with("murmur-voix: "),
+            String::from_utf8_lossy(&output.stderr).starts_with("klythi-voix: "),
             "{args:?}"
         );
     }

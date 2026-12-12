@@ -14,8 +14,8 @@
   },
   "vide": {
     "titre": "Aucune réunion",
-    "texte": "Un enregistrement avec le micro se range ici, avec son compte rendu. murmur peut le proposer dès qu'une app de visio prend le micro.",
-    "texteDetecte": "Un enregistrement avec le micro se range ici, avec son compte rendu. murmur proposera d'enregistrer dès qu'une app de visio prendra le micro.",
+    "texte": "Un enregistrement avec le micro se range ici, avec son compte rendu. Klythi peut le proposer dès qu'une app de visio prend le micro.",
+    "texteDetecte": "Un enregistrement avec le micro se range ici, avec son compte rendu. Klythi proposera d'enregistrer dès qu'une app de visio prendra le micro.",
     "enregistrer": "Enregistrer une réunion…",
     "proposer": "Proposer d'enregistrer quand une réunion commence"
   },

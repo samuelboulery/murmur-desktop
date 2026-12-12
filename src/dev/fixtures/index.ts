@@ -18,7 +18,7 @@ import {
 } from "./modeles";
 import {
   importerRemplacementsSimule,
-  murmurSettings,
+  klythiSettings,
   reglagesSimules,
   settings,
   summaryTemplates,
@@ -141,15 +141,15 @@ export const commandFixtures: CommandFixtures = {
     settings.filler_word_removal_enabled = args.enabled as boolean;
     return null;
   },
-  getMurmurSettings: () => murmurSettings,
-  setMurmurSettings: (args) => {
-    Object.assign(murmurSettings, args.settings);
-    return murmurSettings;
+  getKlythiSettings: () => klythiSettings,
+  setKlythiSettings: (args) => {
+    Object.assign(klythiSettings, args.settings);
+    return klythiSettings;
   },
   listSummaryTemplates: () => summaryTemplates,
   getTextModelStatus: () => ({
     ...textModelStatus,
-    source: murmurSettings.text_model.source,
+    source: klythiSettings.text_model.source,
   }),
   listLocalTextModels: () => {
     // `?echec=modeles`: the catalog cannot be read.

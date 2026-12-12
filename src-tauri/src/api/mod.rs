@@ -1,4 +1,4 @@
-//! murmur: the contract between the interface and the core.
+//! klythi: the contract between the interface and the core.
 //!
 //! Every command, type and event the screens need lives here, one file per
 //! domain. The bodies are stubs that return [`not_implemented`]; each file
@@ -75,7 +75,7 @@ pub enum ApiErrorCode {
     NoTranscriptionModel,
     /// A voice model is not downloaded.
     MissingModel,
-    /// A helper binary (`llama-server`, `murmur-voix`) is not in the bundle.
+    /// A helper binary (`llama-server`, `klythi-voix`) is not in the bundle.
     MissingTool,
     /// The system refused: microphone, accessibility, file access.
     PermissionDenied,

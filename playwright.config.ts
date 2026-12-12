@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 // The UI is checked in a headless browser against the simulated backend
 // (VITE_MOCK=1, src/dev/mock.ts): the Tauri app itself is never launched.
 // Off 1420 by default, which `tauri dev` holds.
-const port = Number(process.env.MURMUR_PORT ?? 1477);
+const port = Number(process.env.KLYTHI_PORT ?? 1477);
 const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({

@@ -14,7 +14,7 @@ import {
 } from "@/ui";
 import { Erreur } from "../BandeauErreur";
 import { libelleErreur } from "../erreur";
-import { useMurmur } from "../useMurmur";
+import { useKlythi } from "../useKlythi";
 
 const LIMITE_CONSIGNE = 1000;
 const ANCRES = [
@@ -31,7 +31,7 @@ const ANCRES = [
 export const Reunions = () => {
   const { t } = useTranslation("reglages");
   const { settings, refreshSettings } = useSettings();
-  const { reglages, erreur, modifier } = useMurmur();
+  const { reglages, erreur, modifier } = useKlythi();
   const [gabarits, setGabarits] = useState<SummaryTemplate[]>([]);
   const [echec, setEchec] = useState<string | null>(null);
 

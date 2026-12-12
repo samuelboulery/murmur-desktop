@@ -275,10 +275,10 @@ pub struct TranscriptionManager {
     /// True while a background job is queued or running. It holds the model,
     /// so one transcript is never written by two models.
     job_active: Arc<AtomicBool>,
-    /// murmur: held by the file queue (`api::files`) while it transcribes,
+    /// klythi: held by the file queue (`api::files`) while it transcribes,
     /// apart from `job_active` so the two queues never release each other's hold.
     file_job_active: Arc<AtomicBool>,
-    /// murmur's spoken-language detector, loaded in this process on first
+    /// klythi's spoken-language detector, loaded in this process on first
     /// use and unloaded with the model.
     language_detector: Arc<LanguageDetector>,
 }
@@ -992,7 +992,7 @@ impl TranscriptionManager {
 
     /// Transcribe a finished recording: what its live decode produced, or a
     /// batch run of the whole recording when there is no live result.
-    /// murmur: the text comes back before the user's replacements, which the
+    /// klythi: the text comes back before the user's replacements, which the
     /// dictation chain applies itself (`actions.rs`), so the history keeps
     /// what was recognized (`Coordinateur.swift`, `brut`).
     pub fn transcribe_recording(&self, samples: Vec<f32>) -> Result<Transcription> {
@@ -1011,9 +1011,9 @@ impl TranscriptionManager {
         replace: bool,
     ) -> Result<Transcription> {
         #[cfg(debug_assertions)]
-        if std::env::var("MURMUR_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
+        if std::env::var("KLYTHI_FORCE_TRANSCRIPTION_FAILURE").is_ok() {
             return Err(anyhow::anyhow!(
-                "Simulated transcription failure (MURMUR_FORCE_TRANSCRIPTION_FAILURE)"
+                "Simulated transcription failure (KLYTHI_FORCE_TRANSCRIPTION_FAILURE)"
             ));
         }
 
@@ -1271,7 +1271,7 @@ struct RunOutcome {
     model_detected_language: Option<String>,
 }
 
-/// murmur: the settings a run uses when its caller picked a language of its
+/// klythi: the settings a run uses when its caller picked a language of its
 /// own (the files', as the Mac's `langueFichiers`). `None`, empty or "auto"
 /// keeps the dictation's language.
 pub(crate) fn with_language(mut settings: AppSettings, language: Option<&str>) -> AppSettings {
@@ -1581,7 +1581,7 @@ fn real_time_factor(audio_secs: f64, compute_secs: f64) -> f64 {
     }
 }
 
-/// Resolve how confidently murmur knows the language of the text produced by a
+/// Resolve how confidently klythi knows the language of the text produced by a
 /// transcription run. The UI language is deliberately not part of this
 /// decision.
 fn resolve_output_language_evidence(
@@ -1597,7 +1597,7 @@ fn resolve_output_language_evidence(
 
     // Stored language intent is only evidence when this specific engine run
     // actually received the hint. Some multilingual engines (notably Parakeet
-    // V3) always auto-detect and ignore murmur's selection; transcribe-cpp also
+    // V3) always auto-detect and ignore klythi's selection; transcribe-cpp also
     // drops a requested hint when the loaded model does not advertise it.
     if let Some(language) = applied_language_hint.filter(|lang| !lang.is_empty() && *lang != "auto")
     {
@@ -1734,17 +1734,17 @@ fn post_process_transcription_text(
     replace_text(&recognized, settings)
 }
 
-/// murmur: the user's replacements on a recognized text, as on the Mac
+/// klythi: the user's replacements on a recognized text, as on the Mac
 /// (`Remplacements.swift`, after the hesitations in `Coordinateur.swift`):
 /// whole words, case and accents ignored, an empty `to` removes the match.
 /// A text left without a letter or a digit is empty.
 pub(crate) fn replace_text(text: &str, settings: &AppSettings) -> String {
-    let rules: Vec<murmur_core::replacements::Replacement> = settings
+    let rules: Vec<klythi_core::replacements::Replacement> = settings
         .text_replacements
         .iter()
-        .map(|rule| murmur_core::replacements::Replacement::new(&rule.from, &rule.to))
+        .map(|rule| klythi_core::replacements::Replacement::new(&rule.from, &rule.to))
         .collect();
-    let text = murmur_core::replacements::apply(&rules, text)
+    let text = klythi_core::replacements::apply(&rules, text)
         .trim()
         .to_string();
     if text.chars().any(char::is_alphanumeric) {
@@ -1961,7 +1961,7 @@ pub fn describe_compute_devices(tm: &TranscriptionManager) -> Result<Vec<String>
         .collect())
 }
 
-/// Map murmur's whisper accelerator setting to a transcribe-cpp [`Backend`].
+/// Map klythi's whisper accelerator setting to a transcribe-cpp [`Backend`].
 ///
 /// `Auto` lets the library pick the best device (with CPU fallback), while
 /// `Cpu` forces strict CPU. `Gpu` only remains as the companion setting for an

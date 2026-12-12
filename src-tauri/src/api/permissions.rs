@@ -1,4 +1,4 @@
-//! What macOS lets murmur do: the microphone, Accessibility (the shortcut
+//! What macOS lets klythi do: the microphone, Accessibility (the shortcut
 //! and the typing), and the other apps' sound for meetings. The first-launch
 //! screen reads them, asks, and sends the user to System Settings when only
 //! System Settings can change the answer. Windows and Linux answer
@@ -23,7 +23,7 @@ pub enum Access {
     Unknown,
 }
 
-/// The three permissions murmur needs on macOS.
+/// The three permissions klythi needs on macOS.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum MacPermission {
@@ -54,7 +54,7 @@ pub async fn get_macos_permissions() -> MacPermissions {
 }
 
 /// Shows the system's prompt: the microphone's while it was never asked,
-/// Accessibility's (which also lists murmur in System Settings). Any other
+/// Accessibility's (which also lists klythi in System Settings). Any other
 /// case opens System Settings at the permission's pane, the only place the
 /// answer can change. `unsupported` off macOS.
 #[tauri::command]
@@ -189,7 +189,7 @@ mod imp {
             MacPermission::Microphone => "Privacy_Microphone",
             MacPermission::Accessibility => "Privacy_Accessibility",
             // "Screen & System Audio Recording": its lower list, "System
-            // Audio Recording Only", is where murmur shows.
+            // Audio Recording Only", is where klythi shows.
             MacPermission::SystemAudio => "Privacy_ScreenCapture",
         };
         std::process::Command::new("open")

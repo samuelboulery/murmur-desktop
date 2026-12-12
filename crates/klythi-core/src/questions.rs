@@ -19,7 +19,7 @@ use crate::text::{fold, prefix};
 
 /// Word expected from a chunk that says nothing about the question.
 pub const NOTHING: &str = "RIEN";
-/// Answer when no chunk says anything: said by murmur, without one more call.
+/// Answer when no chunk says anything: said by klythi, without one more call.
 pub const NO_ANSWER: &str = "L'enregistrement ne dit rien là-dessus.";
 /// Answer when no passage of any meeting carries a word of the question.
 pub const NO_PASSAGE: &str = "Aucune réunion ne parle de cela.";

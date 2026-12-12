@@ -1,9 +1,9 @@
-# murmur
+# Klythi
 
 Dictée et comptes rendus de réunion, en local, pour Windows et macOS. Une seule
 application Tauri (Rust et React) pour les deux systèmes.
 
-murmur est un fork de [Handy](https://github.com/cjpais/Handy) (licence MIT, voir
+Klythi est un fork de [Handy](https://github.com/cjpais/Handy) (licence MIT, voir
 [LICENSE](LICENSE)).
 
 ## Où regarder
@@ -19,8 +19,8 @@ murmur est un fork de [Handy](https://github.com/cjpais/Handy) (licence MIT, voi
 ## Structure
 
 ```
-crates/murmur-core    logique pure, format de la bibliothèque
-crates/murmur-voix    binaire d'aide : séparation des voix (sherpa-onnx)
+crates/klythi-core    logique pure, format de la bibliothèque
+crates/klythi-voix    binaire d'aide : séparation des voix (sherpa-onnx)
 src-tauri             commandes, plateforme, fenêtres, modèle de texte
 src                   interface React
 ```
@@ -31,6 +31,6 @@ src                   interface React
 pnpm install --frozen-lockfile
 pnpm exec tsc --noEmit && pnpm lint && pnpm check:da && pnpm check:translations
 pnpm test:ui
-cd crates/murmur-core && cargo test
+cd crates/klythi-core && cargo test
 cd src-tauri && cargo test --lib && cargo clippy -- -D warnings
 ```

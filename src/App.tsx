@@ -31,7 +31,7 @@ function App() {
   // macOS first: the permissions screen until the microphone and
   // Accessibility are granted (or the user goes on without them). Nothing
   // that needs them starts before, so no system prompt jumps ahead of it.
-  // Windows and Linux ask for nothing: their first launch says what murmur
+  // Windows and Linux ask for nothing: their first launch says what klythi
   // listens to and keeps (`Bienvenue`), then they go straight to the app.
   const [ecran, setEcran] = useState<
     "verification" | "autorisations" | "bienvenue" | "app"

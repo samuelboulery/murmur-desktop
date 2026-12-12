@@ -35,7 +35,7 @@
   },
   "texte": {
     "titre": "Summary, title and question",
-    "note": "This setting only changes the summary, the automatic title, the questions and the dictation modes. The bundled engine runs inside murmur, on this computer: nothing to install, the model downloads once here and the server stops after five minutes of no use. Ollama has to run alongside with its model installed.",
+    "note": "This setting only changes the summary, the automatic title, the questions and the dictation modes. The bundled engine runs inside Klythi, on this computer: nothing to install, the model downloads once here and the server stops after five minutes of no use. Ollama has to run alongside with its model installed.",
     "source": "Text model",
     "sources": {
       "local": "Bundled model (Gemma, Qwen…)",
@@ -78,7 +78,7 @@
       "reponse": "{{reponse}} ({{ms}} ms)"
     },
     "problemes": {
-      "tool_missing": "The bundled engine is missing from the murmur installation.",
+      "tool_missing": "The bundled engine is missing from the Klythi installation.",
       "no_local_model": "No bundled model chosen: pick one above.",
       "not_downloaded": "Bundled model not downloaded yet: download it above.",
       "no_ollama_model": "No Ollama model chosen: pick one above.",
@@ -88,7 +88,7 @@
   "voix": {
     "titre": "Meeting voices",
     "note": "With these models, a meeting's transcription tells the voices of the other side apart: \"Speaker 1\", \"Speaker 2\"…, to rename in the transcript. Everything stays on this computer.",
-    "outilAbsent": "The voice separation tool is missing from the murmur installation.",
+    "outilAbsent": "The voice separation tool is missing from the Klythi installation.",
     "modeles": "Models",
     "telecharges": "Downloaded ({{taille}})",
     "telecharger": "Download ({{taille}})",

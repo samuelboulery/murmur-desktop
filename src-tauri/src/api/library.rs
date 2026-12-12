@@ -24,7 +24,7 @@
 //! project (`open_project` creates it, `close_project` drops it), at most
 //! `UNDO_LEVELS` snapshots of the project's segments, summary and actions
 //! (the Mac keeps the segments only, so renaming a numbered voice could not
-//! undo its summary: murmur keeps all three). Consecutive `SetText` on the
+//! undo its summary: klythi keeps all three). Consecutive `SetText` on the
 //! same segment are one undo step, as the Mac's keystrokes are. Each edit is
 //! saved to the library at once; nothing of the stack survives a restart.
 //! No redo, as on the Mac.
@@ -34,9 +34,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 use chrono::{DateTime, SubsecRound, Utc};
-use murmur_core::editing;
-use murmur_core::library::{Library, LibraryError, Sort};
-use murmur_core::{Action, Project, Segment};
+use klythi_core::editing;
+use klythi_core::library::{Library, LibraryError, Sort};
+use klythi_core::{Action, Project, Segment};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager, State};
@@ -60,7 +60,7 @@ pub enum ProjectKind {
     Meeting,
 }
 
-/// Order of the list. `murmur_core::library::Sort`.
+/// Order of the list. `klythi_core::library::Sort`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum LibrarySort {
@@ -241,7 +241,7 @@ pub enum EditOp {
     /// ("Fusionner en phrases").
     MergeIntoSentences,
     /// Merges consecutive segments of the same text ("Nettoyer le texte",
-    /// `murmur_core::editing::clean`).
+    /// `klythi_core::editing::clean`).
     Clean,
 }
 
@@ -486,7 +486,7 @@ impl Snapshot {
     }
 }
 
-/// `murmur_core::editing::History` keeps the segments only; the contract
+/// `klythi_core::editing::History` keeps the segments only; the contract
 /// wants the summary and the actions too, so this stack is the contract's own.
 #[derive(Default)]
 struct Stack {
@@ -891,7 +891,7 @@ pub fn reveal_project_source(app: AppHandle, meetings: Meetings<'_>, id: String)
 pub fn replace_segments(
     app: &tauri::AppHandle,
     id: &str,
-    segments: Vec<murmur_core::Segment>,
+    segments: Vec<klythi_core::Segment>,
 ) -> ApiResult<()> {
     let id = parse_id(id)?;
     let meetings = app.state::<Arc<MeetingManager>>();
@@ -963,7 +963,7 @@ mod tests {
     #[test]
     fn the_list_searches_without_case_or_accents_and_filters() {
         let mut meeting = project("Revue", &["Le budget passe"], 2);
-        meeting.meeting = Some(murmur_core::MeetingInfo::new(at(2)));
+        meeting.meeting = Some(klythi_core::MeetingInfo::new(at(2)));
         let mut file = project("Interview", &["Un café, merci"], 3);
         file.segments[0].favorite = true;
         file.source = Some("/x/media/entretien.mp4".into());

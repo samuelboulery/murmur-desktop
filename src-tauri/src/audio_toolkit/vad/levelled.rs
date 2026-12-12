@@ -4,7 +4,7 @@ use anyhow::Result;
 /// A microphone whose voice peaks under this is quiet enough to be raised.
 const QUIET_PEAK: f32 = 0.1;
 
-/// murmur: scores a quiet microphone at a normal level. On a microphone whose
+/// klythi: scores a quiet microphone at a normal level. On a microphone whose
 /// voice peaks at a few percent, the detector misses short, soft sentences;
 /// raised to a normal level, it hears them.
 ///

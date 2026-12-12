@@ -38,7 +38,7 @@ static MIGRATIONS: &[M] = &[
 ];
 
 /// Nullable columns added outside [`MIGRATIONS`], with their type; see
-/// [`HistoryManager::apply_migrations`]. murmur: the app and the mode of a
+/// [`HistoryManager::apply_migrations`]. klythi: the app and the mode of a
 /// dictation, the text before the replacements and the mode, the length of
 /// the sound and the trash (`VueHistorique.swift`).
 const ADDED_COLUMNS: &[(&str, &str)] = &[
@@ -104,7 +104,7 @@ pub struct HistoryEntry {
     pub language_source: Option<LanguageSource>,
 }
 
-/// murmur: a dictation to save (`HistoryManager::save_dictation`).
+/// klythi: a dictation to save (`HistoryManager::save_dictation`).
 pub struct NewDictation {
     /// The WAV already written to the recordings folder.
     pub file_name: String,
@@ -197,14 +197,14 @@ impl HistoryManager {
         Ok(())
     }
 
-    /// Bring the schema up to date. A newer murmur's database opens as is:
+    /// Bring the schema up to date. A newer klythi's database opens as is:
     /// migrations only add columns, and every query names its columns.
     fn apply_migrations(conn: &mut Connection) -> Result<()> {
         match Migrations::new(MIGRATIONS.to_vec()).to_latest(conn) {
             Err(rusqlite_migration::Error::MigrationDefinition(
                 MigrationDefinitionError::DatabaseTooFarAhead,
             )) => {
-                warn!("history.db is from a newer version of murmur; opening it without migrating")
+                warn!("history.db is from a newer version of klythi; opening it without migrating")
             }
             other => other?,
         }
@@ -769,7 +769,7 @@ impl HistoryManager {
         Ok(())
     }
 
-    /// murmur: saves a dictation that was pasted, as the Mac's history keeps
+    /// klythi: saves a dictation that was pasted, as the Mac's history keeps
     /// it (`VueHistorique.swift`, `Historique.ajouter`): the pasted text, the
     /// text as recognized when it differs, the app in front at key press and
     /// the mode. Then the retention of Handy (count or age) and the Mac's
@@ -836,7 +836,7 @@ impl HistoryManager {
     /// Emits `Reset` when anything changed.
     pub fn apply_retention(&self) -> Result<()> {
         let settings = crate::settings::get_settings(&self.app_handle);
-        let days = &settings.murmur.dictation;
+        let days = &settings.klythi.dictation;
         let conn = self.get_connection()?;
         let (trashed, purged) = Self::retention(
             &conn,
@@ -1097,7 +1097,7 @@ mod tests {
                 post_process_requested
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
-                format!("murmur-{}.wav", timestamp),
+                format!("klythi-{}.wav", timestamp),
                 timestamp,
                 false,
                 format!("Recording {}", timestamp),
@@ -1130,7 +1130,7 @@ mod tests {
     }
 
     #[test]
-    fn a_database_from_a_newer_murmur_still_opens() {
+    fn a_database_from_a_newer_klythi_still_opens() {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
         HistoryManager::apply_migrations(&mut conn).expect("migrate");
         conn.execute(
@@ -1211,7 +1211,7 @@ mod tests {
         insert_entry(&conn, 100, "dictated", None);
         conn.execute(
             "INSERT INTO transcription_history (file_name, timestamp, saved, title, transcription_text, source_name)
-             VALUES ('murmur-file-1.wav', 200, 1, 'file', 'from a file', 'talk.mp3')",
+             VALUES ('klythi-file-1.wav', 200, 1, 'file', 'from a file', 'talk.mp3')",
             [],
         )
         .expect("insert file entry");

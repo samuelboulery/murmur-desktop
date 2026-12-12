@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use hf_hub::api::tokio::CancellationToken;
+use klythi_core::text_models::{Model, HASH_BLOCK};
 use log::{error, info, warn};
-use murmur_core::text_models::{Model, HASH_BLOCK};
 use sha2::{Digest, Sha256};
 use tauri::AppHandle;
 use tauri_specta::Event;
@@ -81,7 +81,7 @@ pub async fn fetch(
         url,
         &partial,
         Some(model.bytes),
-        // The hash is checked below, by murmur-core's rules.
+        // The hash is checked below, by klythi-core's rules.
         None,
         cancel,
         &|event| {

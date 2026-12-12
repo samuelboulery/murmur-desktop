@@ -1,7 +1,7 @@
-"""Draws murmur's tray icons (five sound bars) into src-tauri/resources.
+"""Draws klythi's tray icons (five sound bars) into src-tauri/resources.
 
 Standard library only. Run from the repository root:
-    python3 scripts/murmur-tray-icons.py
+    python3 scripts/klythi-tray-icons.py
 """
 import struct
 import zlib
@@ -72,8 +72,8 @@ ICONS = {
     "tray_recording_dark": dict(colour=DARK, centre=RED),
     "tray_transcribing": dict(colour=WHITE, centre=BLUE, flat=True),
     "tray_transcribing_dark": dict(colour=DARK, centre=BLUE, flat=True),
-    "murmur": dict(colour=WHITE, centre=BLUE),
-    "murmur_warning": dict(colour=WHITE, centre=BLUE, badge=True),
+    "klythi": dict(colour=WHITE, centre=BLUE),
+    "klythi_warning": dict(colour=WHITE, centre=BLUE, badge=True),
     "recording": dict(colour=WHITE, centre=RED),
     "transcribing": dict(colour=WHITE, centre=BLUE, flat=True),
 }

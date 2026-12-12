@@ -1,11 +1,11 @@
 [package]
-name = "murmur"
+name = "klythi"
 version = "1.0.0"
-description = "murmur"
+description = "klythi"
 authors = ["cjpais"]
 edition = "2021"
 license = "MIT"
-default-run = "murmur"
+default-run = "klythi"
 
 [profile.dev]
 incremental = true # Compile your binary in smaller steps.
@@ -16,7 +16,7 @@ incremental = true # Compile your binary in smaller steps.
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "murmur_lib"
+name = "klythi_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -66,9 +66,9 @@ symphonia-adapter-libopus = "0.2.9"
 # Resamples a decoded file to 16 kHz; the version handy-recorder already uses.
 rubato = "5"
 handy-recorder = "0.1.1"
-# murmur: the meeting logic shared with the Mac app (library format, summary,
+# klythi: the meeting logic shared with the Mac app (library format, summary,
 # exports), with nothing of Tauri or Windows in it.
-murmur-core = { path = "../crates/murmur-core" }
+klythi-core = { path = "../crates/klythi-core" }
 uuid = { version = "1", features = ["v4"] }
 reqwest = { version = "0.12", features = ["json", "stream", "gzip", "brotli", "deflate"] }
 futures-util = "0.3"
@@ -148,7 +148,7 @@ winreg = "0.55"
 # buys nothing on ARM — ALL_VARIANTS is an x86 concept, so a DL build there is
 # just a single portable CPU module shipped as a DLL. So ARM links transcribe-cpp
 # STATICALLY (no features = static CPU-only): the one CPU backend is compiled into
-# murmur.exe and we ship zero DLLs, which sidesteps the installer's per-DLL
+# klythi.exe and we ship zero DLLs, which sidesteps the installer's per-DLL
 # signtool verify entirely. CI pins -DGGML_NATIVE=OFF (see build.yml) so the
 # static build targets a portable ARM baseline, not the build runner's CPU.
 [target.'cfg(all(windows, target_arch = "x86_64"))'.dependencies]

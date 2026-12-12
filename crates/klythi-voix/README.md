@@ -1,6 +1,6 @@
-# murmur-voix
+# klythi-voix
 
-Helper binary for "Who was speaking?". It is the only code of murmur that links
+Helper binary for "Who was speaking?". It is the only code of Klythi that links
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), so that the static link
 of sherpa-onnx and onnxruntime (and the static CRT on Windows) stays out of the
 app. The app runs it as a subprocess and reads one JSON document on stdout.
@@ -9,7 +9,7 @@ It measures, it does not decide. Merging the voices the engine split, the
 similarity thresholds, the minimum speech per voice, the filter for the bogus
 whole-file turn and the memory of named voices are rules of the macOS app
 (`Locuteurs.swift`, `Empreintes.swift`); here they belong to
-`crates/murmur-core`.
+`crates/klythi-core`.
 
 This file is the contract. Change it and the code together.
 
@@ -28,7 +28,7 @@ This file is the contract. Change it and the code together.
 - **stdout**: on success, exactly one line, one JSON document, written once
   the work is done. On failure, stdout is empty.
 - **stderr**: free text, for a log. sherpa-onnx writes its own messages there
-  too. On failure, murmur-voix writes one line starting with `murmur-voix: `
+  too. On failure, klythi-voix writes one line starting with `klythi-voix: `
   that says why, after anything sherpa-onnx wrote; a usage error (code 2)
   follows it with the usage text. Warnings use the same prefix and do not
   change the exit code.
@@ -48,7 +48,7 @@ Read stdout only when the exit code is 0.
 ## `analyse`: speaker turns
 
 ```
-murmur-voix analyse --segmentation <onnx> --embedding <onnx> [--threads 4] [--threshold 0.5] <wav>
+klythi-voix analyse --segmentation <onnx> --embedding <onnx> [--threads 4] [--threshold 0.5] <wav>
 ```
 
 | Option           | Default  | Meaning                                                                                                                       |
@@ -88,7 +88,7 @@ The whole file is held in memory as 32-bit floats (230 MB per hour).
 ## `empreintes`: voice embeddings of spans
 
 ```
-murmur-voix empreintes --embedding <onnx> --spans <file or -> [--threads 4] <wav>
+klythi-voix empreintes --embedding <onnx> --spans <file or -> [--threads 4] <wav>
 ```
 
 | Option        | Default  | Meaning                                                  |
@@ -144,7 +144,7 @@ is loaded once per call: batch the units.
 ## `--version`
 
 ```
-murmur-voix --version
+klythi-voix --version
 ```
 
 prints `{"sherpa_onnx":"2.0.3","version":"0.1.0"}`. It needs no model, which
@@ -158,13 +158,13 @@ makes it the check that the binary is there and runs.
 | `Empreintes.calculer`: `empreinte <model> <wav> 4`, stdin `voice start_ms end_ms`, one line of floats per voice                       | `empreintes --threads 4`, one unit per voice                                                         |
 | `Empreintes.deExtrait`: one excerpt, 2 threads                                                                                        | `empreintes --threads 2` with one unit of one span over the excerpt's WAV                            |
 | Conversion to 16 kHz mono WAV, `simplifier` for extensible headers                                                                    | Not needed: the recorder writes the format, extensible headers are read. Other files: convert first. |
-| `sains`, `fusionner`, `plages`, `rangs`, `noms`, `decouper`, `similarite`, `rapprocher`, the voice store                              | `crates/murmur-core`                                                                                 |
+| `sains`, `fusionner`, `plages`, `rangs`, `noms`, `decouper`, `similarite`, `rapprocher`, the voice store                              | `crates/klythi-core`                                                                                 |
 
 ## Building
 
 ```
-cd crates/murmur-voix
-cargo build --release      # target/release/murmur-voix
+cd crates/klythi-voix
+cargo build --release      # target/release/klythi-voix
 cargo test                 # no model needed
 ```
 
@@ -210,13 +210,13 @@ sets MSVC, Clang and `CC=clang-cl`, and no `RUSTFLAGS`):
 ```
 rem The archive, downloaded on the Mac and checked against the table above:
 rem C:\m\voix-archive\sherpa-onnx-v2.0.3-win-arm64-static-MT-Release-lib.tar.bz2
-call C:\murmur-test\env.cmd
-cd /d C:\m\crates\murmur-voix
+call C:\klythi-test\env.cmd
+cd /d C:\m\crates\klythi-voix
 set SHERPA_ONNX_ARCHIVE_DIR=C:\m\voix-archive
 cargo build --release --locked
 cargo test --locked
-dumpbin /dependents target\release\murmur-voix.exe
-target\release\murmur-voix.exe --version
+dumpbin /dependents target\release\klythi-voix.exe
+target\release\klythi-voix.exe --version
 ```
 
 `dumpbin` must list system DLLs only: no `VCRUNTIME140.dll`, `MSVCP140.dll`

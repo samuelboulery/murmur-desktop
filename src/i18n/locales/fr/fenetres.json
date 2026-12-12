@@ -7,13 +7,13 @@
     "no_text_model": "Aucun modèle de texte prêt. Choisissez-en un dans Modèles.",
     "no_transcription_model": "Aucun modèle de transcription prêt. Choisissez-en un dans Modèles.",
     "missing_model": "Un modèle de voix manque. Téléchargez-le dans Modèles.",
-    "missing_tool": "Un outil de murmur manque à l'installation.",
+    "missing_tool": "Un outil de Klythi manque à l'installation.",
     "permission_denied": "Le système a refusé l'accès au micro ou aux fichiers.",
     "unsupported": "Pas pris en charge sur ce système.",
     "cancelled": "Annulé.",
     "io": "Un fichier n'a pas pu être lu ou écrit.",
     "network": "Le service n'a pas répondu.",
-    "internal": "Erreur interne de murmur."
+    "internal": "Erreur interne de Klythi."
   },
   "hud": {
     "laTouche": "la touche",
@@ -84,7 +84,7 @@
     "noteInvite": "Note, puis Entrée"
   },
   "panneau": {
-    "nom": "murmur",
+    "nom": "Klythi",
     "pret": "Prêt à dicter.",
     "pretEn": "Prêt à dicter en {{langue}}.",
     "ecoute": "Écoute…",
@@ -106,10 +106,10 @@
     "copierAide": "Copier la dernière dictée",
     "fichier": "Fichier",
     "fichierAide": "Transcrire un fichier audio ou vidéo",
-    "ouvrirMurmur": "Ouvrir murmur",
+    "ouvrirKlythi": "Ouvrir Klythi",
     "reglages": "Réglages",
     "reglagesAide": "Réglages ({{raccourci}})",
-    "quitter": "Quitter murmur",
-    "quitterAide": "Quitter murmur ({{raccourci}})"
+    "quitter": "Quitter Klythi",
+    "quitterAide": "Quitter Klythi ({{raccourci}})"
   }
 }

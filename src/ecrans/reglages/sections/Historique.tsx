@@ -6,7 +6,7 @@ import { Bandeau, Bouton, Dialogue, Groupe, Interrupteur, Rangee } from "@/ui";
 import { ChampNombre, usePlage } from "../controles";
 import { Erreur } from "../BandeauErreur";
 import { libelleErreur } from "../erreur";
-import { useMurmur } from "../useMurmur";
+import { useKlythi } from "../useKlythi";
 
 const LIMITE: [number, number] = [10, 1000];
 const JOURS: [number, number] = [0, 3650];
@@ -17,7 +17,7 @@ export const Historique = () => {
   const { t } = useTranslation("reglages");
   const plage = usePlage();
   const { settings, updateSetting } = useSettings();
-  const { reglages, erreur, modifier } = useMurmur();
+  const { reglages, erreur, modifier } = useKlythi();
   const [confirmer, setConfirmer] = useState(false);
   const [echec, setEchec] = useState<string | null>(null);
   if (!reglages || !settings) return <Erreur erreur={erreur} />;

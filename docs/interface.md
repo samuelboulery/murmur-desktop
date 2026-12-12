@@ -1,7 +1,7 @@
 # Writing a screen
 
-murmur looks and behaves like the macOS app (`../murmur`, read only). Its art
-direction, "Obsidienne organique", lives in `Sources/Murmur/Theme.swift`; this
+Klythi looks and behaves like the macOS app (`../klythi`, read only). Its art
+direction, "Obsidienne organique", lives in `Sources/Klythi/Theme.swift`; this
 repo mirrors it in `src/styles/tokens.css` (tokens) and `src/ui/` (primitives).
 Dark only. One blue accent. No red.
 
@@ -89,7 +89,7 @@ removed: only these exist.
 `pnpm dev:mock` (port 1477) runs the UI in a browser with `src/dev/mock.ts`
 answering Tauri. `?plateforme=macos` simulates the Mac (Windows otherwise),
 `?galerie` shows every primitive in every state. A command without a fixture
-fails with an error naming it, and `window.murmurMock.missing()` lists them.
+fails with an error naming it, and `window.klythiMock.missing()` lists them.
 
 To add one, in `src/dev/fixtures/index.ts` (data in the section's file,
 invented and neutral, never a real name or a real meeting):
@@ -99,7 +99,7 @@ listMeetings: () => meetings, // typed on @/bindings: the Rust return value
 getMeeting: () => { throw "introuvable"; }, // a thrown string is a Rust Err
 ```
 
-Events: `await window.murmurMock.emit("meetings-state", state)`. Plugin
+Events: `await window.klythiMock.emit("meetings-state", state)`. Plugin
 commands go in `pluginFixtures` by full name (`"plugin:window|close"`).
 
 ## Checks
@@ -110,7 +110,7 @@ pnpm check:translations  # same keys in fr and en, per namespace
 pnpm test:ui             # headless Playwright: DA rules + captures
 ```
 
-`pnpm test:ui` starts the mock server itself (`MURMUR_PORT`, default 1477).
+`pnpm test:ui` starts the mock server itself (`KLYTHI_PORT`, default 1477).
 Captures land in `test-results/captures/` at 1040 by 700: `windows-<rubrique>.png`,
 `macos-<rubrique>.png`, `galerie*.png`. Look at them next to the Mac app.
 Never launch the Tauri app on the Mac.

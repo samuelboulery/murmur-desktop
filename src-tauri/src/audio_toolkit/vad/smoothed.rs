@@ -235,12 +235,12 @@ mod tests {
         assert_eq!(report.withheld_voiced_frames, 0);
     }
 
-    /// murmur: how much of real recordings the dictation filter keeps, at
+    /// klythi: how much of real recordings the dictation filter keeps, at
     /// their level and turned down: scored as they are, levelled in a first
     /// recording, and levelled once the level is known from a recording before.
-    /// `MURMUR_WAVS=a.wav:b.wav cargo test kept_by_level -- --ignored --nocapture`.
+    /// `KLYTHI_WAVS=a.wav:b.wav cargo test kept_by_level -- --ignored --nocapture`.
     #[test]
-    #[ignore = "needs 16 kHz mono WAVs in MURMUR_WAVS"]
+    #[ignore = "needs 16 kHz mono WAVs in KLYTHI_WAVS"]
     fn kept_by_level() {
         use crate::audio_toolkit::vad::{
             frames_for_duration_ms, LevelledVad, SileroVad, VAD_OFFLINE_HANGOVER_MS, VAD_ONSET_MS,
@@ -256,7 +256,7 @@ mod tests {
             }
             kept as f32 / 16_000.0
         }
-        let wavs = std::env::var("MURMUR_WAVS").expect("MURMUR_WAVS names the files");
+        let wavs = std::env::var("KLYTHI_WAVS").expect("KLYTHI_WAVS names the files");
         for wav in wavs.split(':') {
             let audio = crate::audio_toolkit::read_wav_samples(wav).unwrap();
             let peak = audio.iter().fold(0.0f32, |m, x| m.max(x.abs()));

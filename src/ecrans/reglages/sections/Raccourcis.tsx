@@ -2,16 +2,16 @@ import { useTranslation } from "react-i18next";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { Groupe, Rangee, Selecteur } from "@/ui";
-import { RaccourciDictee, RaccourciMurmur } from "../controles";
-import { useMurmur } from "../useMurmur";
+import { RaccourciDictee, RaccourciKlythi } from "../controles";
+import { useKlythi } from "../useKlythi";
 import { Erreur } from "../BandeauErreur";
 
-/** The Mac's "Raccourcis" section: keyboard. Links (murmur://) are the Mac's only. */
+/** The Mac's "Raccourcis" section: keyboard. Links (klythi://) are the Mac's only. */
 export const Raccourcis = () => {
   const { t } = useTranslation("reglages");
   const os = useOsType();
   const { settings, updateSetting } = useSettings();
-  const { reglages, erreur, modifier } = useMurmur();
+  const { reglages, erreur, modifier } = useKlythi();
   if (!settings || !reglages) return <Erreur erreur={erreur} />;
   const mac = os === "macos";
   return (
@@ -41,7 +41,7 @@ export const Raccourcis = () => {
           libelle={t("raccourcis.suivant")}
           aide={t("raccourcis.suivantAide")}
         >
-          <RaccourciMurmur
+          <RaccourciKlythi
             titre={t("raccourcis.suivant")}
             valeur={reglages.dictation.next_mode_shortcut}
             onChange={(v) =>
@@ -55,7 +55,7 @@ export const Raccourcis = () => {
           libelle={t("raccourcis.repere")}
           aide={t("raccourcis.repereAide")}
         >
-          <RaccourciMurmur
+          <RaccourciKlythi
             titre={t("raccourcis.repere")}
             valeur={reglages.meeting.marker_shortcut}
             defaut={mac ? "option+m" : "alt+m"}
@@ -70,7 +70,7 @@ export const Raccourcis = () => {
           libelle={t("raccourcis.carnet")}
           aide={t("raccourcis.carnetAide")}
         >
-          <RaccourciMurmur
+          <RaccourciKlythi
             titre={t("raccourcis.carnet")}
             valeur={reglages.meeting.notebook_shortcut}
             defaut={mac ? "option+n" : "alt+n"}

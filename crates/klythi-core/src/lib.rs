@@ -1,4 +1,4 @@
-//! Meeting logic of murmur, ported from the macOS app: the library of
+//! Meeting logic of klythi, ported from the macOS app: the library of
 //! kept transcriptions (same JSON files as the Mac, both ways), the merge of
 //! the tracks of a recording, the report and its prompts, exports, notes
 //! and the note that lets an interrupted meeting be picked up again.

@@ -1,13 +1,13 @@
-//! murmur: what the interface asks of the meetings.
+//! klythi: what the interface asks of the meetings.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use chrono::{SubsecRound, Utc};
-use murmur_core::export::{self, ExportOptions, Format};
-use murmur_core::library::Sort;
-use murmur_core::summary::Template;
-use murmur_core::{actions, MeetingInfo, Project, Segment};
+use klythi_core::export::{self, ExportOptions, Format};
+use klythi_core::library::Sort;
+use klythi_core::summary::Template;
+use klythi_core::{actions, MeetingInfo, Project, Segment};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, State};

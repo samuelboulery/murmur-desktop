@@ -15,7 +15,7 @@ import {
 import type { ExportFormat } from "@/bindings";
 import { ChampNombre, usePlage } from "../controles";
 import { Erreur } from "../BandeauErreur";
-import { useMurmur } from "../useMurmur";
+import { useKlythi } from "../useKlythi";
 
 const FORMATS: ExportFormat[] = [
   "txt",
@@ -35,7 +35,7 @@ export const Fichiers = () => {
   const plage = usePlage();
   const { settings } = useSettings();
   const modeles = useModelStore((s) => s.models);
-  const { reglages, erreur, modifier } = useMurmur();
+  const { reglages, erreur, modifier } = useKlythi();
   const [echec, setEchec] = useState<string | null>(null);
   if (!reglages) return <Erreur erreur={erreur} />;
   const fichiers = reglages.files;
