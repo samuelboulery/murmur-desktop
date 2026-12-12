@@ -565,6 +565,10 @@ fn build_apple_intelligence_bridge() {
         // Use weak linking so the app can launch on systems without FoundationModels
         println!("cargo:rustc-link-arg=-weak_framework");
         println!("cargo:rustc-link-arg=FoundationModels");
+        // klythi: the speech recognition of macOS (SpeechAnalyzer on 26,
+        // SFSpeechRecognizer before), fed with AVAudioPCMBuffer.
+        println!("cargo:rustc-link-lib=framework=Speech");
+        println!("cargo:rustc-link-lib=framework=AVFoundation");
     }
 
     println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");

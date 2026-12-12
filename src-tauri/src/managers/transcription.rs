@@ -590,6 +590,20 @@ impl TranscriptionManager {
             .get_model_path(model_id)
             .inspect_err(|error| emit_loading_failed(&error.to_string()))?;
 
+        // klythi: the older recognizer of macOS asks for its permission
+        // here, in the app (the worker can't show the prompt), the first
+        // time it loads.
+        if crate::native_models::is_apple_speech(&model_path)
+            && crate::native_models::speech_engine()
+                == crate::native_models::SpeechEngine::Recognizer
+            && crate::native_models::request_speech_permission()
+                != crate::native_models::SpeechPermission::Granted
+        {
+            let error_msg = "Speech recognition is not allowed for Klythi in the settings of macOS";
+            emit_loading_failed(error_msg);
+            return Err(anyhow::anyhow!(error_msg));
+        }
+
         // Clear the id before loading: if the new load fails, status should
         // read "no loaded model", not the model the worker is replacing.
         {

@@ -22,6 +22,7 @@ mod managers;
 mod media_scope;
 mod meetings;
 mod memory;
+mod native_models;
 mod notices;
 mod overlay;
 mod paste_tx;

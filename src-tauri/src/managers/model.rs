@@ -40,6 +40,9 @@ pub enum ModelSource {
     /// Already present on disk — a user-provided custom model, or one discovered
     /// in a shared cache. Nothing to download.
     Local,
+    /// klythi: built into the system (the speech recognition of macOS, see
+    /// `native_models`). No file: always there, never downloaded or deleted.
+    System,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -62,6 +65,41 @@ pub struct ModelInfo {
     pub is_custom: bool,            // Whether this is a user-provided custom model
     pub supports_streaming: bool, // Whether this model supports live streaming preview (transcribe-cpp)
     pub supports_language_detection: bool, // Whether the model can auto-detect language (gates the "Auto" option)
+}
+
+/// klythi: the registry entry of the speech recognition of macOS, when this
+/// Mac has a recognizer on the device. The interface names it in its own
+/// words (`modeles` namespace); `name` is for the logs and the tray.
+fn apple_speech_model(engine: crate::native_models::SpeechEngine) -> Option<ModelInfo> {
+    use crate::native_models::{
+        SpeechEngine, APPLE_SPEECH_LANGUAGES, APPLE_SPEECH_MODEL_ID, APPLE_SPEECH_PATH,
+    };
+    if engine == SpeechEngine::None {
+        return None;
+    }
+    Some(ModelInfo {
+        id: APPLE_SPEECH_MODEL_ID.to_string(),
+        name: "macOS speech recognition".to_string(),
+        description: "Built into macOS, on this Mac only.".to_string(),
+        filename: APPLE_SPEECH_PATH.to_string(),
+        source: ModelSource::System,
+        size_mb: 0,
+        is_downloaded: true,
+        is_downloading: false,
+        partial_size: 0,
+        accuracy_score: 0.6,
+        speed_score: 0.9,
+        supports_translation: false,
+        is_recommended: false,
+        supported_languages: APPLE_SPEECH_LANGUAGES
+            .iter()
+            .map(|l| l.to_string())
+            .collect(),
+        supports_language_selection: true,
+        is_custom: false,
+        supports_streaming: false,
+        supports_language_detection: false,
+    })
 }
 
 const CHINESE_LANGUAGE_CODE: &str = "zh";
@@ -1081,6 +1119,11 @@ impl ModelManager {
         // Auto-discover transcribe-cpp GGUF models already in the shared HF cache.
         Self::discover_hf_cache_models(&mut available_models);
 
+        // klythi: the speech recognition of macOS, where the Mac has one.
+        if let Some(apple) = apple_speech_model(crate::native_models::speech_engine()) {
+            available_models.insert(apple.id.clone(), apple);
+        }
+
         let manager = Self {
             app_handle: app_handle.clone(),
             models_dir,
@@ -1329,6 +1372,12 @@ impl ModelManager {
         let mut vanished_models: Vec<String> = Vec::new();
 
         for model in models.values_mut() {
+            if matches!(model.source, ModelSource::System) {
+                model.is_downloaded = true;
+                model.is_downloading = false;
+                model.partial_size = 0;
+                continue;
+            }
             if let ModelSource::HuggingFace { repo_id, revision } = &model.source {
                 // A models-dir copy counts too: mirror-fallback downloads land
                 // there, and it makes manual drop-ins of catalog files work.
@@ -1496,7 +1545,9 @@ impl ModelManager {
             if let Some(available_model) = self
                 .get_available_models()
                 .into_iter()
-                .find(|model| model.is_downloaded)
+                // klythi: the speech recognition of macOS is chosen, never
+                // picked for the person.
+                .find(|model| model.is_downloaded && !matches!(model.source, ModelSource::System))
             {
                 info!(
                     "Auto-selecting model: {} ({})",
@@ -2286,7 +2337,7 @@ impl ModelManager {
                     .download_hf_model(&model_info, repo_id.clone(), revision.clone())
                     .await;
             }
-            ModelSource::Local => {
+            ModelSource::Local | ModelSource::System => {
                 return Err(anyhow::anyhow!("No download source for model"));
             }
         };
@@ -2389,6 +2440,13 @@ impl ModelManager {
             model_info.ok_or_else(|| anyhow::anyhow!("Model not found: {}", model_id))?;
 
         debug!("ModelManager: Found model info: {:?}", model_info);
+
+        if matches!(model_info.source, ModelSource::System) {
+            return Err(anyhow::anyhow!(
+                "Model is part of the system and cannot be deleted: {}",
+                model_id
+            ));
+        }
 
         if let ModelSource::HuggingFace { repo_id, revision } = &model_info.source {
             // Only this entry's own file, every cached copy of it. Other
@@ -2525,6 +2583,11 @@ impl ModelManager {
             return Err(anyhow::anyhow!("Model not available: {}", model_id));
         }
 
+        // klythi: no file; the transcription worker knows this path.
+        if matches!(model_info.source, ModelSource::System) {
+            return Ok(PathBuf::from(crate::native_models::APPLE_SPEECH_PATH));
+        }
+
         // Ensure we don't return partial files/directories
         if model_info.is_downloading {
             return Err(anyhow::anyhow!(
@@ -2624,6 +2687,22 @@ impl ModelManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_speech_recognition_of_macos_is_listed_only_where_it_runs() {
+        use crate::native_models::{SpeechEngine, APPLE_SPEECH_MODEL_ID, APPLE_SPEECH_PATH};
+        assert!(apple_speech_model(SpeechEngine::None).is_none());
+        for engine in [SpeechEngine::Recognizer, SpeechEngine::Analyzer] {
+            let model = apple_speech_model(engine).expect("a Mac with a recognizer lists it");
+            assert_eq!(model.id, APPLE_SPEECH_MODEL_ID);
+            assert_eq!(model.filename, APPLE_SPEECH_PATH);
+            assert!(matches!(model.source, ModelSource::System));
+            assert!(model.is_downloaded && !model.is_custom);
+            assert!(!model.supports_streaming && !model.supports_language_detection);
+            assert!(model.supported_languages.iter().any(|l| l == "fr"));
+            assert!(!ModelManager::disappears_when_missing(&model));
+        }
+    }
 
     #[test]
     fn detector_then_model_report_as_one_bar() {

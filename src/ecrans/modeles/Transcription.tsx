@@ -10,6 +10,9 @@ import { Ligne } from "./Ligne";
 
 const VISIBLES = 4;
 
+/** The speech recognition of macOS: built in, nothing to download or delete. */
+const SYSTEME = "apple-speech";
+
 /**
  * A model is recommended only when it understands the language of Réglages
  * (the interface's when that one is "auto"): "fr" matches "fr" and "fr-FR".
@@ -40,10 +43,11 @@ const Modele = ({
   );
   const store = useModelStore.getState;
   const taille = formatOctets(info.size_mb * 1_000_000, i18n.language);
+  const systeme = info.id === SYSTEME;
   const detail = [
     courant ? t("transcription.utilise") : null,
     conseille ? t("transcription.recommande") : null,
-    taille,
+    systeme ? t("transcription.apple.detail") : taille,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -66,6 +70,12 @@ const Modele = ({
             : undefined
         }
       />
+    );
+  } else if (systeme) {
+    actions = !courant && (
+      <Bouton onClick={() => void store().selectModel(info.id)}>
+        {t("transcription.choisir")}
+      </Bouton>
     );
   } else if (etat.state === "checking") {
     actions = <Roue libelle={t("transcription.verification")} />;
@@ -94,7 +104,11 @@ const Modele = ({
     );
   }
   return (
-    <Ligne nom={info.name} detail={detail} bas={bas}>
+    <Ligne
+      nom={systeme ? t("transcription.apple.nom") : info.name}
+      detail={detail}
+      bas={bas}
+    >
       {actions}
     </Ligne>
   );

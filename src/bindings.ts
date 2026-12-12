@@ -3510,7 +3510,12 @@ sha256: string | null } } |
  * Already present on disk — a user-provided custom model, or one discovered
  * in a shared cache. Nothing to download.
  */
-"Local"
+"Local" | 
+/**
+ * klythi: built into the system (the speech recognition of macOS, see
+ * `native_models`). No file: always there, never downloaded or deleted.
+ */
+"System"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
 /**
  * The modes in their order, and the one chosen by hand.
@@ -3925,7 +3930,23 @@ export type TextModelProblem =
 /**
  * The Ollama address is not a URL.
  */
-"bad_ollama_url"
+"bad_ollama_url" | 
+/**
+ * Apple Intelligence needs macOS 26 (or this is not a Mac).
+ */
+"apple_needs_newer_macos" | 
+/**
+ * This Mac cannot run Apple Intelligence.
+ */
+"apple_not_eligible" | 
+/**
+ * Apple Intelligence is turned off in the settings of macOS.
+ */
+"apple_turned_off" | 
+/**
+ * The model of Apple Intelligence is still downloading.
+ */
+"apple_not_ready"
 export type TextModelSettings = { 
 /**
  * The Mac defaults to Apple Intelligence, which klythi does not have.
@@ -3939,7 +3960,11 @@ local_model: string; ollama_url: string;
  * Empty: none chosen (the first listed is taken on the Models screen).
  */
 ollama_model: string }
-export type TextModelSource = "local" | "ollama"
+export type TextModelSource = "local" | "ollama" | 
+/**
+ * Apple Intelligence (FoundationModels), on the device.
+ */
+"apple"
 /**
  * The text model as the settings and the Models screen show it.
  */

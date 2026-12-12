@@ -600,6 +600,7 @@ pub(crate) fn text_limit(source: TextModelSource) -> usize {
     match source {
         TextModelSource::Local => Engine::Local.limit(),
         TextModelSource::Ollama => Engine::Ollama.limit(),
+        TextModelSource::Apple => Engine::Apple.limit(),
     }
 }
 

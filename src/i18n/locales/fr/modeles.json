@@ -31,7 +31,11 @@
     "verification": "Vérification du fichier…",
     "moins": "Afficher moins",
     "plus_one": "Afficher l'autre modèle",
-    "plus_other": "Afficher les {{count}} autres"
+    "plus_other": "Afficher les {{count}} autres",
+    "apple": {
+      "nom": "Reconnaissance vocale de macOS",
+      "detail": "Intégrée à macOS, sur ce Mac"
+    }
   },
   "texte": {
     "titre": "Résumé, titre et question",
@@ -39,7 +43,8 @@
     "source": "Modèle de texte",
     "sources": {
       "local": "Modèle embarqué (Gemma, Qwen…)",
-      "ollama": "Ollama (sur cet ordinateur)"
+      "ollama": "Ollama (sur cet ordinateur)",
+      "apple": "Apple Intelligence (sur ce Mac)"
     },
     "local": {
       "modele": "Modèle",
@@ -82,7 +87,15 @@
       "no_local_model": "Aucun modèle embarqué choisi\u00a0: prenez-en un ci-dessus.",
       "not_downloaded": "Modèle embarqué pas encore téléchargé\u00a0: téléchargez-le ci-dessus.",
       "no_ollama_model": "Aucun modèle Ollama choisi\u00a0: prenez-en un ci-dessus.",
-      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu\u00a0: http://127.0.0.1:11434"
+      "bad_ollama_url": "Adresse d'Ollama invalide. Attendu\u00a0: http://127.0.0.1:11434",
+      "apple_needs_newer_macos": "Apple Intelligence demande macOS 26 ou plus récent.",
+      "apple_not_eligible": "Ce Mac ne peut pas faire tourner Apple Intelligence. Choisissez le modèle embarqué.",
+      "apple_turned_off": "Apple Intelligence est coupé\u00a0: activez-le dans Réglages Système, Apple Intelligence et Siri.",
+      "apple_not_ready": "Le modèle d'Apple Intelligence se télécharge encore. Réessayez dans quelques minutes."
+    },
+    "apple": {
+      "titre": "Apple Intelligence",
+      "detail": "Le modèle d'Apple, intégré à macOS 26. Il tourne sur ce Mac, rien à télécharger."
     }
   },
   "voix": {

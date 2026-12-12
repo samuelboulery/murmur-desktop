@@ -14,8 +14,11 @@
 //! unless the user points Ollama at another one. A store that still says
 //! `remote` reads as `Local`.
 //!
-//! The Mac has Apple Intelligence, the local model and Ollama, and defaults
-//! to Apple Intelligence; klythi has no Apple source and defaults to `Local`.
+//! - `Apple`: the model of Apple Intelligence, on the Mac only (macOS 26,
+//!   Apple Silicon), through the Swift bridge (`native_models`).
+//!
+//! The Mac defaults to Apple Intelligence; klythi defaults to `Local`, the
+//! one source every platform has.
 //! The trial and the cancel of a download are klythi's own (the brief asks
 //! for them). `TextModelSettings::local_model` is a
 //! catalog file name or, as on the Mac, the absolute path of a `.gguf` the
@@ -31,7 +34,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use klythi_core::summary;
-use klythi_core::text_models::{strip_thinking, Engine, Model, CATALOG};
+use klythi_core::text_models::{strip_thinking, Model, CATALOG};
 use log::warn;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -88,6 +91,8 @@ pub enum TextModelSource {
     #[default]
     Local,
     Ollama,
+    /// Apple Intelligence (FoundationModels), on the device.
+    Apple,
 }
 
 /// Written by hand for one reason: a store from before the online services
@@ -99,9 +104,10 @@ impl<'de> Deserialize<'de> for TextModelSource {
         match name.as_str() {
             "local" | "remote" => Ok(Self::Local),
             "ollama" => Ok(Self::Ollama),
+            "apple" => Ok(Self::Apple),
             other => Err(serde::de::Error::unknown_variant(
                 other,
-                &["local", "ollama"],
+                &["local", "ollama", "apple"],
             )),
         }
     }
@@ -154,6 +160,14 @@ pub enum TextModelProblem {
     NoOllamaModel,
     /// The Ollama address is not a URL.
     BadOllamaUrl,
+    /// Apple Intelligence needs macOS 26 (or this is not a Mac).
+    AppleNeedsNewerMacos,
+    /// This Mac cannot run Apple Intelligence.
+    AppleNotEligible,
+    /// Apple Intelligence is turned off in the settings of macOS.
+    AppleTurnedOff,
+    /// The model of Apple Intelligence is still downloading.
+    AppleNotReady,
 }
 
 /// The text model as the settings and the Models screen show it.
@@ -320,9 +334,20 @@ pub(crate) fn local_target(
 /// Traitements.swift): 12 000 for the bundled engine, 40 000 for Ollama.
 /// For whoever cuts a long text in parts before `ask` (`summary::chunks`).
 pub fn input_limit(settings: &AppSettings) -> usize {
-    match settings.klythi.text_model.source {
-        TextModelSource::Local => Engine::Local.limit(),
-        TextModelSource::Ollama => Engine::Ollama.limit(),
+    super::modes::text_limit(settings.klythi.text_model.source)
+}
+
+/// Why Apple Intelligence cannot answer now; `None`: it can.
+fn apple_problem() -> Option<TextModelProblem> {
+    use crate::native_models::{text_availability, TextAvailability};
+    match text_availability() {
+        TextAvailability::Available => None,
+        TextAvailability::OldSystem => Some(TextModelProblem::AppleNeedsNewerMacos),
+        TextAvailability::NotEligible | TextAvailability::Other => {
+            Some(TextModelProblem::AppleNotEligible)
+        }
+        TextAvailability::TurnedOff => Some(TextModelProblem::AppleTurnedOff),
+        TextAvailability::NotReady => Some(TextModelProblem::AppleNotReady),
     }
 }
 
@@ -354,10 +379,14 @@ fn problem(
                 None
             }
         }
+        TextModelSource::Apple => apple_problem(),
     }
 }
 
 fn problem_of(app: &AppHandle, settings: &AppSettings) -> Option<TextModelProblem> {
+    if settings.klythi.text_model.source == TextModelSource::Apple {
+        return apple_problem();
+    }
     match (layout(app), models_dir(app)) {
         (Ok(layout), Ok(models)) => problem(settings, &layout, &models, server::variants()),
         _ => Some(TextModelProblem::ToolMissing),
@@ -396,6 +425,7 @@ pub fn get_text_model_status(app: AppHandle) -> ApiResult<TextModelStatus> {
             }
         }
         TextModelSource::Ollama => config.ollama_model.trim().to_string(),
+        TextModelSource::Apple => "Apple Intelligence".to_string(),
     };
     Ok(TextModelStatus {
         source: config.source,
@@ -581,8 +611,34 @@ pub(crate) fn ask_with(
             ApiErrorCode::InvalidInput => ApiError::new(ApiErrorCode::NoTextModel, e.message),
             _ => e,
         })?,
+        TextModelSource::Apple => apple_answer(instructions, &text)?,
     };
     Ok(strip_thinking(&answer).to_string())
+}
+
+/// One answer of Apple Intelligence. `NoTextModel` when it cannot answer
+/// (turned off, model not ready, older macOS), `Internal` with the reason
+/// macOS gave otherwise (a refused request, a text too long).
+fn apple_answer(instructions: &str, text: &str) -> ApiResult<String> {
+    if let Some(problem) = apple_problem() {
+        return Err(ApiError::new(
+            ApiErrorCode::NoTextModel,
+            format!("Apple Intelligence cannot answer: {problem:?}"),
+        ));
+    }
+    crate::native_models::text_respond(instructions, text).map_err(|reason| {
+        if reason == "unavailable" {
+            ApiError::new(
+                ApiErrorCode::NoTextModel,
+                "Apple Intelligence is not available",
+            )
+        } else {
+            ApiError::new(
+                ApiErrorCode::Internal,
+                format!("Apple Intelligence: {reason}"),
+            )
+        }
+    })
 }
 
 #[cfg(test)]
@@ -634,6 +690,21 @@ mod tests {
     fn each_source_reads_as_much_as_on_the_mac() {
         assert_eq!(input_limit(&settings(TextModelSource::Local)), 12_000);
         assert_eq!(input_limit(&settings(TextModelSource::Ollama)), 40_000);
+        assert_eq!(input_limit(&settings(TextModelSource::Apple)), 8_000);
+    }
+
+    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+    #[test]
+    fn apple_intelligence_is_a_problem_and_no_answer_off_the_mac() {
+        assert_eq!(
+            apple_problem(),
+            Some(TextModelProblem::AppleNeedsNewerMacos)
+        );
+        let err = ask_with(&settings(TextModelSource::Apple), "i", "texte", |_, _| {
+            unreachable!("the local source is not asked")
+        })
+        .unwrap_err();
+        assert_eq!(err.code, ApiErrorCode::NoTextModel);
     }
 
     #[test]
@@ -726,6 +797,7 @@ mod tests {
         assert_eq!(read("remote").unwrap(), TextModelSource::Local);
         assert_eq!(read("local").unwrap(), TextModelSource::Local);
         assert_eq!(read("ollama").unwrap(), TextModelSource::Ollama);
+        assert_eq!(read("apple").unwrap(), TextModelSource::Apple);
         assert!(read("elsewhere").is_err());
     }
 }
